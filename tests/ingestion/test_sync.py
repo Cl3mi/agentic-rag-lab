@@ -178,3 +178,61 @@ def test_sync_connectors_prune_orphan_overrides():
     (s.var_dir / "uploads.json").write_text(json.dumps({"file:gone.txt": ["user"]}))
     sync._connectors()
     assert json.loads((s.var_dir / "uploads.json").read_text()) == {}
+
+
+def test_same_pipeline_version_is_noop_then_bump_reindexes(monkeypatch):
+    c = StaticConnector([("file:a", "Urlaub zwanzig Tage")])
+    assert sync.sync_index("fixed-base", [c]).added == ["file:a"]
+    r = sync.sync_index("fixed-base", [c])
+    assert r.summary().startswith("fixed-base: +0 ~0 -0")
+
+    monkeypatch.setattr(sync, "PIPELINE_VERSION", "m3-next")
+    r = sync.sync_index("fixed-base", [c])
+    assert r.updated == ["file:a"] and (r.added, r.removed) == ([], [])
+    assert sync.sync_index("fixed-base", [c]).summary().startswith("fixed-base: +0 ~0 -0")
+
+
+def test_model_availability_changes_pipeline_version():
+    from kmu_rag.ingestion import ner
+
+    c = StaticConnector([("file:a", "Urlaub zwanzig Tage")])
+    sync.sync_index("fixed-base", [c])
+    ner.set_nlp_loader(lambda name: object())  # spaCy "becomes available"
+    assert sync.pipeline_version().endswith("+spacy")
+    assert sync.sync_index("fixed-base", [c]).updated == ["file:a"]
+
+
+def test_old_manifest_without_version_counts_as_changed_once():
+    c = StaticConnector([("file:a", "Urlaub zwanzig Tage")])
+    sync.sync_index("fixed-base", [c])
+    path = get_store("fixed-base").path / "manifest.json"
+    data = json.loads(path.read_text())
+    for entry in data.values():
+        entry.pop("pipeline_version")
+    path.write_text(json.dumps(data))
+    assert sync.sync_index("fixed-base", [c]).updated == ["file:a"]
+    assert sync.sync_index("fixed-base", [c]).updated == []
+
+
+def test_sync_holds_cross_process_file_lock_and_creates_it(monkeypatch):
+    import fcntl
+
+    s = get_settings()
+    lock_path = s.var_dir / "index" / ".fixed-base.sync.lock"
+    seen = {}
+    orig = sync._apply
+
+    def spy(*a, **k):
+        probe = open(lock_path, "a+")
+        try:
+            fcntl.flock(probe, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            seen["held"] = False
+        except BlockingIOError:
+            seen["held"] = True
+        finally:
+            probe.close()
+        return orig(*a, **k)
+
+    monkeypatch.setattr(sync, "_apply", spy)
+    sync.sync_index("fixed-base", [StaticConnector([("file:a", "x")])])
+    assert lock_path.exists() and seen["held"] is True

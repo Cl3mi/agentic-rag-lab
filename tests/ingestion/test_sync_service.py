@@ -83,3 +83,52 @@ def test_sync_reloads_store_changed_on_disk_by_another_process():
     on_disk = IndexStore("fixed-base", FakeEmbeddings(), get_settings().var_dir / "index")
     assert {d.metadata["source_id"] for d in on_disk.all_docs()} == {"file:a", "file:other"}
     assert not get_store("fixed-base").is_stale()
+
+
+def test_interval_zero_does_not_start():
+    svc = SyncService(lambda: [])
+    svc.start_background(0)
+    svc.start_background(-5)
+    assert not svc.running
+
+
+def test_run_immediately_syncs_before_first_wait():
+    calls = []
+    svc = SyncService(lambda: calls.append(1) or [])
+    svc.start_background(3600, run_immediately=True)
+    deadline = time.time() + 2
+    while not calls and time.time() < deadline:
+        time.sleep(0.01)
+    svc.stop()
+    assert calls == [1]
+
+
+def test_default_does_not_run_immediately():
+    calls = []
+    svc = SyncService(lambda: calls.append(1) or [])
+    svc.start_background(3600)
+    time.sleep(0.1)
+    svc.stop()
+    assert calls == []
+
+
+def test_concurrent_start_creates_one_thread():
+    svc = SyncService(lambda: [])
+    starters = [threading.Thread(target=svc.start_background, args=(3600,)) for _ in range(8)]
+    for t in starters:
+        t.start()
+    for t in starters:
+        t.join()
+    assert sum(t.name == "kmu-rag-sync" for t in threading.enumerate()) == 1
+    svc.stop()
+
+
+def test_get_sync_service_is_one_instance_across_threads(monkeypatch):
+    monkeypatch.setattr(sync, "_service", None)
+    got = []
+    ts = [threading.Thread(target=lambda: got.append(get_sync_service())) for _ in range(8)]
+    for t in ts:
+        t.start()
+    for t in ts:
+        t.join()
+    assert len({id(x) for x in got}) == 1

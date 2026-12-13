@@ -21,7 +21,7 @@ st.title("KMU-Wissensassistent")
 @st.cache_resource
 def _start_background_sync():
     service = get_sync_service()
-    service.start_background(get_settings().sync_interval_s)
+    service.start_background(get_settings().sync_interval_s, run_immediately=True)
     return service
 
 
@@ -33,9 +33,14 @@ with st.sidebar:
     if sync_service.last_run:
         st.caption(f"Letzte Synchronisation: {sync_service.last_run:%d.%m.%Y %H:%M} UTC")
     if st.button("Jetzt synchronisieren"):
-        with st.spinner("Synchronisiere Quellen …"):
-            for report in sync_service.run_now():
-                st.caption(report.summary())
+        try:
+            with st.spinner("Synchronisiere Quellen …"):
+                for report in sync_service.run_now():
+                    st.caption(report.summary())
+        except Exception as exc:
+            st.error(f"Synchronisation fehlgeschlagen: {exc}")
+    if sync_service.last_error:
+        st.warning(f"Letzte Synchronisation fehlgeschlagen: {sync_service.last_error}")
     if st.button("Chat leeren"):
         st.session_state.messages = []
 

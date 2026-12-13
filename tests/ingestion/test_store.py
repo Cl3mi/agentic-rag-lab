@@ -88,3 +88,36 @@ def test_concurrent_search_and_mutation(tmp_path):
     for t in threads:
         t.join(timeout=60)
     assert not errors
+
+
+def test_save_is_atomic_swap_and_keeps_manifest(tmp_path):
+    root = tmp_path / "index"
+    store = IndexStore("fixed-base", FakeEmbeddings(), root)
+    store.add([_doc("file:a", 0, "Urlaub")])
+    store.save()
+    (store.path / "manifest.json").write_text("{}")
+    store.add([_doc("file:b", 0, "VPN")])
+    store.save()
+    assert (store.path / "manifest.json").read_text() == "{}"
+    assert sorted(p.name for p in store.path.iterdir()) == ["index.faiss", "index.pkl", "manifest.json"]
+    assert sorted(p.name for p in root.iterdir()) == ["fixed-base"]  # no temp/old dirs left
+    assert not store.is_stale()
+    assert len(IndexStore("fixed-base", FakeEmbeddings(), root).all_docs()) == 2
+
+
+def test_failed_save_keeps_previous_index(tmp_path, monkeypatch):
+    root = tmp_path / "index"
+    store = IndexStore("fixed-base", FakeEmbeddings(), root)
+    store.add([_doc("file:a", 0, "Urlaub")])
+    store.save()
+    store.add([_doc("file:b", 0, "VPN")])
+
+    def boom(*a, **k):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(type(store._faiss), "save_local", boom)
+    import pytest
+    with pytest.raises(OSError):
+        store.save()
+    assert sorted(p.name for p in root.iterdir()) == ["fixed-base"]
+    assert len(IndexStore("fixed-base", FakeEmbeddings(), root).all_docs()) == 1

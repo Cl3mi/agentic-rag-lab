@@ -1,8 +1,12 @@
 """FAISS index per (chunking, embedding) combination, with per-source deletion."""
 from __future__ import annotations
 
-import threading
 import functools
+import os
+import shutil
+import tempfile
+import threading
+import time
 from pathlib import Path
 
 from langchain_community.vectorstores import FAISS
@@ -33,10 +37,19 @@ class IndexStore:
         self._faiss: FAISS | None = None
         self._lock = threading.RLock()
         self._disk_stamp = self._stamp()
-        if (self.path / "index.faiss").exists():
-            self._faiss = FAISS.load_local(
-                str(self.path), embedder, allow_dangerous_deserialization=True, distance_strategy=_STRATEGY
-            )
+        for attempt in range(3):  # save() swaps the directory; tolerate hitting that tiny window
+            if not (self.path / "index.faiss").exists():
+                break
+            try:
+                self._faiss = FAISS.load_local(
+                    str(self.path), embedder, allow_dangerous_deserialization=True, distance_strategy=_STRATEGY
+                )
+                break
+            except FileNotFoundError:
+                if attempt == 2:
+                    raise
+                time.sleep(0.05)
+        self._disk_stamp = self._stamp()
 
     def _stamp(self) -> tuple[int, int] | None:
         """(mtime_ns, size) of index.faiss, None if it does not exist yet."""
@@ -99,9 +112,36 @@ class IndexStore:
 
     @_locked
     def save(self) -> None:
-        self.path.mkdir(parents=True, exist_ok=True)
+        """Atomically replace the on-disk index.
+
+        index.faiss + index.pkl are written into a temp dir next to the index dir (carrying over
+        other files such as manifest.json), then the directories are swapped, so an interrupted
+        save never leaves a mismatched faiss/pkl pair.
+        """
+        parent = self.path.parent
+        parent.mkdir(parents=True, exist_ok=True)
         if self._faiss is not None:
-            self._faiss.save_local(str(self.path))
+            tmp = Path(tempfile.mkdtemp(dir=parent, prefix=f".{self.index_key}.tmp-"))
+            old = parent / f".{self.index_key}.old-{tmp.name.rsplit('-', 1)[-1]}"
+            try:
+                if self.path.is_dir():
+                    for f in self.path.iterdir():
+                        if f.is_file() and f.name not in ("index.faiss", "index.pkl"):
+                            shutil.copy2(f, tmp / f.name)
+                self._faiss.save_local(str(tmp))
+                if self.path.exists():
+                    os.replace(self.path, old)
+                try:
+                    os.replace(tmp, self.path)
+                except BaseException:
+                    if old.exists():
+                        os.replace(old, self.path)  # roll back
+                    raise
+            finally:
+                shutil.rmtree(tmp, ignore_errors=True)
+                shutil.rmtree(old, ignore_errors=True)
+        else:
+            self.path.mkdir(parents=True, exist_ok=True)
         self._disk_stamp = self._stamp()
 
 
