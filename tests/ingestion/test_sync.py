@@ -1,0 +1,51 @@
+from kmu_rag.ingestion import sync
+from kmu_rag.ingestion.store import get_store
+from kmu_rag.types import SourceItem
+
+
+class StaticConnector:
+    name = "static"
+    prefix = "file:"
+
+    def __init__(self, items, ok=True):
+        self.items, self.ok, self.last_ok = items, ok, True
+
+    def fetch(self):
+        self.last_ok = self.ok
+        if not self.ok:
+            return []
+        return [SourceItem(sid, "pdf", sid, text, ["manager", "user"]).with_hash() for sid, text in self.items]
+
+
+def _ids(key):
+    return sorted({d.metadata["source_id"] for d in get_store(key).all_docs()})
+
+
+def test_sync_adds_updates_removes():
+    c = StaticConnector([("file:a", "Urlaub zwanzig Tage"), ("file:b", "VPN Zugang")])
+    r1 = sync.sync_index("fixed-base", [c])
+    assert sorted(r1.added) == ["file:a", "file:b"] and r1.chunks == 2
+    assert _ids("fixed-base") == ["file:a", "file:b"]
+
+    c.items = [("file:a", "Urlaub fünfundzwanzig Tage"), ("file:c", "Neues Dokument")]
+    r2 = sync.sync_index("fixed-base", [c])
+    assert r2.added == ["file:c"] and r2.updated == ["file:a"] and r2.removed == ["file:b"]
+    assert _ids("fixed-base") == ["file:a", "file:c"]
+    texts = [d.page_content for d in get_store("fixed-base").all_docs()]
+    assert "Urlaub fünfundzwanzig Tage" in texts and "Urlaub zwanzig Tage" not in texts
+
+    r3 = sync.sync_index("fixed-base", [c])
+    assert (r3.added, r3.updated, r3.removed) == ([], [], [])
+
+
+def test_failed_connector_keeps_its_sources():
+    c = StaticConnector([("file:a", "x")])
+    sync.sync_index("fixed-base", [c])
+    c.ok = False
+    r = sync.sync_index("fixed-base", [c])
+    assert r.removed == []
+    assert _ids("fixed-base") == ["file:a"]
+
+
+def test_available_index_keys_lists_preset_indexes():
+    assert sync.available_index_keys() == ["fixed-base", "structure-base", "structure-finetuned"]
