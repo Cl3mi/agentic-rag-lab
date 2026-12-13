@@ -6,7 +6,8 @@ import logging
 import threading
 import time
 from dataclasses import dataclass, field
-from typing import Iterable
+from datetime import datetime, timezone
+from typing import Callable, Iterable
 
 from kmu_rag.ingestion.ner import enrich
 from kmu_rag.access import AccessPolicy
@@ -89,13 +90,27 @@ def sync_index(
 
 
 def _sync_locked(index_key, items, failed_prefixes, failed_ids, start) -> SyncReport:
-    store = get_store(index_key)
+    store = _fresh_store(index_key)
     try:
         return _apply(index_key, store, items, failed_prefixes, failed_ids, start)
     except Exception:
         # the cached store may be half-mutated: drop it so the next get_store() reloads from disk
         drop_store(index_key)
         raise
+
+
+def _fresh_store(index_key: str):
+    """get_store(), but reloaded from disk if another process rewrote index.faiss since we loaded it.
+
+    Without this a sync here would diff against stale in-memory state and overwrite the other
+    process's changes on save().
+    """
+    store = get_store(index_key)
+    if store.is_stale():
+        log.info("Index %s changed on disk, reloading before sync", index_key)
+        drop_store(index_key)
+        store = get_store(index_key)
+    return store
 
 
 def _apply(index_key, store, items, failed_prefixes, failed_ids, start) -> SyncReport:
@@ -146,3 +161,65 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
+
+class SyncService:
+    """Serialises sync passes and optionally runs them periodically in a daemon thread."""
+
+    def __init__(self, sync_fn: Callable[[], list[SyncReport]] = sync_all_indexes):
+        self._sync_fn = sync_fn
+        self._lock = threading.Lock()
+        self._stop = threading.Event()
+        self._thread: threading.Thread | None = None
+        self.last_run: datetime | None = None
+        self.last_reports: list[SyncReport] = []
+        self.last_error: str | None = None
+
+    def run_now(self) -> list[SyncReport]:
+        # The default sync_fn reloads stale stores itself (see _fresh_store in sync_index).
+        with self._lock:
+            try:
+                reports = self._sync_fn()
+                self.last_reports = reports
+                self.last_error = None
+                return reports
+            except Exception as exc:
+                self.last_error = str(exc)
+                log.exception("Sync failed")
+                raise
+            finally:
+                self.last_run = datetime.now(timezone.utc)
+
+    def start_background(self, interval_s: float) -> None:
+        if self.running:
+            return
+        self._stop.clear()
+
+        def loop():
+            while not self._stop.wait(interval_s):
+                try:
+                    self.run_now()
+                except Exception:
+                    pass  # already logged and recorded in last_error
+
+        self._thread = threading.Thread(target=loop, name="kmu-rag-sync", daemon=True)
+        self._thread.start()
+
+    def stop(self) -> None:
+        self._stop.set()
+        if self._thread is not None:
+            self._thread.join(timeout=5)
+
+    @property
+    def running(self) -> bool:
+        return self._thread is not None and self._thread.is_alive()
+
+
+_service: SyncService | None = None
+
+
+def get_sync_service() -> SyncService:
+    global _service
+    if _service is None:
+        _service = SyncService()
+    return _service

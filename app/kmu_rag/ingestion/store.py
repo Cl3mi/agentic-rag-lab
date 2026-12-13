@@ -32,10 +32,24 @@ class IndexStore:
         self.path = Path(root) / index_key
         self._faiss: FAISS | None = None
         self._lock = threading.RLock()
+        self._disk_stamp = self._stamp()
         if (self.path / "index.faiss").exists():
             self._faiss = FAISS.load_local(
                 str(self.path), embedder, allow_dangerous_deserialization=True, distance_strategy=_STRATEGY
             )
+
+    def _stamp(self) -> tuple[int, int] | None:
+        """(mtime_ns, size) of index.faiss, None if it does not exist yet."""
+        try:
+            st = (self.path / "index.faiss").stat()
+        except FileNotFoundError:
+            return None
+        return (st.st_mtime_ns, st.st_size)
+
+    @_locked
+    def is_stale(self) -> bool:
+        """True if index.faiss changed on disk (e.g. `make sync` in another process) since load/save."""
+        return self._stamp() != self._disk_stamp
 
     @_locked
     def add(self, docs: list[Document]) -> list[str]:
@@ -88,6 +102,7 @@ class IndexStore:
         self.path.mkdir(parents=True, exist_ok=True)
         if self._faiss is not None:
             self._faiss.save_local(str(self.path))
+        self._disk_stamp = self._stamp()
 
 
 _STORES: dict[str, IndexStore] = {}
