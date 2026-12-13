@@ -36,3 +36,30 @@ def test_load_from_yaml_and_uploads(tmp_path):
 def test_missing_yaml_means_everyone():
     p = AccessPolicy.load()
     assert p.roles_for("anything") == ["manager", "user"]
+
+
+def test_empty_default_means_nobody():
+    s = get_settings()
+    s.sources_yaml.write_text("default: []\n")
+    p = AccessPolicy.load()
+    assert p.roles_for("file:x.pdf") == []
+    assert not p.allows("manager", "file:x.pdf")
+
+
+def test_string_roles_are_one_element_lists():
+    s = get_settings()
+    s.sources_yaml.write_text(
+        "default: user\nrules:\n  - match: \"file:a.pdf\"\n    roles: manager\n"
+    )
+    p = AccessPolicy.load()
+    assert p.roles_for("file:a.pdf") == ["manager"]
+    assert p.roles_for("file:other.pdf") == ["user"]
+
+
+def test_missing_yaml_warns(caplog):
+    import logging
+
+    with caplog.at_level(logging.WARNING):
+        p = AccessPolicy.load()
+    assert p.roles_for("x") == ["manager", "user"]
+    assert any("sources" in r.message.lower() for r in caplog.records)
