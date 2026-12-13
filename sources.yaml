@@ -1,0 +1,6 @@
+# Role-based access rules. First matching rule wins; otherwise `default`.
+# Uploads can override per source in var/uploads.json.
+default: [manager, user]
+rules:
+  - match: "file:Report_25.pdf"
+    roles: [manager]
