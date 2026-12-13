@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import functools
+import itertools
 import os
 import shutil
 import tempfile
@@ -18,6 +19,10 @@ from kmu_rag.ingestion.embeddings import get_embedder
 from kmu_rag.settings import get_settings
 
 _STRATEGY = DistanceStrategy.MAX_INNER_PRODUCT  # embeddings are L2-normalized -> cosine
+
+# Process-wide, strictly increasing. Shared by all stores so that a replaced/reloaded store
+# object never reuses a generation number of its predecessor.
+_GENERATIONS = itertools.count(1)
 
 
 def _locked(method):
@@ -36,6 +41,7 @@ class IndexStore:
         self.path = Path(root) / index_key
         self._faiss: FAISS | None = None
         self._lock = threading.RLock()
+        self._generation = next(_GENERATIONS)
         self._disk_stamp = self._stamp()
         for attempt in range(3):  # save() swaps the directory; tolerate hitting that tiny window
             if not (self.path / "index.faiss").exists():
@@ -50,6 +56,18 @@ class IndexStore:
                     raise
                 time.sleep(0.05)
         self._disk_stamp = self._stamp()
+
+    @property
+    def generation(self) -> int:
+        """Changes whenever the chunk set OR any chunk's text/metadata may have changed.
+
+        Derived caches (BM25) key on (store, generation): a policy change that keeps chunk ids
+        and text identical (new `access_roles`) still bumps it.
+        """
+        return self._generation
+
+    def _bump(self) -> None:
+        self._generation = next(_GENERATIONS)
 
     def _stamp(self) -> tuple[int, int] | None:
         """(mtime_ns, size) of index.faiss, None if it does not exist yet."""
@@ -79,6 +97,7 @@ class IndexStore:
             self._faiss = FAISS.from_documents(docs, self.embedder, ids=ids, distance_strategy=_STRATEGY)
         else:
             self._faiss.add_documents(docs, ids=ids)
+        self._bump()
         return ids
 
     @_locked
@@ -91,6 +110,7 @@ class IndexStore:
         ]
         if ids:
             self._faiss.delete(ids)
+            self._bump()
         return len(ids)
 
     @_locked
@@ -100,15 +120,34 @@ class IndexStore:
         return list(self._faiss.docstore._dict.values())
 
     @_locked
+    def get_doc(self, chunk_id: str) -> Document | None:
+        """The live stored document for a chunk id (None if it is gone)."""
+        if self._faiss is None:
+            return None
+        return self._faiss.docstore._dict.get(chunk_id)
+
+    @_locked
+    def ntotal(self) -> int:
+        return 0 if self._faiss is None else self._faiss.index.ntotal
+
+    @_locked
     def is_empty(self) -> bool:
         return self._faiss is None or self._faiss.index.ntotal == 0
 
+    def embed_query(self, text: str) -> list[float]:
+        """Embed a query once; pass the vector to `dense_search_by_vector` repeatedly."""
+        return self.embedder.embed_query(text)
+
     @_locked
-    def dense_search(self, query: str, k: int) -> list[tuple[Document, float]]:
+    def dense_search_by_vector(self, vector: list[float], k: int) -> list[tuple[Document, float]]:
         if self.is_empty():
             return []
         k = min(k, self._faiss.index.ntotal)
-        return [(d, float(s)) for d, s in self._faiss.similarity_search_with_score(query, k=k)]
+        return [(d, float(s)) for d, s in
+                self._faiss.similarity_search_with_score_by_vector(vector, k=k)]
+
+    def dense_search(self, query: str, k: int) -> list[tuple[Document, float]]:
+        return self.dense_search_by_vector(self.embed_query(query), k)
 
     @_locked
     def save(self) -> None:

@@ -60,31 +60,53 @@ class BM25Index:
         return hits
 
 
+class _Entry:
+    """Cache slot of one store: its own build lock, the generation built from, the index."""
+
+    __slots__ = ("lock", "generation", "index")
+
+    def __init__(self) -> None:
+        self.lock = threading.Lock()
+        self.generation: int | None = None
+        self.index: BM25Index | None = None
+
+
 # One entry per store. Weak keys so dead stores (and their indexes) are collected;
 # the id()-keyed dict is only a fallback for stores that cannot be weakly referenced.
-_cache: "weakref.WeakKeyDictionary[object, tuple[tuple[int, int], BM25Index]]" = (
-    weakref.WeakKeyDictionary())
-_fallback: dict[int, tuple[object, tuple[int, int], BM25Index]] = {}
-_lock = threading.Lock()
+_cache: "weakref.WeakKeyDictionary[object, _Entry]" = weakref.WeakKeyDictionary()
+_fallback: dict[int, tuple[object, _Entry]] = {}
+_registry_lock = threading.Lock()  # guards only the two dicts above, never an index build
+
+
+def _entry_for(store) -> _Entry:
+    with _registry_lock:
+        try:
+            entry = _cache.get(store)
+            if entry is None:
+                entry = _cache[store] = _Entry()
+            return entry
+        except TypeError:  # store is not weak-referenceable / hashable
+            pass
+        fb = _fallback.get(id(store))
+        if fb is None or fb[0] is not store:
+            fb = _fallback[id(store)] = (store, _Entry())
+        return fb[1]
 
 
 def get_bm25(store) -> BM25Index:
-    """BM25 index for a store, rebuilt whenever its chunk set or text changed."""
-    docs = store.all_docs()
-    signature = (len(docs), hash(tuple(
-        (d.metadata.get("chunk_id", ""), hash(d.page_content)) for d in docs)))
-    with _lock:
-        try:
-            cached = _cache.get(store)
-            if cached and cached[0] == signature:
-                return cached[1]
-            index = BM25Index(docs)
-            _cache[store] = (signature, index)
-            return index
-        except TypeError:  # not weak-referenceable / unhashable
-            fb = _fallback.get(id(store))
-            if fb and fb[0] is store and fb[1] == signature:
-                return fb[2]
-            index = BM25Index(docs)
-            _fallback[id(store)] = (store, signature, index)
-            return index
+    """BM25 index for a store, rebuilt whenever `store.generation` changed.
+
+    The key is (store, generation), NOT a hash of the content: `generation` is bumped by every
+    add/delete, so a policy change that keeps chunk ids and text (new `access_roles`) also
+    invalidates the cache. `retrieve()` additionally re-resolves hits against the live store.
+
+    Known limitation: one index per store, RBAC applied at query time (hits are filtered
+    before truncation); per-role indexes would give role-correct IDF but are not built.
+    """
+    entry = _entry_for(store)
+    with entry.lock:
+        generation = store.generation  # read BEFORE the docs: a race only causes a rebuild
+        if entry.index is None or entry.generation != generation:
+            entry.index = BM25Index(store.all_docs())
+            entry.generation = generation
+        return entry.index

@@ -47,6 +47,18 @@ def _dense_candidates(store, question: str, n: int,
         fetch *= 2
 
 
+def _resolve_live(store, hits: list[tuple[Document, float]],
+                  ok: Callable[[Document], bool]) -> list[tuple[Document, float]]:
+    """Defence in depth: map BM25 hits to the LIVE store docs by chunk_id, re-apply the RBAC /
+    source_type predicate on live metadata, drop hits whose chunk no longer exists."""
+    live: list[tuple[Document, float]] = []
+    for doc, score in hits:
+        current = store.get_doc(doc.metadata.get("chunk_id", ""))
+        if current is not None and ok(current):
+            live.append((current, score))
+    return live
+
+
 def _with_score(doc: Document, score: float) -> Document:
     return Document(page_content=doc.page_content, metadata={**doc.metadata, "score": float(score)})
 
@@ -63,7 +75,7 @@ def retrieve(question: str, role: str, config: PipelineConfig,
 
     dense = _dense_candidates(store, question, pool, ok)
     if config.retrieval == "hybrid":
-        sparse = get_bm25(store).search(question, pool, allowed=ok)
+        sparse = _resolve_live(store, get_bm25(store).search(question, pool, allowed=ok), ok)
         by_key: dict[str, Document] = {}
         for doc, _ in dense + sparse:
             by_key.setdefault(_key(doc), doc)

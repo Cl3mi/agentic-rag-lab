@@ -147,3 +147,62 @@ def test_empty_store_and_invalid_role():
     assert retrieve("q", "user", DENSE, store=FakeStore([])) == []
     with pytest.raises(ValueError):
         retrieve("q", "admin", DENSE, store=FakeStore([make_doc("a#0", "x")]))
+
+
+# ---- RBAC regression: policy change on unchanged text must not leak via the BM25 cache ----
+HYBRID_RR = PipelineConfig(name="t-hybrid-rr", retrieval="hybrid", rerank=True, k=3)
+
+
+@pytest.mark.parametrize("cfg", [HYBRID, HYBRID_RR], ids=["hybrid", "hybrid+rerank"])
+def test_narrowed_roles_with_unchanged_text_do_not_leak_via_bm25_cache(cfg):
+    rerank_mod.set_reranker(FakeReranker("vpn"))
+    # a is the LAST doc so delete+re-add keeps the order (old signature stayed identical)
+    store = FakeStore([make_doc("b#0", "unrelated filler"),
+                       make_doc("a#0", "vpn token renewal", roles=("manager", "user"))])
+    assert "a#0" in ids(retrieve("vpn token", "user", cfg, store=store))  # warms BM25 cache
+    # sync: policy changed, text identical -> delete + re-add with SAME chunk id, narrower roles
+    store.replace_source("a", [make_doc("a#0", "vpn token renewal", roles=("manager",))])
+    assert "a#0" not in ids(retrieve("vpn token", "user", cfg, store=store))
+    assert "a#0" in ids(retrieve("vpn token", "manager", cfg, store=store))
+
+
+def test_stale_bm25_index_is_filtered_against_live_docs(monkeypatch):
+    """Defence in depth: even if the BM25 cache were stale, live metadata decides."""
+    import importlib
+    from kmu_rag.retrieval import bm25 as bm25_mod
+    retrieve_mod = importlib.import_module("kmu_rag.retrieval.retrieve")
+    old = make_doc("a#0", "vpn token", roles=("manager", "user"))
+    store = FakeStore([old, make_doc("b#0", "filler")])
+    stale = bm25_mod.BM25Index([old])
+    store.replace_source("a", [make_doc("a#0", "vpn token", roles=("manager",))])
+    monkeypatch.setattr(retrieve_mod, "get_bm25", lambda s: stale)
+    assert "a#0" not in ids(retrieve("vpn token", "user", HYBRID, store=store))
+
+
+def test_stale_bm25_hit_for_deleted_chunk_is_dropped(monkeypatch):
+    import importlib
+    from kmu_rag.retrieval import bm25 as bm25_mod
+    retrieve_mod = importlib.import_module("kmu_rag.retrieval.retrieve")
+    gone = make_doc("gone#0", "vpn token")
+    store = FakeStore([make_doc("b#0", "filler")])
+    monkeypatch.setattr(retrieve_mod, "get_bm25", lambda s: bm25_mod.BM25Index([gone]))
+    assert "gone#0" not in ids(retrieve("vpn token", "user", HYBRID, store=store))
+
+
+def test_real_store_policy_change_and_store_replacement(tmp_path):
+    from kmu_rag.ingestion.store import IndexStore
+    from tests.fakes import FakeEmbeddings
+    root = tmp_path / "index"
+    store = IndexStore("fixed-base", FakeEmbeddings(), root)
+    store.add([make_doc("a#0", "vpn token renewal")])
+    g0 = store.generation
+    assert ids(retrieve("vpn token", "user", HYBRID, store=store)) == ["a#0"]
+    store.delete_source("a")
+    store.add([make_doc("a#0", "vpn token renewal", roles=("manager",))])
+    assert store.generation > g0
+    assert retrieve("vpn token", "user", HYBRID, store=store) == []
+    store.save()
+    reloaded = IndexStore("fixed-base", FakeEmbeddings(), root)
+    assert reloaded.generation > store.generation
+    assert retrieve("vpn token", "user", HYBRID, store=reloaded) == []
+    assert ids(retrieve("vpn token", "manager", HYBRID, store=reloaded)) == ["a#0"]

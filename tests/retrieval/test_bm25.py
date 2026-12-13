@@ -44,7 +44,7 @@ def test_get_bm25_caches_and_rebuilds_on_change():
     store = FakeStore([make_doc("a#0", "alpha")])
     first = get_bm25(store)
     assert get_bm25(store) is first
-    store.docs.append(make_doc("b#0", "beta"))
+    store.add([make_doc("b#0", "beta")])
     second = get_bm25(store)
     assert second is not first
     assert [d.metadata["chunk_id"] for d, _ in second.search("beta", 3)] == ["b#0"]
@@ -63,7 +63,7 @@ def test_get_bm25_detects_content_change_and_keeps_one_entry_per_store():
     from kmu_rag.retrieval import bm25 as bm25_mod
     store = FakeStore([make_doc("a#0", "alpha")])
     first = get_bm25(store)
-    store.docs[0] = make_doc("a#0", "gamma")
+    store.replace_source("a", [make_doc("a#0", "gamma")])
     second = get_bm25(store)
     assert second is not first
     assert second.search("alpha", 3) == []
