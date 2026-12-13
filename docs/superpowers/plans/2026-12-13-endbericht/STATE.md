@@ -1,9 +1,10 @@
 # State: Endbericht final system
 
 Plan: `docs/superpowers/plans/2026-12-13-endbericht/00-index.md` (index + contracts; milestone files `01-…` to `09-…` in the same directory)
-Milestone: M3 ingestion and sync — COMPLETE and checkpointed (tasks 1-8 + review-fix round; spaCy model wheels still pending). Next: M4 `04-*.md` (retrieval).
+Milestone: M4 retrieval — COMPLETE and checkpointed (tasks 1-7 + review-fix round). M3 complete too (spaCy wheels installed in M4). Next: M5 `05-agents.md`.
 
 ## Completed task IDs
+- M4 Tasks 1-7 (all) + M4 review-fix round (commits 2a61839 … 607d97f).
 - M3 Tasks 1-8 (all, Task 4 partial: spaCy from PyPI only) + M3 review-fix rounds A and B (commits 1fc95b4 … e1e3300).
 - M1 Tasks 1-18 (all) + M1 review-fix round (see git history up to `29c229b`).
 - M2 Tasks 1-15 (all) + M2 review-fix round (`92f8f22`, `2f43f8b`, `2ee206e`).
@@ -29,6 +30,20 @@ Milestone: M3 ingestion and sync — COMPLETE and checkpointed (tasks 1-8 + revi
   - Mail/chat token sizes only covered by synthetic tests (no local real-token measurement).
 - **Ops lesson:** `/home` filled up (Docker root `/home/docker` is on it) and killed Mattermost's embedded Postgres (API 500s, team 404). Fix: `docker compose restart mattermost` (data intact), then `make seed` + `make sync`. Disk was freed by the user afterwards (≈115 GB free). Watch `df -h /home` before big pulls/builds.
 
+## M4 summary (retrieval)
+- `uv run pytest -q` = 262 passed, 2 deselected (integration, run with `-m integration`).
+- Delivered: presets R0–R4, S0–S2 (`config.py`, `get_preset` → ValueError, `legacy_grader` True only for S0 — NOT yet consumed, M5 must), RRF (`fusion.py`), BM25 (`bm25.py`, cache keyed on `(store, generation)`, number-aware tokens, casefold), CrossEncoder reranker (`rerank.py`, BAAI/bge-reranker-base on CPU, now cached in `~/.cache/huggingface`), final `retrieve()` (`retrieve.py`: deny-by-default RBAC, source_types, candidate doubling until k allowed hits, query embedded once, live-doc resolution of BM25 hits, deep-copied metadata), debug CLI `uv run python -m kmu_rag.retrieval "<q>" --preset R3 --role user`.
+- M3 open item closed: github.com/huggingface.co became reachable again; `de_core_news_md`/`en_core_web_md` 3.8.0 are in pyproject/uv.lock (a3f4aa7), real-model NER integration test passes, indexes were re-indexed once (`~49`, then `+0 ~0 -0`). Live index now has spaCy entities. If github/HF go unreachable again, the Docker build (`uv sync --frozen`) needs those wheels.
+- Verified live: R0–R3 all return HRPolicies PDF first for the sick-days question; R3 real reranker top score 0.98; `user` gets 0 `Report_25` chunks, `manager` gets them; manager-only chat/mail only for manager.
+- Review (1 Critical fixed): BM25 cache ignored metadata → narrowed ACL on unchanged text still leaked via hybrid; fixed with `IndexStore.generation` + live-doc re-check. Also fixed: R4 without model fails clearly, reranker 60 s failure backoff (no silent degrade to fused order), `PipelineConfig.fallback_from`, tokenization of numbers, string `access_roles` denied, deepcopy metadata.
+- **API notes for M5+:**
+  - `IndexStore.generation` (process-wide counter; any derived cache must key on `(store, generation)`); store duck-typing for `retrieve()`: `ntotal()`, `embed_query()`, `dense_search_by_vector()`, `get_doc()` (FakeStore in `tests/retrieval/conftest.py` has them).
+  - `FinetunedModelMissing(RuntimeError)` (config.py) is raised by `retrieve()`, `answer()` and `get_embedder` for R4 (or finetuned config) when `models/e5-electric-ft` is missing; M5/M6/M8 callers must catch and report it (not an LLM outage). `make finetune` does not exist yet (M7 Task 6).
+  - `PipelineConfig.fallback_from == "finetuned"` for S1/S2 running on base (before M7): the eval harness must record it so those runs aren't mistaken for real S1/S2.
+  - Reranker load errors raise RuntimeError (same error re-raised for 60 s).
+  - BM25 tokenization changed → any earlier R2–R4 numbers must be re-run.
+- **Carry-overs (not fixed):** BM25 IDF/avgdl are computed over all chunks including manager-only (weak rank side channel; per-role indexes would fix it; documented in `get_bm25` docstring). M5 must still honour `legacy_grader` (R0–R4 stop after generate) and M1's empty-retrieval / ungraded-docs carry-overs.
+
 ## Environment facts (differ from the plan text)
 - **Ports:** `ollama-dev` (standalone, GPU, llama3.2:3b) stays on :11434 and must keep running. The compose Ollama is on **:11435** (`OLLAMA_PORT`), Roundcube on **:8082** (8081 is taken by `rag-lab-adminer`). All compose ports are bound to `127.0.0.1`. Plan text in `00-index.md` / `09-deliverables.md` still says 11434/8081 (M9 must use 11435/8082).
 - **Two Ollamas on one 6 GB GPU:** `ollama-dev` has the M1 model; the compose Ollama has its own `llama3.2:3b` copy. Run generation against one at a time. App default `OLLAMA_URL` is still `http://localhost:11434` (host) — the compose app uses `http://ollama:11434` internally.
@@ -40,7 +55,7 @@ Milestone: M3 ingestion and sync — COMPLETE and checkpointed (tasks 1-8 + revi
 - Image tags (all verified to exist): ollama 0.40.17, greenmail/standalone 2.1.2, roundcubemail 1.6.9-apache, mattermost-preview 10.5.2, phoenix version-8.0.0, searxng pinned by digest (tag 2026.12.12-24d2ed53d).
 
 ## What's next
-- M4 (`04-*.md`, retrieval: hybrid + rerank, `retrieve()` candidate expansion, `get_preset` ValueError, package shadowing). Read the M1 carry-overs in `00-index.md` and the M3 summary above first; M3 spaCy wheels still pending.
+- M5 (`05-agents.md`): agents (retrieval/SQL/web/etc.), consume `legacy_grader`, empty-retrieval refusal, SQL tool table allow-list (M2 carry-over: `db_path` RBAC bypass; resolve metadata paths by basename vs `settings.data_dir`), catch `FinetunedModelMissing`. Read M1/M2 carry-overs in `00-index.md` and the M4 summary above first.
 - Execution method unchanged: one fresh Sonnet implementer per task (read only that task's line range + index), controller verifies commit + tests, milestone-level review (code-reviewer agent), fixes as a separate task, then this checkpoint. Commit trailer: `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`.
 
 ## Decisions / deviations since the plan was written
