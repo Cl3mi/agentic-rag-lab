@@ -9,7 +9,7 @@ import uuid
 
 from langchain_core.documents import Document
 
-from kmu_rag.agents.graph import build_graph
+from kmu_rag.agents.graph import build_graph, initial_state, recursion_limit
 from kmu_rag.config import (DEFAULT_PRESET, FinetunedModelMissing, PipelineConfig,
                             ensure_embedding_available, get_preset)
 from kmu_rag.types import ROLES, AnswerResult, Source, Step
@@ -51,11 +51,7 @@ def answer(question: str, role: str = "user", config: PipelineConfig | str | Non
     graph = build_graph(cfg)
     start = time.perf_counter()
     try:
-        state = graph.invoke(
-            {"question": question, "original_question": question, "role": role, "config": cfg,
-             "run": 0, "steps": [], "gave_up": False},
-            {"recursion_limit": 60},
-        )
+        state = graph.invoke(initial_state(question, role, cfg), {"recursion_limit": recursion_limit(cfg)})
     except FinetunedModelMissing:
         raise
     except Exception as exc:  # LLM/Ollama/network errors must not reach the user as tracebacks
