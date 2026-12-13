@@ -49,3 +49,15 @@ def test_failed_connector_keeps_its_sources():
 
 def test_available_index_keys_lists_preset_indexes():
     assert sync.available_index_keys() == ["fixed-base", "structure-base", "structure-finetuned"]
+
+
+def test_sync_heals_lost_manifest():
+    import os
+
+    c = StaticConnector([("file:a", "Urlaub zwanzig Tage"), ("file:b", "VPN Zugang")])
+    sync.sync_index("fixed-base", [c])
+    store = get_store("fixed-base")
+    os.remove(store.path / "manifest.json")
+    sync.sync_index("fixed-base", [c])
+    assert len(store.all_docs()) == 2
+    assert store.dense_search("Urlaub", k=5)

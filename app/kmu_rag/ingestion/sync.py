@@ -79,14 +79,15 @@ def sync_index(
         store.delete_source(source_id)
         manifest.forget(source_id)
         report.removed.append(source_id)
-    for item in diff.changed:
-        store.delete_source(item.source_id)
+    changed_ids = {item.source_id for item in diff.changed}
     for item in diff.new + diff.changed:
+        # also for "new": heals a lost manifest / crash between store.save() and manifest.save()
+        store.delete_source(item.source_id)
         docs = _prepare(chunk_item(item, chunking))
         ids = store.add(docs)
         manifest.record(item, ids)
         report.chunks += len(ids)
-        (report.updated if item in diff.changed else report.added).append(item.source_id)
+        (report.updated if item.source_id in changed_ids else report.added).append(item.source_id)
 
     store.save()
     manifest.save()

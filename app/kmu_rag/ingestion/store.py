@@ -29,6 +29,12 @@ class IndexStore:
         if not docs:
             return []
         ids = [d.metadata["chunk_id"] for d in docs]
+        # Validate BEFORE touching FAISS: a failure after the vector was added would leave
+        # index and docstore out of sync (every later search raises KeyError).
+        existing = self._faiss.docstore._dict if self._faiss is not None else {}
+        clashes = sorted({i for i in ids if i in existing} | {i for i in ids if ids.count(i) > 1})
+        if clashes:
+            raise ValueError(f"Duplicate chunk ids: {clashes[:5]}")
         if self._faiss is None:
             self._faiss = FAISS.from_documents(docs, self.embedder, ids=ids, distance_strategy=_STRATEGY)
         else:

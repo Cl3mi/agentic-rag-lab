@@ -43,3 +43,14 @@ def test_delete_everything_leaves_empty_store(tmp_path):
 def test_get_store_is_cached():
     assert get_store("fixed-base") is get_store("fixed-base")
     assert get_store("fixed-base").path.name == "fixed-base"
+
+
+def test_duplicate_id_add_has_no_side_effects(tmp_path):
+    import pytest
+
+    store = IndexStore("fixed-base", FakeEmbeddings(), tmp_path / "index")
+    store.add([_doc("file:a.pdf", 0, "Urlaub Tage")])
+    with pytest.raises(ValueError):
+        store.add([_doc("file:b.pdf", 0, "neu"), _doc("file:a.pdf", 0, "doppelt")])
+    assert store._faiss.index.ntotal == 1
+    assert [d.metadata["chunk_id"] for d, _ in store.dense_search("Urlaub", k=3)] == ["file:a.pdf#0"]
