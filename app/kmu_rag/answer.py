@@ -88,7 +88,10 @@ def main() -> None:
     parser.add_argument("--role", default="user", choices=ROLES)
     parser.add_argument("--preset", default=None)
     args = parser.parse_args()
-    result = answer(args.question, args.role, args.preset)
+    try:
+        result = answer(args.question, args.role, args.preset)
+    except ValueError as exc:  # unknown preset name
+        parser.error(str(exc))
     print(json.dumps(result.to_dict(), ensure_ascii=False, indent=2))
 
 

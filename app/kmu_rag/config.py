@@ -1,8 +1,19 @@
-"""Pipeline configuration flags and named ablation presets."""
+"""Pipeline configuration: ablation flags and named presets.
+
+Presets R0..R4 add one retrieval measure each (ablation track 1). S0 reproduces the
+prototype's HEAD behaviour; S1/S2 are the agent system without/with reflector,
+built on the best retrieval preset (track 2).
+"""
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass, replace
+from pathlib import Path
 from typing import Literal
+
+from kmu_rag.settings import get_settings
+
+log = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -18,6 +29,7 @@ class PipelineConfig:
     source_types: tuple[str, ...] | None = None
     k: int = 5
     max_runs: int = 3
+    legacy_grader: bool = False
 
     def index_key(self) -> str:
         return f"{self.chunking}-{self.embedding}"
@@ -25,29 +37,47 @@ class PipelineConfig:
 
 _RETRIEVAL_ONLY = dict(agents=False, reflector=False, web_search=False)
 
-_R = {
-    "R0": PipelineConfig("R0", "fixed", "dense", False, "base", **_RETRIEVAL_ONLY),
-    "R1": PipelineConfig("R1", "structure", "dense", False, "base", **_RETRIEVAL_ONLY),
-    "R2": PipelineConfig("R2", "structure", "hybrid", False, "base", **_RETRIEVAL_ONLY),
-    "R3": PipelineConfig("R3", "structure", "hybrid", True, "base", **_RETRIEVAL_ONLY),
-    "R4": PipelineConfig("R4", "structure", "hybrid", True, "finetuned", **_RETRIEVAL_ONLY),
+PRESETS: dict[str, PipelineConfig] = {
+    "R0": PipelineConfig(name="R0", chunking="fixed", retrieval="dense", rerank=False,
+                         embedding="base", **_RETRIEVAL_ONLY),
+    "R1": PipelineConfig(name="R1", chunking="structure", retrieval="dense", rerank=False,
+                         embedding="base", **_RETRIEVAL_ONLY),
+    "R2": PipelineConfig(name="R2", chunking="structure", retrieval="hybrid", rerank=False,
+                         embedding="base", **_RETRIEVAL_ONLY),
+    "R3": PipelineConfig(name="R3", chunking="structure", retrieval="hybrid", rerank=True,
+                         embedding="base", **_RETRIEVAL_ONLY),
+    "R4": PipelineConfig(name="R4", chunking="structure", retrieval="hybrid", rerank=True,
+                         embedding="finetuned", **_RETRIEVAL_ONLY),
+    "S0": PipelineConfig(name="S0", chunking="fixed", retrieval="dense", rerank=False,
+                         embedding="base", source_types=("pdf",), legacy_grader=True,
+                         **_RETRIEVAL_ONLY),
 }
 
-# M8 may change this to the best measured R preset (and must document why).
+# M8 may set this to the best measured R preset; document the change in the report.
 BEST_RETRIEVAL: str = "R4"
 
-_best = _R[BEST_RETRIEVAL]
 
-PRESETS: dict[str, PipelineConfig] = {
-    **_R,
-    # HEAD behaviour: PDF-only, retrieve -> grade -> generate with the old grader loop.
-    "S0": PipelineConfig("S0", "fixed", "dense", False, "base", source_types=("pdf",), **_RETRIEVAL_ONLY),
-    "S1": replace(_best, name="S1", agents=True, reflector=False, web_search=True),
-    "S2": replace(_best, name="S2", agents=True, reflector=True, web_search=True),
-}
+def _system_preset(name: str, reflector: bool) -> PipelineConfig:
+    best = PRESETS[BEST_RETRIEVAL]
+    return replace(best, name=name, agents=True, reflector=reflector, web_search=True,
+                   source_types=None, legacy_grader=False)
 
-DEFAULT_PRESET: str = "S0"  # M5 switches this to "S2"
+
+PRESETS["S1"] = _system_preset("S1", reflector=False)
+PRESETS["S2"] = _system_preset("S2", reflector=True)
+
+DEFAULT_PRESET: str = "S0"
 
 
 def get_preset(name: str) -> PipelineConfig:
-    return PRESETS[name]
+    try:
+        cfg = PRESETS[name]
+    except KeyError:
+        raise ValueError(f"Unknown preset {name!r}; known: {', '.join(PRESETS)}") from None
+    if cfg.agents and cfg.embedding == "finetuned":
+        model_path = Path(get_settings().embed_model_finetuned)
+        if not model_path.exists():
+            log.warning("Fine-tuned embedding model %s missing; preset %s uses base embeddings",
+                        model_path, name)
+            cfg = replace(cfg, embedding="base")
+    return cfg
