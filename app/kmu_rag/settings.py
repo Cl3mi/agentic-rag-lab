@@ -11,7 +11,7 @@ from dotenv import load_dotenv
 
 def _env(name: str, default: str) -> str:
     value = os.environ.get(name)
-    return default if value is None else value
+    return default if value is None or value == "" else value
 
 
 @dataclass(frozen=True)

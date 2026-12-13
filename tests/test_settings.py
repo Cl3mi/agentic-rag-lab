@@ -15,3 +15,14 @@ def test_defaults_and_env_override(monkeypatch):
     assert isinstance(s.data_dir, Path)
     assert s.mattermost_public_url == "http://localhost:8065"
     assert s.sync_interval_s == 300
+
+
+def test_empty_env_values_mean_default(monkeypatch):
+    monkeypatch.setenv("IMAP_PORT", "")
+    monkeypatch.setenv("SYNC_INTERVAL_S", "")
+    monkeypatch.setenv("LLM_MODEL", "")
+    get_settings.cache_clear()
+    s = get_settings()
+    assert s.imap_port == 3143
+    assert s.sync_interval_s == 300
+    assert s.llm_model == "llama3.2:3b"
