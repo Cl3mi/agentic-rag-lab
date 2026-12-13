@@ -75,3 +75,11 @@ def test_enrich_never_raises():
     d = Document(page_content="Nur Text ohne Entitäten und ohne Zahlen hier.", metadata={"source_type": "pdf", "entities": {}})
     ner.enrich([d])
     assert d.metadata["entities"] == {}
+
+
+def test_missing_model_logs_warning_and_falls_back(caplog):
+    ner.set_nlp_loader(lambda name: (_ for _ in ()).throw(OSError("model missing")))
+    with caplog.at_level("WARNING", logger=ner.log.name):
+        result = ner.extract("Termin am 03.02.2026")
+    assert result["DATE"] == ["03.02.2026"]
+    assert any("regex entities only" in r.getMessage() for r in caplog.records)

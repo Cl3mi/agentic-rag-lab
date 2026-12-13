@@ -8,6 +8,7 @@ import time
 from dataclasses import dataclass, field
 from typing import Iterable
 
+from kmu_rag.ingestion.ner import enrich
 from kmu_rag.access import AccessPolicy
 from kmu_rag.config import PRESETS
 from kmu_rag.connectors.base import Connector, default_connectors
@@ -68,7 +69,8 @@ def _connectors() -> list[Connector]:
 
 
 def _prepare(docs):
-    """Hook for chunk post-processing (M3 adds NER enrichment)."""
+    """Chunk post-processing: NER entities into metadata (regex fallback if spaCy is missing)."""
+    enrich(docs)
     return docs
 
 

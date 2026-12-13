@@ -152,3 +152,19 @@ def test_failed_sync_drops_cached_store_and_retry_succeeds():
     assert sorted(d.page_content for d in reloaded.all_docs()) == before
     r = sync.sync_index("fixed-base", [c])
     assert sorted(r.added) == ["file:b", "file:c"] and r.updated == ["file:a"]
+
+
+def test_sync_enriches_entities():
+    c = StaticConnector([("file:a", "Angebot über 45.408 € für EcoCharge Pro am 03.02.2026")])
+    sync.sync_index("fixed-base", [c])
+    doc = get_store("fixed-base").all_docs()[0]
+    assert "EcoCharge Pro" in doc.metadata["entities"]["PRODUCT"]
+    assert "03.02.2026" in doc.metadata["entities"]["DATE"]
+
+
+def test_structure_index_sync():
+    c = StaticConnector([("file:a", "# Titel\n\n## Abschnitt\n\nInhalt des Abschnitts.")])
+    report = sync.sync_index("structure-base", [c])
+    assert report.added == ["file:a"]
+    doc = get_store("structure-base").all_docs()[0]
+    assert doc.metadata["heading_path"] == "Titel > Abschnitt"

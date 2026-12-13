@@ -43,6 +43,9 @@ def isolated_env(tmp_path, monkeypatch):
         settings.get_settings.cache_clear()
     if embeddings:
         embeddings.set_embedder_factory(lambda kind: FakeEmbeddings())
+    ner = _optional("kmu_rag.ingestion.ner")
+    if ner:
+        ner.set_nlp_loader(lambda name: (_ for _ in ()).throw(OSError("spaCy disabled in unit tests")))
     if store:
         store.clear_stores()
     graph = _optional("kmu_rag.agents.graph")
@@ -51,6 +54,8 @@ def isolated_env(tmp_path, monkeypatch):
     yield tmp_path
     if embeddings:
         embeddings.set_embedder_factory(None)
+    if ner:
+        ner.set_nlp_loader(None)
     if llm:
         llm.set_chat_factory(None)
     if store:
