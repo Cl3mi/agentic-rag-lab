@@ -80,3 +80,29 @@ def test_get_bm25_cache_does_not_keep_dead_stores_alive():
     del store
     gc.collect()
     assert len(bm25_mod._cache) == before
+
+
+# ---- tokenizer: numbers ----------------------------------------------------------------------
+def test_tokenize_keeps_single_digits_and_drops_single_letters():
+    assert tokenize("5 Tage Urlaub a b 7") == ["5", "tage", "urlaub", "7"]
+
+
+def test_tokenize_keeps_decimal_and_thousand_numbers_whole():
+    assert tokenize("3,5 Tage, 1.000 € und 2025.") == ["3,5", "tage", "1.000", "und", "2025"]
+
+
+def test_tokenize_casefolds():
+    assert tokenize("STRASSE Straße") == ["strasse", "strasse"]
+
+
+def test_bm25_finds_single_digit_number_query():
+    docs = [make_doc("a#0", "Mitarbeiter erhalten 5 Tage Urlaub zusätzlich."),
+            make_doc("b#0", "Mitarbeiter erhalten Urlaub nach Vereinbarung.")]
+    hits = BM25Index(docs).search("5 Tage Urlaub", k=2)
+    assert hits[0][0].metadata["chunk_id"] == "a#0"
+
+
+def test_bm25_matches_thousand_number():
+    docs = [make_doc("a#0", "Budget 1.000 € pro Jahr"), make_doc("b#0", "Budget 2.000 € pro Jahr")]
+    hits = BM25Index(docs).search("1.000 €", k=2)
+    assert [d.metadata["chunk_id"] for d, _ in hits] == ["a#0"]

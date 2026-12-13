@@ -9,7 +9,7 @@ from kmu_rag.config import PipelineConfig
 from kmu_rag.ingestion.store import IndexStore, get_store
 from kmu_rag.retrieval.bm25 import get_bm25
 from kmu_rag.retrieval.fusion import rrf
-from kmu_rag.retrieval.rerank import rerank
+from kmu_rag.retrieval.rerank import copy_with_score, rerank
 from kmu_rag.types import ROLES
 
 RERANK_POOL = 20
@@ -22,7 +22,9 @@ def _allowed(role: str, config: PipelineConfig) -> Callable[[Document], bool]:
 
     def ok(doc: Document) -> bool:
         md = doc.metadata
-        if role not in (md.get("access_roles") or []):
+        roles = md.get("access_roles")
+        # only real collections count: a str would make `role in roles` a substring test
+        if not isinstance(roles, (list, tuple, set, frozenset)) or role not in roles:
             return False
         return types is None or md.get("source_type") in types
 
@@ -37,10 +39,11 @@ def _dense_candidates(store, question: str, n: int,
                       ok: Callable[[Document], bool]) -> list[tuple[Document, float]]:
     """Fetch n*CANDIDATE_FACTOR candidates, filter, and keep doubling the fetch size until
     n allowed docs are found or the index is exhausted (never returns forbidden docs)."""
-    total = len(store.all_docs())
+    total = store.ntotal()
+    vector = store.embed_query(question)  # once, not per doubling iteration
     fetch = n * CANDIDATE_FACTOR
     while True:
-        hits = store.dense_search(question, min(fetch, total))
+        hits = store.dense_search_by_vector(vector, min(fetch, total))
         kept = [(d, s) for d, s in hits if ok(d)]
         if len(kept) >= n or fetch >= total:
             return kept[:n]
@@ -57,10 +60,6 @@ def _resolve_live(store, hits: list[tuple[Document, float]],
         if current is not None and ok(current):
             live.append((current, score))
     return live
-
-
-def _with_score(doc: Document, score: float) -> Document:
-    return Document(page_content=doc.page_content, metadata={**doc.metadata, "score": float(score)})
 
 
 def retrieve(question: str, role: str, config: PipelineConfig,
@@ -86,4 +85,4 @@ def retrieve(question: str, role: str, config: PipelineConfig,
 
     if config.rerank and candidates:
         return rerank(question, [d for d, _ in candidates], config.k)
-    return [_with_score(d, s) for d, s in candidates[:config.k]]
+    return [copy_with_score(d, s) for d, s in candidates[:config.k]]

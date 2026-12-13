@@ -11,11 +11,14 @@ from rank_bm25 import BM25Okapi
 
 from kmu_rag.ingestion.ner import entity_text
 
-_TOKEN = re.compile(r"\w+", re.UNICODE)
+# Decimal / thousand-separated numbers ("3,5", "1.000", "1.234,56") stay ONE token; everything
+# else is a run of word characters. Same function for queries and documents.
+_TOKEN = re.compile(r"\d+(?:[.,]\d+)+|\w+", re.UNICODE)
 
 
 def tokenize(text: str) -> list[str]:
-    return [t for t in _TOKEN.findall(text.lower()) if len(t) > 1]
+    """casefolded tokens; single characters survive only if they are digits ("5 Tage")."""
+    return [t for t in _TOKEN.findall(text.casefold()) if len(t) > 1 or t.isdigit()]
 
 
 def _doc_text(doc: Document) -> str:
