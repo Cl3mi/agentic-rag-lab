@@ -1,3 +1,5 @@
+import json
+
 from kmu_rag.ingestion import sync
 from kmu_rag.ingestion.store import get_store
 from kmu_rag.types import SourceItem
@@ -61,3 +63,36 @@ def test_sync_heals_lost_manifest():
     sync.sync_index("fixed-base", [c])
     assert len(store.all_docs()) == 2
     assert store.dense_search("Urlaub", k=5)
+
+
+def test_unreadable_file_keeps_indexed_version():
+    from docx import Document as Docx
+
+    from kmu_rag.access import AccessPolicy
+    from kmu_rag.connectors.files import FileConnector
+    from kmu_rag.settings import get_settings
+
+    s = get_settings()
+    path = s.data_dir / "documents" / "a.docx"
+
+    def write(text):
+        d = Docx()
+        d.add_paragraph(text)
+        d.save(path)
+
+    conn = FileConnector(s.data_dir / "documents", s.data_dir / "uploads", AccessPolicy())
+    write("Urlaub zwanzig Tage")
+    sync.sync_index("fixed-base", [conn])
+    store = get_store("fixed-base")
+    manifest_path = store.path / "manifest.json"
+
+    path.write_bytes(b"garbage, half-written")
+    r = sync.sync_index("fixed-base", [conn])
+    assert r.removed == [] and r.updated == []
+    assert [d.page_content for d in store.all_docs()] == ["Urlaub zwanzig Tage"]
+    assert "file:a.docx" in json.loads(manifest_path.read_text())
+
+    write("Urlaub dreissig Tage")
+    r = sync.sync_index("fixed-base", [conn])
+    assert r.updated == ["file:a.docx"]
+    assert [d.page_content for d in store.all_docs()] == ["Urlaub dreissig Tage"]

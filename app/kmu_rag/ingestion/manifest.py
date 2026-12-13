@@ -24,8 +24,17 @@ class Manifest:
             json.loads(self.path.read_text(encoding="utf-8")) if self.path.exists() else {}
         )
 
-    def diff(self, items: list[SourceItem], keep_prefixes: Iterable[str] = ()) -> SyncDiff:
+    def diff(
+        self, items: list[SourceItem], keep_prefixes: Iterable[str] = (), keep_ids: Iterable[str] = ()
+    ) -> SyncDiff:
+        """Compare fetched items with the manifest.
+
+        Entries are never reported as removed when their id starts with one of `keep_prefixes`
+        (whole connector unreachable) or is in `keep_ids` (a single source that exists but could
+        not be read right now), so the last good indexed version survives.
+        """
         keep = tuple(keep_prefixes)
+        keep_set = set(keep_ids)
         result = SyncDiff()
         seen = set()
         for item in items:
@@ -36,7 +45,7 @@ class Manifest:
             elif entry["content_hash"] != item.content_hash:
                 result.changed.append(item)
         result.removed = sorted(
-            sid for sid in self.entries if sid not in seen and not (keep and sid.startswith(keep))
+            sid for sid in self.entries if sid not in seen and sid not in keep_set and not (keep and sid.startswith(keep))
         )
         return result
 

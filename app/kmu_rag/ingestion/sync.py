@@ -34,9 +34,11 @@ class SyncReport:
                 f"({self.chunks} chunks, {self.ms} ms)")
 
 
-def fetch_all(connectors: list[Connector]) -> tuple[list[SourceItem], list[str]]:
+def fetch_all(connectors: list[Connector]) -> tuple[list[SourceItem], list[str], list[str]]:
+    """Returns (items, failed connector prefixes, failed source ids)."""
     items: dict[str, SourceItem] = {}
     failed: list[str] = []
+    failed_ids: list[str] = []
     for connector in connectors:
         try:
             fetched = connector.fetch()
@@ -46,9 +48,10 @@ def fetch_all(connectors: list[Connector]) -> tuple[list[SourceItem], list[str]]
             fetched = []
         if not connector.last_ok:
             failed.append(connector.prefix)
+        failed_ids.extend(getattr(connector, "failed_ids", []))
         for item in fetched:
             items[item.source_id] = item
-    return list(items.values()), failed
+    return list(items.values()), failed, failed_ids
 
 
 def _connectors() -> list[Connector]:
@@ -65,13 +68,14 @@ def sync_index(
     connectors: list[Connector] | None = None,
     items: list[SourceItem] | None = None,
     failed_prefixes: Iterable[str] = (),
+    failed_ids: Iterable[str] = (),
 ) -> SyncReport:
     start = time.perf_counter()
     if items is None:
-        items, failed_prefixes = fetch_all(connectors if connectors is not None else _connectors())
+        items, failed_prefixes, failed_ids = fetch_all(connectors if connectors is not None else _connectors())
     store = get_store(index_key)
     manifest = Manifest(store.path / "manifest.json")
-    diff = manifest.diff(items, keep_prefixes=failed_prefixes)
+    diff = manifest.diff(items, keep_prefixes=failed_prefixes, keep_ids=failed_ids)
     chunking = index_key.split("-", 1)[0]
     report = SyncReport(index_key)
 
@@ -102,8 +106,8 @@ def available_index_keys() -> list[str]:
 
 def sync_all_indexes(keys: Iterable[str] | None = None) -> list[SyncReport]:
     keys = list(keys) if keys is not None else available_index_keys()
-    items, failed = fetch_all(_connectors())
-    return [sync_index(k, items=items, failed_prefixes=failed) for k in keys]
+    items, failed, failed_ids = fetch_all(_connectors())
+    return [sync_index(k, items=items, failed_prefixes=failed, failed_ids=failed_ids) for k in keys]
 
 
 def main() -> None:

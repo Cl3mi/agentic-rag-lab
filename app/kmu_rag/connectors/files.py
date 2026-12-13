@@ -45,10 +45,12 @@ class FileConnector:
         self.dirs = [(Path(documents_dir), False), (Path(uploads_dir), True)]
         self.policy = policy
         self.last_ok = True
+        self.failed_ids: list[str] = []  # present but unreadable this run -> sync keeps their old chunks
 
     def fetch(self) -> list[SourceItem]:
         items: list[SourceItem] = []
         seen: set[str] = set()
+        self.failed_ids = []
         ok = True
         for directory, uploaded in self.dirs:
             if not directory.exists():
@@ -66,5 +68,6 @@ class FileConnector:
                     items.append(file_item(path, self.policy, uploaded))
                 except Exception as exc:  # one broken file must not stop the sync
                     log.warning("Skipping %s: %s", path, exc)
+                    self.failed_ids.append(f"file:{path.name}")
         self.last_ok = ok
         return items

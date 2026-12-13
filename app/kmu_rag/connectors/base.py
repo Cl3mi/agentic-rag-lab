@@ -12,6 +12,7 @@ class Connector(Protocol):
     name: str
     prefix: str          # source_id prefix this connector owns, e.g. "mail:"
     last_ok: bool        # False after a failed fetch (sync then keeps old chunks)
+    # optional: failed_ids: list[str] - sources seen but unreadable (sync keeps their old chunks)
 
     def fetch(self) -> list[SourceItem]: ...
 
