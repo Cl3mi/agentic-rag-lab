@@ -56,9 +56,14 @@ die die FRAGE beantwortet.
   beginnt, und Zeichenketten, die `__` enthalten. Filtere stattdessen mit booleschen Masken
   (`df[df["spalte"] > 5]`) und aggregiere mit `groupby`.
 - Für eine SQL-Tabelle: genau eine SELECT-Abfrage (SQLite-Dialekt), ohne Semikolon, ohne PRAGMA oder ATTACH.
+- `kind` ist "pandas" für CSV-Quellen (Dateiname mit .csv) und "sql" für SQL-Tabellen. Der Typ der Quelle
+  steht in der Liste der DATENQUELLEN; eine CSV-Quelle darf NIE mit SQL ausgewertet werden.
+- `code` ist EIN einzelner JSON-String. Keine Klammern oder Anführungszeichen außerhalb des Strings,
+  keine Markdown-Codeblöcke. pandas-Code weist immer `result = ...` zu.
 Antworte ausschließlich mit JSON:
 {"kind": "pandas" | "sql", "target": "<exakter Name aus der Liste der Datenquellen>", "code": "<Code oder SELECT>"}
-Beispiel: {"kind": "pandas", "target": "beispiel.csv", "code": "result = df.groupby(\"Kategorie\")[\"Betrag\"].sum().to_dict()"}"""
+Beispiel pandas (CSV-Quelle): {"kind": "pandas", "target": "beispiel.csv", "code": "result = df.groupby(\"Kategorie\")[\"Betrag\"].sum().to_dict()"}
+Beispiel sql (SQL-Tabelle): {"kind": "sql", "target": "tabelle", "code": "SELECT Kategorie, SUM(Betrag) AS summe FROM tabelle GROUP BY Kategorie"}"""
 
 LEGACY_HALLUCINATION_SYSTEM = """HALLUZINATIONS-PRÜFUNG: Determine whether the given answer is fully supported by the provided facts.
 - If the answer contains any information not present in the facts, set binary_score to "no".

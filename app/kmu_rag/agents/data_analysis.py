@@ -15,6 +15,7 @@ from __future__ import annotations
 import ast
 import json
 import logging
+import re
 import sqlite3
 from dataclasses import dataclass
 from pathlib import Path
@@ -38,7 +39,10 @@ MAX_ATTEMPTS = 2
 GENERIC_BLOCKED_DE = ("Die Auswertung wurde von der Sandbox blockiert "
                       "(nicht erlaubter Zugriff oder nicht erlaubte Operation).")
 TARGET_REFUSED_DE = "Die gewählte Datenquelle ist für diese Rolle nicht freigegeben."
+REPAIR_TEMPERATURE = 0.3  # an identical retry is useless: repair attempts sample a little
 _BLOCK_MARKERS = ("PermissionError", "nicht erlaubt", "Zugriff auf Tabelle")
+_FENCE_RE = re.compile(r"^```[A-Za-z]*[ \t]*\n?(.*?)\n?[ \t]*(?:```)?\s*$", re.DOTALL)
+_TRAILING_JUNK = set(")]}\"'`;") | {" ", "\t", "\n", "\r"}
 
 
 @dataclass
@@ -187,31 +191,97 @@ def ensure_result(code: str) -> str:
     return ast.unparse(ast.fix_missing_locations(tree))
 
 
+def _kind_of(dataset: Dataset) -> str:
+    return "pandas" if dataset.kind == "csv" else "sql"
+
+
 def _valid_targets_hint(datasets: list[Dataset]) -> str:
-    names = ", ".join(f'"{d.name}" ({d.kind})' for d in datasets)
-    return f"target muss exakt einer dieser Namen sein: {names}"
+    lines = "\n".join(f'- {d.name}  → kind "{_kind_of(d)}"' for d in datasets)
+    return ("target muss exakt einer dieser Namen sein, mit dem jeweils nötigen kind "
+            f"(CSV = pandas, SQL-Tabelle = sql):\n{lines}")
 
 
-def _execute(plan: dict, datasets: list[Dataset]) -> tuple[SandboxResult, Dataset | None]:
+def resolve_any(datasets: list[Dataset], kind: object, target: object) -> Dataset | None:
+    """Resolve ``target`` inside THIS role's catalog across kinds; the dataset's own kind is authoritative.
+
+    The LLM's ``kind`` only disambiguates (csv ``customers`` vs sql ``customers``): a match of the
+    stated kind wins. Otherwise a unique match of the other kind is returned (the caller then reports
+    the kind mismatch). Without a usable ``kind`` an ambiguous name resolves to None.
+    """
+    stated = str(kind).lower() if isinstance(kind, str) else ""
+    if stated in ("pandas", "sql"):
+        hit = resolve_target(datasets, stated, target)
+        if hit is not None:
+            return hit
+    hits = [h for h in (resolve_target(datasets, "pandas", target),
+                        resolve_target(datasets, "sql", target)) if h is not None]
+    return hits[0] if len(hits) == 1 else None
+
+
+def _balanced_extra_closers(code: str) -> bool:
+    return any(code.count(c) > code.count(o) for o, c in ("()", "[]", "{}"))
+
+
+def clean_code(kind: str, code: str) -> str:
+    """Strip markdown fences, a leading ``python`` line, trailing ``;`` and (pandas only) surplus
+    trailing closers/quotes that a small model appends. Repairs are used only if the result parses."""
+    code = code.strip()
+    fence = _FENCE_RE.match(code) if code.startswith("```") else None
+    if fence:
+        code = fence.group(1).strip()
+    if kind == "sql":
+        return code[:-1].rstrip() if code.endswith(";") else code
+    if code.lower().startswith("python\n"):
+        code = code[len("python\n"):].strip()
+    if code.endswith(";"):
+        code = code[:-1].rstrip()
+    try:
+        ast.parse(code)
+        return code
+    except SyntaxError:
+        pass
+    if not _balanced_extra_closers(code):
+        return code
+    candidate = code
+    while candidate and candidate[-1] in _TRAILING_JUNK:
+        candidate = candidate[:-1].rstrip()
+        try:
+            ast.parse(candidate)
+            return candidate
+        except SyntaxError:
+            continue
+    return code
+
+
+def _mismatch_feedback(dataset: Dataset) -> str:
+    if dataset.kind == "csv":
+        return (f"Die Quelle {dataset.name} ist eine CSV-Datei: kind muss 'pandas' sein und der Code "
+                "pandas mit df ... (Ergebnis in `result`) — SQL ist hier nicht zulässig.")
+    return (f"Die Quelle {dataset.name} ist eine SQL-Tabelle: kind muss 'sql' sein, Code ist eine "
+            f"einzelne SELECT-Anweisung über die Tabelle {dataset.name}.")
+
+
+def _execute(plan: dict, datasets: list[Dataset]) -> tuple[SandboxResult, Dataset | None, str]:
+    """Run a plan. Returns (result, dataset, code actually run)."""
     kind = str(plan.get("kind", "")).lower()
-    target = plan.get("target")
-    code = str(plan.get("code", ""))
-    if kind not in ("pandas", "sql"):
-        return SandboxResult(False, "", f"Unbekannte Art der Auswertung: {kind!r}"), None
-    wanted = "csv" if kind == "pandas" else "sql"
-    pool = [d for d in datasets if d.kind == wanted]
-    dataset = resolve_target(datasets, kind, target)
-    if dataset is None:  # resolved against THIS role's catalog only
-        return SandboxResult(False, "", TARGET_REFUSED_DE), None
+    raw_code = str(plan.get("code", ""))
+    dataset = resolve_any(datasets, kind, plan.get("target"))  # THIS role's catalog only
+    if dataset is None:
+        return SandboxResult(False, "", TARGET_REFUSED_DE), None, raw_code
+    if kind != _kind_of(dataset):  # the dataset decides; no execution, specific feedback
+        return SandboxResult(False, "", _mismatch_feedback(dataset)), dataset, raw_code
+    code = clean_code(kind, raw_code)
+    pool = [d for d in datasets if d.kind == dataset.kind]
     if kind == "pandas":
-        return run_python(ensure_result(code), {d.name: d.path for d in pool}, df_name=dataset.name), dataset
-    return run_sql(code, dataset.path, allowed_tables={d.name for d in pool}), dataset
+        code = ensure_result(code)
+        return run_python(code, {d.name: d.path for d in pool}, df_name=dataset.name), dataset, code
+    return run_sql(code, dataset.path, allowed_tables={d.name for d in pool}), dataset, code
 
 
-def _document(dataset: Dataset, plan: dict, output: str) -> Document:
+def _document(dataset: Dataset, plan: dict, code: str, output: str) -> Document:
     return Document(
         page_content=(f"Auswertung von {dataset.name} ({plan.get('kind')})\n"
-                      f"Code:\n{plan.get('code', '')}\n\nErgebnis:\n{output}"),
+                      f"Code:\n{code}\n\nErgebnis:\n{output}"),
         metadata={
             "source_id": dataset.source_id, "source_type": dataset.kind, "title": dataset.name,
             "url": None, "access_roles": AccessPolicy.load().roles_for(dataset.source_id),
@@ -228,24 +298,28 @@ def run_analysis(question: str, role: str) -> AnalysisOutcome:
     user = (f"DATENQUELLEN:\n{sources_text}\n\n{_valid_targets_hint(datasets)}\n\nFRAGE: {question}")
     chat = get_chat(json_mode=True)
     plan = invoke_json(chat, ANALYST_SYSTEM, user, {})
-    result, dataset = SandboxResult(False, "", "Kein Plan"), None
+    result, dataset, code = SandboxResult(False, "", "Kein Plan"), None, ""
     for attempt in range(1, MAX_ATTEMPTS + 1):
-        result, dataset = _execute(plan, datasets)
+        result, dataset, code = _execute(plan, datasets)
         if result.ok and dataset is not None:
-            return AnalysisOutcome(True, _document(dataset, plan, result.output), dataset.source_id,
-                                   str(plan.get("kind")), str(plan.get("code", "")), result.output,
-                                   None, attempt)
+            return AnalysisOutcome(True, _document(dataset, plan, code, result.output), dataset.source_id,
+                                   str(plan.get("kind")), code, result.output, None, attempt)
         if attempt < MAX_ATTEMPTS:
             error = result.error
             if error == TARGET_REFUSED_DE:  # only this role's catalog names, never anything else
                 error = f"{error} {_valid_targets_hint(datasets)}"
-            plan = invoke_json(chat, ANALYST_SYSTEM,
-                               f"{user}\n\nVORHERIGER VERSUCH:\n{json.dumps(plan, ensure_ascii=False)}\n"
-                               f"FEHLER: {error}\nKorrigiere die Auswertung.", {})
+            repair_chat = get_chat(json_mode=True, temperature=REPAIR_TEMPERATURE)
+            plan = invoke_json(repair_chat, ANALYST_SYSTEM,
+                               f"{user}\n\nVORHERIGER VERSUCH (exakt so geliefert, NICHT erneut senden):\n"
+                               f"{json.dumps(plan, ensure_ascii=False)}\n"
+                               f"FEHLER: {error}\n"
+                               "Liefere einen ANDEREN, korrigierten Plan: beachte den Fehler genau, "
+                               'verwende das vorgegebene kind und gib "code" als einen einzigen String '
+                               "ohne überzählige Klammern zurück.", {})
     blocked = _is_blocked(result.error)
     return AnalysisOutcome(
         False, None, dataset.source_id if dataset else None,
-        str(plan.get("kind")) if plan else None, str(plan.get("code", "")), result.output,
+        str(plan.get("kind")) if plan else None, code, result.output,
         GENERIC_BLOCKED_DE if blocked else result.error, MAX_ATTEMPTS, technical_error=result.error)
 
 

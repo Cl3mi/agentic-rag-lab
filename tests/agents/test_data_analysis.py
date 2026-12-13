@@ -356,3 +356,159 @@ def test_syntax_error_code_goes_to_repair_loop(data_env, scripted):
     chat = scripted([("DATENANALYSE-AUFGABE", json.dumps(bad))])
     out = data_analysis.run_analysis("q", "user")
     assert not out.ok and chat.count("DATENANALYSE-AUFGABE") == 2
+
+
+# ---------------------------------------------------------------- small-LLM robustness (M5 round 2)
+
+@pytest.fixture
+def live_like(data_env):
+    """Catalog with the dataset names from the live smoke (spend manager-only, retail for all)."""
+    structured = data_env / "data" / "structured"
+    (structured / "spend_analysis_dataset.csv").write_text(
+        "Supplier,TotalCost\nX,1\nX,2\nY,5\n", encoding="utf-8")
+    (structured / "retail_sales_dataset.csv").write_text(
+        "Product Category,Total Amount\nBeauty,10\nBeauty,5\nClothing,7\n", encoding="utf-8")
+    (data_env / "sources.yaml").write_text(
+        "default: [manager, user]\nrules:\n"
+        "  - match: \"csv:spend_analysis_dataset.csv\"\n    roles: [manager]\n"
+        "  - match: \"csv:spend.csv\"\n    roles: [manager]\n"
+        "  - match: \"sql:staff\"\n    roles: [manager]\n", encoding="utf-8")
+    return data_env
+
+
+PLAN_A = {"kind": "sql", "target": "spend_analysis_dataset.csv",
+          "code": "SELECT SUM(TotalCost) AS Gesamtausgaben, Supplier FROM spend_analysis_dataset.csv "
+                  "GROUP BY Supplier"}
+PLAN_A_FIXED = {"kind": "pandas", "target": "spend_analysis_dataset.csv",
+                "code": "result = df.groupby('Supplier')['TotalCost'].sum().to_dict()"}
+PLAN_B = {"kind": "pandas", "target": "retail_sales_dataset.csv",
+          "code": "result = df.groupby('Product Category')['Total Amount'].sum().to_dict()}"}
+
+
+def test_plan_a_kind_mismatch_gets_specific_feedback_then_repair(live_like, scripted, monkeypatch):
+    calls = []
+    real = data_analysis.run_sql
+    monkeypatch.setattr(data_analysis, "run_sql", lambda *a, **k: calls.append(a) or real(*a, **k))
+    chat = scripted([("DATENANALYSE-AUFGABE", [json.dumps(PLAN_A), json.dumps(PLAN_A_FIXED)])])
+    out = data_analysis.run_analysis("Ausgaben pro Lieferant?", "manager")
+    assert out.ok and out.attempts == 2 and out.kind == "pandas" and not calls
+    assert "'X': 3" in out.document.page_content
+    feedback = chat.calls[-1].split("FEHLER:")[1]
+    assert "spend_analysis_dataset.csv ist eine CSV-Datei" in feedback
+    assert "kind muss 'pandas' sein" in feedback and "SQL ist hier nicht" in feedback
+    assert json.dumps(PLAN_A, ensure_ascii=False) in chat.calls[-1]  # exact previous plan echoed
+
+
+def test_plan_a_mismatch_never_executes_and_final_error_is_specific(live_like, scripted, monkeypatch):
+    _no_sandbox(monkeypatch)
+    scripted([("DATENANALYSE-AUFGABE", json.dumps(PLAN_A))])
+    out = data_analysis.run_analysis("q", "manager")
+    assert not out.ok and out.attempts == 2 and "CSV-Datei" in out.error  # not the generic blocked text
+
+
+def test_plan_a_for_user_stays_refused_without_leak(live_like, scripted, monkeypatch):
+    _no_sandbox(monkeypatch)
+    chat = scripted([("DATENANALYSE-AUFGABE", [json.dumps(PLAN_A), json.dumps(PLAN_A_FIXED)])])
+    out = data_analysis.run_analysis("q", "user")
+    assert not out.ok and out.document is None and "freigegeben" in out.error
+    for text in chat.calls:
+        assert "spend_analysis_dataset" not in text.replace(json.dumps(PLAN_A, ensure_ascii=False), "") \
+            .replace(json.dumps(PLAN_A_FIXED, ensure_ascii=False), "")
+        assert "ist eine CSV-Datei" not in text  # no mismatch hint for a dataset the role cannot see
+
+
+def test_sql_dataset_with_pandas_code_gets_sql_feedback(data_env, scripted, monkeypatch):
+    _no_sandbox(monkeypatch)
+    plan = {"kind": "pandas", "target": "customers", "code": "result = df['country'].value_counts()"}
+    chat = scripted([("DATENANALYSE-AUFGABE", json.dumps(plan))])
+    out = data_analysis.run_analysis("q", "user")
+    # "customers" only exists as sql here: resolves across kinds, kind is corrected via feedback
+    assert not out.ok
+    feedback = chat.calls[-1].split("FEHLER:")[1]
+    assert "kind muss 'sql' sein" in feedback and "einzelne SELECT-Anweisung" in feedback
+    assert "customers" in feedback
+
+
+def test_ambiguous_name_uses_kind_and_refuses_without_kind(data_env, scripted):
+    (data_env / "data" / "structured" / "customers.csv").write_text("A\n1\n", encoding="utf-8")
+    ds = data_analysis.catalog("user")
+    assert data_analysis.resolve_any(ds, "pandas", "customers").source_id == "csv:customers.csv"
+    assert data_analysis.resolve_any(ds, "sql", "customers").source_id == "sql:customers"
+    assert data_analysis.resolve_any(ds, "", "customers") is None
+    assert data_analysis.resolve_any(ds, "banana", "customers") is None
+    assert data_analysis.resolve_any(ds, "", "customers.csv").source_id == "csv:customers.csv"
+    assert data_analysis.resolve_any(ds, "pandas", "staff") is None  # not in the user's catalog
+
+
+def test_dataset_list_in_prompt_and_feedback_carries_kinds_for_role_only(data_env, scripted):
+    chat = scripted([("DATENANALYSE-AUFGABE", [json.dumps({"kind": "pandas", "target": "nope",
+                                                          "code": "result = 1"}),
+                                               json.dumps({"kind": "pandas", "target": "retail.csv",
+                                                           "code": "result = 1"})])])
+    assert data_analysis.run_analysis("q", "user").ok
+    for text in (chat.calls[0], chat.calls[-1]):
+        assert '- retail.csv  → kind "pandas"' in text
+        assert '- customers  → kind "sql"' in text
+        assert "spend" not in text and "staff" not in text
+
+
+def test_repair_attempt_uses_low_temperature_first_attempt_does_not(data_env, scripted):
+    from kmu_rag import llm
+    temps = []
+    bad = json.dumps({"kind": "pandas", "target": "retail.csv", "code": "result = undefined_name"})
+    good = json.dumps({"kind": "pandas", "target": "retail.csv", "code": "result = 1"})
+    chat = scripted([("DATENANALYSE-AUFGABE", [bad, good])])
+    llm.set_chat_factory(lambda **kw: temps.append(kw.get("temperature")) or chat)
+    assert data_analysis.run_analysis("q", "user").ok
+    assert temps[0] in (0.0, None) and temps[-1] == 0.3
+
+
+def test_plan_b_stray_brace_is_repaired_and_runs_first_try(live_like, scripted):
+    scripted([("DATENANALYSE-AUFGABE", json.dumps(PLAN_B))])
+    out = data_analysis.run_analysis("Umsatz pro Kategorie?", "user")
+    assert out.ok and out.attempts == 1 and "'Beauty': 15" in out.document.page_content
+    assert not out.code.rstrip().endswith("}")
+
+
+@pytest.mark.parametrize("raw,expected", [
+    ("result = {'a': 1}}", "result = {'a': 1}"),
+    ("result = f(1))", "result = f(1)"),
+    ("result = [1, 2]];", "result = [1, 2]"),
+    ("result = 1;", "result = 1"),
+    ("```python\nresult = 1\n```", "result = 1"),
+    ("```\nresult = 1\n```", "result = 1"),
+    ("python\nresult = 1", "result = 1"),
+    ("result = {'a': 1}}`", "result = {'a': 1}"),
+])
+def test_clean_pandas_code(raw, expected):
+    assert data_analysis.clean_code("pandas", raw) == expected
+
+
+@pytest.mark.parametrize("raw", ["df[", "result = foo((", "result = (1 +", "result = 1 +"])
+def test_no_bracket_repair_when_it_would_not_parse(raw):
+    assert data_analysis.clean_code("pandas", raw) == raw
+
+
+def test_clean_sql_code():
+    f = data_analysis.clean_code
+    assert f("sql", "SELECT 1;") == "SELECT 1"
+    assert f("sql", "```sql\nSELECT 1;\n```") == "SELECT 1"
+    assert f("sql", "SELECT 1") == "SELECT 1"
+
+
+def test_fenced_code_runs_and_sandbox_still_checks_final_code(data_env, scripted):
+    plan = {"kind": "pandas", "target": "retail.csv",
+            "code": "```python\nresult = int(df['Total'].sum())\n```"}
+    scripted([("DATENANALYSE-AUFGABE", json.dumps(plan))])
+    assert data_analysis.run_analysis("q", "user").ok
+    evil = {"kind": "pandas", "target": "retail.csv", "code": "```python\nimport os\nresult = 1\n```"}
+    scripted([("DATENANALYSE-AUFGABE", json.dumps(evil))])
+    assert not data_analysis.run_analysis("q", "user").ok
+
+
+def test_analyst_prompt_has_examples_without_real_dataset_names():
+    from kmu_rag.agents.prompts import ANALYST_SYSTEM
+    assert "DATENANALYSE-AUFGABE" in ANALYST_SYSTEM and "beispiel.csv" in ANALYST_SYSTEM
+    assert '"kind": "sql"' in ANALYST_SYSTEM and '"kind": "pandas"' in ANALYST_SYSTEM
+    for real in ("spend", "retail", "customers", "staff", "electronic"):
+        assert real not in ANALYST_SYSTEM
