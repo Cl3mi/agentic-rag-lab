@@ -29,3 +29,24 @@ def test_answer_returns_result_with_sources(fake_chat):
 def test_invalid_role():
     with pytest.raises(ValueError):
         answer("x", role="employee", config="S0")
+
+
+def test_llm_failure_becomes_graceful_answer():
+    from kmu_rag import llm
+
+    class Broken:
+        def invoke(self, *a, **k):
+            raise ConnectionError("ollama down")
+
+    llm.set_chat_factory(lambda **kw: Broken())
+    _fill()
+    r = answer("When do I pick up my badge?", role="user", config="S0")
+    assert r.answer.startswith("Der Assistent ist momentan nicht erreichbar")
+    assert r.route == "none" and r.gave_up and r.sources == []
+    assert "ConnectionError" in r.route_reason
+    assert [s.name for s in r.steps] == ["error"] and r.steps[0].data == {"error": "ConnectionError"}
+
+
+def test_unknown_preset_still_raises():
+    with pytest.raises(Exception):
+        answer("x", role="user", config="NOPE")

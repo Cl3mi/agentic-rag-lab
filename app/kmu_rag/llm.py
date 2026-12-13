@@ -10,6 +10,8 @@ from langchain_core.messages import HumanMessage, SystemMessage
 
 from kmu_rag.settings import get_settings
 
+LLM_TIMEOUT_S = 120  # request timeout so a hung Ollama cannot block the UI forever
+
 _factory: Callable[..., BaseChatModel] | None = None
 
 
@@ -25,7 +27,8 @@ def get_chat(json_mode: bool = False, model: str | None = None, temperature: flo
 
     s = get_settings()
     kwargs = {"format": "json"} if json_mode else {}
-    return ChatOllama(model=model or s.llm_model, base_url=s.ollama_url, temperature=temperature, **kwargs)
+    return ChatOllama(model=model or s.llm_model, base_url=s.ollama_url, temperature=temperature,
+                      client_kwargs={"timeout": LLM_TIMEOUT_S}, **kwargs)
 
 
 def _parse(content: str) -> dict | None:

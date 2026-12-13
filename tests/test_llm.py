@@ -24,3 +24,9 @@ def test_chat_factory_hook():
         assert llm.get_chat(json_mode=True) is fake
     finally:
         llm.set_chat_factory(None)
+
+
+def test_ollama_chat_has_request_timeout():
+    chat = llm.get_chat()
+    assert llm.LLM_TIMEOUT_S == 120
+    assert chat.client_kwargs == {"timeout": llm.LLM_TIMEOUT_S}

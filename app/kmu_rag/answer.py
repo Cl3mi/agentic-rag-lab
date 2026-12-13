@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import time
 import uuid
 
@@ -10,7 +11,10 @@ from langchain_core.documents import Document
 
 from kmu_rag.agents.graph import build_graph
 from kmu_rag.config import DEFAULT_PRESET, PipelineConfig, get_preset
-from kmu_rag.types import ROLES, AnswerResult, Source
+from kmu_rag.types import ROLES, AnswerResult, Source, Step
+
+log = logging.getLogger(__name__)
+UNAVAILABLE_MESSAGE = "Der Assistent ist momentan nicht erreichbar. Bitte später erneut versuchen."
 
 SNIPPET_CHARS = 400
 
@@ -44,11 +48,22 @@ def answer(question: str, role: str = "user", config: PipelineConfig | str | Non
     cfg = _resolve(config)
     graph = build_graph(cfg)
     start = time.perf_counter()
-    state = graph.invoke(
-        {"question": question, "original_question": question, "role": role, "config": cfg,
-         "run": 0, "steps": [], "gave_up": False},
-        {"recursion_limit": 60},
-    )
+    try:
+        state = graph.invoke(
+            {"question": question, "original_question": question, "role": role, "config": cfg,
+             "run": 0, "steps": [], "gave_up": False},
+            {"recursion_limit": 60},
+        )
+    except Exception as exc:  # LLM/Ollama/network errors must not reach the user as tracebacks
+        log.exception("answer() failed")
+        name = type(exc).__name__
+        return AnswerResult(
+            id=uuid.uuid4().hex, question=question, role=role, config_name=cfg.name,
+            answer=UNAVAILABLE_MESSAGE, route="none", route_reason=f"Fehler: {name}",
+            sources=[], steps=[Step(name="error", detail="Die Anfrage konnte nicht verarbeitet werden.",
+                                    data={"error": name})],
+            runs=0, gave_up=True, latency_ms=int((time.perf_counter() - start) * 1000),
+        )
     latency_ms = int((time.perf_counter() - start) * 1000)
     docs = state.get("documents", []) or []
     return AnswerResult(
