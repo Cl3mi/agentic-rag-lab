@@ -14,7 +14,7 @@ from kmu_rag.connectors.base import Connector, default_connectors
 from kmu_rag.ingestion import embeddings
 from kmu_rag.ingestion.chunking import chunk_item
 from kmu_rag.ingestion.manifest import Manifest
-from kmu_rag.ingestion.store import get_store
+from kmu_rag.ingestion.store import drop_store, get_store
 from kmu_rag.settings import get_settings
 from kmu_rag.types import SourceItem
 
@@ -88,6 +88,15 @@ def sync_index(
 
 def _sync_locked(index_key, items, failed_prefixes, failed_ids, start) -> SyncReport:
     store = get_store(index_key)
+    try:
+        return _apply(index_key, store, items, failed_prefixes, failed_ids, start)
+    except Exception:
+        # the cached store may be half-mutated: drop it so the next get_store() reloads from disk
+        drop_store(index_key)
+        raise
+
+
+def _apply(index_key, store, items, failed_prefixes, failed_ids, start) -> SyncReport:
     manifest = Manifest(store.path / "manifest.json")
     diff = manifest.diff(items, keep_prefixes=failed_prefixes, keep_ids=failed_ids)
     chunking = index_key.split("-", 1)[0]

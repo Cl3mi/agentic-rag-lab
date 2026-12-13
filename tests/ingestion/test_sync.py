@@ -117,3 +117,38 @@ def test_concurrent_syncs_of_same_index_do_not_interleave():
         t.join(timeout=60)
     assert not errors
     assert len(get_store("fixed-base").all_docs()) == 2
+
+
+def test_failed_sync_drops_cached_store_and_retry_succeeds():
+    import pytest
+
+    from kmu_rag.ingestion import embeddings
+    from tests.fakes import FakeEmbeddings
+
+    c = StaticConnector([("file:a", "Urlaub zwanzig Tage")])
+    sync.sync_index("fixed-base", [c])
+    before = sorted(d.page_content for d in get_store("fixed-base").all_docs())
+
+    class Boom(FakeEmbeddings):
+        calls = 0
+
+        def embed_documents(self, texts):
+            Boom.calls += 1
+            if Boom.calls >= 2:
+                raise RuntimeError("embedder down")
+            return super().embed_documents(texts)
+
+    # a fresh store with a failing embedder, so the mutation phase blows up mid-way
+    from kmu_rag.ingestion.store import clear_stores
+
+    clear_stores()
+    embeddings.set_embedder_factory(lambda kind: Boom())
+    c.items = [("file:a", "Urlaub fünfundzwanzig Tage"), ("file:b", "VPN Zugang"), ("file:c", "Drucker")]
+    with pytest.raises(RuntimeError):
+        sync.sync_index("fixed-base", [c])
+
+    embeddings.set_embedder_factory(lambda kind: FakeEmbeddings())
+    reloaded = get_store("fixed-base")
+    assert sorted(d.page_content for d in reloaded.all_docs()) == before
+    r = sync.sync_index("fixed-base", [c])
+    assert sorted(r.added) == ["file:b", "file:c"] and r.updated == ["file:a"]
