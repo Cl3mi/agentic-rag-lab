@@ -72,3 +72,59 @@ def test_text_without_headings():
     docs = chunk_item(_pdf("Nur ein Absatz ohne Überschrift."), "structure")
     assert len(docs) == 1 and docs[0].metadata["heading_path"] == ""
     assert docs[0].page_content.startswith("HRPolicies\n\nNur ein Absatz")
+
+
+from kmu_rag.access import AccessPolicy
+from kmu_rag.connectors.csv import csv_item
+from kmu_rag.connectors.imap import ParsedMail, thread_item
+from kmu_rag.connectors.mattermost import threads_from_posts
+
+
+def _mail_item(n_messages, body="Kurzer Text."):
+    mails = [ParsedMail(uid=str(i), folder="INBOX", message_id=f"<t.{i}@x>" if i else "<t@x>",
+                        in_reply_to=None if i == 0 else (f"<t.{i - 1}@x>" if i > 1 else "<t@x>"),
+                        subject="Betriebsausflug", sender="Peggy <p@x>", body=body)
+             for i in range(n_messages)]
+    return thread_item(mails, AccessPolicy(), "http://rc")
+
+
+def test_short_mail_thread_is_one_chunk():
+    docs = chunk_item(_mail_item(3), "structure")
+    assert len(docs) == 1
+    assert docs[0].page_content.startswith("Betreff: Betriebsausflug\nOrdner: INBOX")
+    assert docs[0].page_content.count("--- Nachricht") == 3
+    assert docs[0].metadata["heading_path"] == ""
+
+
+def test_long_mail_thread_splits_by_message_and_repeats_header():
+    docs = chunk_item(_mail_item(6, body=" ".join(["Wort"] * 150)), "structure")
+    assert len(docs) >= 2
+    assert all(d.page_content.startswith("Betreff: Betriebsausflug") for d in docs)
+    assert docs[0].metadata["heading_path"].startswith("Nachrichten 1–")
+    total = sum(d.page_content.count("--- Nachricht") for d in docs)
+    assert total == 6
+
+
+def test_chat_thread_chunk():
+    channel = {"id": "c", "name": "support", "display_name": "Support", "type": "O"}
+    posts = {"order": ["a", "b"], "posts": {
+        "a": {"id": "a", "root_id": "", "user_id": "u", "message": "Reset-Taste 10 Sekunden halten.", "type": "",
+              "create_at": 1772000000000, "update_at": 1772000000000, "props": {"thread_key": "s4-reset"}},
+        "b": {"id": "b", "root_id": "a", "user_id": "u", "message": "Danach neu koppeln.", "type": "",
+              "create_at": 1772000100000, "update_at": 1772000100000, "props": {}}}}
+    item = threads_from_posts(channel, posts, {"u": "Mallory Fischer"}, "t", "http://mm", AccessPolicy())[0]
+    docs = chunk_item(item, "structure")
+    assert len(docs) == 1
+    assert docs[0].page_content.startswith("Kanal: #Support")
+    assert "Mallory Fischer: Reset-Taste 10 Sekunden halten." in docs[0].page_content
+    assert "Danach neu koppeln." in docs[0].page_content
+
+
+def test_csv_schema_chunk_plus_row_groups(tmp_path):
+    p = tmp_path / "sales.csv"
+    p.write_text("ID,Produkt,Betrag\n" + "\n".join(f"{i},EcoCharge Pro,{i * 10}" for i in range(1, 46)), encoding="utf-8")
+    docs = chunk_item(csv_item(p, AccessPolicy(), False), "structure")
+    assert [d.metadata["heading_path"] for d in docs] == ["Schema", "Zeilen 1–20", "Zeilen 21–40", "Zeilen 41–45"]
+    assert "Spalten: ID, Produkt, Betrag" in docs[0].page_content
+    assert docs[3].page_content.startswith("Tabelle: sales.csv")
+    assert "Zeilen 41–45\nID,Produkt,Betrag\n41,EcoCharge Pro,410" in docs[3].page_content
