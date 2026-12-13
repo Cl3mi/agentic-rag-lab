@@ -10,7 +10,8 @@ import uuid
 from langchain_core.documents import Document
 
 from kmu_rag.agents.graph import build_graph
-from kmu_rag.config import DEFAULT_PRESET, PipelineConfig, get_preset
+from kmu_rag.config import (DEFAULT_PRESET, FinetunedModelMissing, PipelineConfig,
+                            ensure_embedding_available, get_preset)
 from kmu_rag.types import ROLES, AnswerResult, Source, Step
 
 log = logging.getLogger(__name__)
@@ -46,6 +47,7 @@ def answer(question: str, role: str = "user", config: PipelineConfig | str | Non
     if role not in ROLES:
         raise ValueError(f"Unknown role {role!r}; expected one of {ROLES}")
     cfg = _resolve(config)
+    ensure_embedding_available(cfg)  # raises FinetunedModelMissing (config error, not an outage)
     graph = build_graph(cfg)
     start = time.perf_counter()
     try:
@@ -54,6 +56,8 @@ def answer(question: str, role: str = "user", config: PipelineConfig | str | Non
              "run": 0, "steps": [], "gave_up": False},
             {"recursion_limit": 60},
         )
+    except FinetunedModelMissing:
+        raise
     except Exception as exc:  # LLM/Ollama/network errors must not reach the user as tracebacks
         log.exception("answer() failed")
         name = type(exc).__name__
@@ -90,7 +94,7 @@ def main() -> None:
     args = parser.parse_args()
     try:
         result = answer(args.question, args.role, args.preset)
-    except ValueError as exc:  # unknown preset name
+    except (ValueError, FinetunedModelMissing) as exc:  # unknown preset / missing fine-tuned model
         parser.error(str(exc))
     print(json.dumps(result.to_dict(), ensure_ascii=False, indent=2))
 

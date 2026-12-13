@@ -75,3 +75,43 @@ def test_r4_never_falls_back(no_finetuned_model):
 
 def test_system_preset_uses_finetuned_when_model_exists(finetuned_model):
     assert get_preset("S2").embedding == "finetuned"
+
+
+def test_fallback_is_recorded_on_the_config(no_finetuned_model):
+    s2 = get_preset("S2")
+    assert (s2.embedding, s2.fallback_from) == ("base", "finetuned")
+    hash(s2)  # still frozen / hashable
+    assert get_preset("S0").fallback_from is None
+    assert get_preset("R3").fallback_from is None
+    assert get_preset("R4").fallback_from is None
+
+
+def test_no_fallback_marker_when_model_exists(finetuned_model):
+    assert get_preset("S2").fallback_from is None
+
+
+def test_fallback_warning_logged_once_per_preset(no_finetuned_model, monkeypatch, caplog):
+    monkeypatch.setattr(cfgmod, "_FALLBACK_WARNED", set())
+    with caplog.at_level("WARNING", logger="kmu_rag.config"):
+        for _ in range(3):
+            get_preset("S2")
+        get_preset("S1")
+    msgs = [r.getMessage() for r in caplog.records if "Fine-tuned" in r.getMessage()]
+    assert len(msgs) == 2  # one for S2, one for S1
+
+
+def test_ensure_embedding_available_raises_for_missing_finetuned(no_finetuned_model):
+    from kmu_rag.ingestion import embeddings
+    embeddings.set_embedder_factory(None)
+    with pytest.raises(cfgmod.FinetunedModelMissing, match="make finetune") as exc:
+        cfgmod.ensure_embedding_available(get_preset("R4"))
+    assert isinstance(exc.value, RuntimeError)
+    assert "R4" in str(exc.value) and "Fine-tun" in str(exc.value)
+    cfgmod.ensure_embedding_available(get_preset("R3"))  # base needs no model
+    cfgmod.ensure_embedding_available(get_preset("S2"))  # already fell back to base
+
+
+def test_ensure_embedding_available_ok_when_model_exists(finetuned_model):
+    from kmu_rag.ingestion import embeddings
+    embeddings.set_embedder_factory(None)
+    cfgmod.ensure_embedding_available(get_preset("R4"))

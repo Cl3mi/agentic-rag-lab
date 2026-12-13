@@ -5,7 +5,7 @@ from typing import Callable
 
 from langchain_core.documents import Document
 
-from kmu_rag.config import PipelineConfig
+from kmu_rag.config import PipelineConfig, ensure_embedding_available
 from kmu_rag.ingestion.store import IndexStore, get_store
 from kmu_rag.retrieval.bm25 import get_bm25
 from kmu_rag.retrieval.fusion import rrf
@@ -66,7 +66,9 @@ def retrieve(question: str, role: str, config: PipelineConfig,
              store: IndexStore | None = None) -> list[Document]:
     if role not in ROLES:
         raise ValueError(f"Unknown role {role!r}")
-    store = store if store is not None else get_store(config.index_key())
+    if store is None:
+        ensure_embedding_available(config)  # fail early and clearly, before loading any store
+        store = get_store(config.index_key())
     if store.is_empty():
         return []
     ok = _allowed(role, config)

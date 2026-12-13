@@ -7,6 +7,7 @@ built on the best retrieval preset (track 2).
 from __future__ import annotations
 
 import logging
+import threading
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Literal
@@ -14,6 +15,13 @@ from typing import Literal
 from kmu_rag.settings import get_settings
 
 log = logging.getLogger(__name__)
+
+
+class FinetunedModelMissing(RuntimeError):
+    """embedding="finetuned" was requested but the model directory does not exist.
+
+    Raised instead of silently using base embeddings (R4 must never become R3: ablation validity).
+    """
 
 
 @dataclass(frozen=True)
@@ -30,6 +38,9 @@ class PipelineConfig:
     k: int = 5
     max_runs: int = 3
     legacy_grader: bool = False
+    # Set by get_preset when an agent preset (S1/S2) fell back from this embedding kind
+    # (e.g. "finetuned" -> "base"); None otherwise. Report it alongside results.
+    fallback_from: str | None = None
 
     def index_key(self) -> str:
         return f"{self.chunking}-{self.embedding}"
@@ -69,6 +80,23 @@ PRESETS["S2"] = _system_preset("S2", reflector=True)
 DEFAULT_PRESET: str = "S0"
 
 
+_FALLBACK_WARNED: set[str] = set()
+_FALLBACK_LOCK = threading.Lock()
+
+
+def ensure_embedding_available(config: PipelineConfig) -> None:
+    """Raise FinetunedModelMissing if `config` needs the fine-tuned model and it is absent."""
+    from kmu_rag.ingestion.embeddings import finetuned_available
+
+    if config.embedding == "finetuned" and not finetuned_available():
+        model_path = Path(get_settings().embed_model_finetuned)
+        raise FinetunedModelMissing(
+            f"Fine-tuned Embedding-Modell fehlt / Fine-tuned embedding model missing: {model_path}. "
+            f"Preset {config.name} (embedding=finetuned) weicht bewusst nicht auf base aus, "
+            f"damit die Ablation gueltig bleibt / does not fall back to base on purpose. "
+            f"Bitte zuerst `make finetune` (M7 fine-tuning step) ausfuehren / run `make finetune` first.")
+
+
 def get_preset(name: str) -> PipelineConfig:
     try:
         cfg = PRESETS[name]
@@ -77,7 +105,11 @@ def get_preset(name: str) -> PipelineConfig:
     if cfg.agents and cfg.embedding == "finetuned":
         model_path = Path(get_settings().embed_model_finetuned)
         if not model_path.exists():
-            log.warning("Fine-tuned embedding model %s missing; preset %s uses base embeddings",
-                        model_path, name)
-            cfg = replace(cfg, embedding="base")
+            with _FALLBACK_LOCK:
+                first = name not in _FALLBACK_WARNED
+                _FALLBACK_WARNED.add(name)
+            if first:
+                log.warning("Fine-tuned embedding model %s missing; preset %s uses base embeddings",
+                            model_path, name)
+            cfg = replace(cfg, embedding="base", fallback_from="finetuned")
     return cfg

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import argparse
 
-from kmu_rag.config import get_preset
+from kmu_rag.config import FinetunedModelMissing, get_preset
 from kmu_rag.retrieval import retrieve
 from kmu_rag.types import ROLES
 
@@ -15,8 +15,11 @@ def main() -> None:
     parser.add_argument("--role", default="user", choices=ROLES)
     args = parser.parse_args()
 
-    config = get_preset(args.preset)
-    docs = retrieve(args.question, args.role, config)
+    try:
+        config = get_preset(args.preset)
+        docs = retrieve(args.question, args.role, config)
+    except (ValueError, FinetunedModelMissing) as exc:  # unknown preset / missing fine-tuned model
+        parser.error(str(exc))
     print(f"Preset {config.name} ({config.index_key()}, {config.retrieval}, "
           f"rerank={config.rerank}) role={args.role}: {len(docs)} results")
     for i, doc in enumerate(docs, start=1):

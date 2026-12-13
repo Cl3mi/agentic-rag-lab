@@ -245,3 +245,20 @@ def test_tuple_set_list_access_roles_are_accepted(container):
     d = make_doc("a#0", "vpn")
     d.metadata["access_roles"] = container(["user"])
     assert ids(retrieve("vpn", "user", DENSE, store=FakeStore([d]))) == ["a#0"]
+
+
+# ---- R4 without fine-tuned model: clear error, never a silent R3 ----------------------------
+def test_finetuned_config_without_model_raises_before_touching_store(monkeypatch, tmp_path):
+    from kmu_rag.config import FinetunedModelMissing, get_preset
+    from kmu_rag.ingestion import embeddings
+    from kmu_rag.ingestion import store as store_mod
+    from kmu_rag.settings import get_settings
+    monkeypatch.setenv("EMBED_MODEL_FINETUNED", str(tmp_path / "nope"))
+    get_settings.cache_clear()
+    embeddings.set_embedder_factory(None)
+    monkeypatch.setattr(store_mod, "get_store", lambda key: pytest.fail("store touched"))
+    import importlib
+    monkeypatch.setattr(importlib.import_module("kmu_rag.retrieval.retrieve"), "get_store",
+                        lambda key: pytest.fail("store touched"))
+    with pytest.raises(FinetunedModelMissing, match="make finetune"):
+        retrieve("q", "user", get_preset("R4"))

@@ -50,3 +50,37 @@ def test_llm_failure_becomes_graceful_answer():
 def test_unknown_preset_still_raises():
     with pytest.raises(Exception):
         answer("x", role="user", config="NOPE")
+
+
+@pytest.fixture
+def no_finetuned(monkeypatch, tmp_path):
+    from kmu_rag.ingestion import embeddings
+    from kmu_rag.settings import get_settings
+    monkeypatch.setenv("EMBED_MODEL_FINETUNED", str(tmp_path / "nope"))
+    get_settings.cache_clear()
+    embeddings.set_embedder_factory(None)
+
+
+def test_answer_propagates_finetuned_missing(no_finetuned):
+    from kmu_rag.config import FinetunedModelMissing
+    with pytest.raises(FinetunedModelMissing):
+        answer("q", "user", "R4")
+
+
+def test_answer_main_reports_finetuned_missing_without_traceback(no_finetuned, monkeypatch, capsys):
+    from kmu_rag import answer as answer_mod
+    monkeypatch.setattr("sys.argv", ["answer", "frage", "--preset", "R4"])
+    with pytest.raises(SystemExit) as exc:
+        answer_mod.main()
+    assert exc.value.code == 2
+    assert "make finetune" in capsys.readouterr().err
+
+
+def test_retrieval_cli_reports_finetuned_missing_and_unknown_preset(no_finetuned, monkeypatch, capsys):
+    from kmu_rag.retrieval import __main__ as cli
+    for preset, needle in (("R4", "make finetune"), ("nope", "Unknown preset")):
+        monkeypatch.setattr("sys.argv", ["retrieval", "frage", "--preset", preset])
+        with pytest.raises(SystemExit) as exc:
+            cli.main()
+        assert exc.value.code == 2
+        assert needle in capsys.readouterr().err

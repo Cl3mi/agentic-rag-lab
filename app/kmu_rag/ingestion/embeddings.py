@@ -47,7 +47,10 @@ def get_embedder(kind: Literal["base", "finetuned"]) -> Embeddings:
             s = get_settings()
             name = s.embed_model_base if kind == "base" else s.embed_model_finetuned
             if kind == "finetuned" and not Path(name).exists():
-                raise FileNotFoundError(f"Fine-tuned embedding model missing: {name} (run `make finetune`)")
+                from kmu_rag.config import FinetunedModelMissing
+
+                raise FinetunedModelMissing(
+                    f"Fine-tuned embedding model missing: {name} (run `make finetune`, M7 fine-tuning step)")
             inner = HuggingFaceEmbeddings(model_name=name, encode_kwargs={"normalize_embeddings": True})
             _cache[kind] = E5Embeddings(inner)
         return _cache[kind]
