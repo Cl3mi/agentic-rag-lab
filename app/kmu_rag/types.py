@@ -62,6 +62,7 @@ class AnswerResult:
     runs: int
     gave_up: bool
     latency_ms: int
+    fallback_from: str | None = None  # "finetuned" when S1/S2 ran on base embeddings (M4)
 
     def to_dict(self) -> dict:
         return dataclasses.asdict(self)

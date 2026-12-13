@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import re
 import time
 import uuid
 
@@ -28,15 +29,36 @@ def _resolve(config: PipelineConfig | str | None) -> PipelineConfig:
     return config
 
 
+# Absolute POSIX paths (not URL path segments): never show host file-system layout to users.
+_HOST_PATH = re.compile(r"(?<![\w:/.~-])/(?:[\w.@+-]+/)+[\w.@+-]*")
+_PATH_PLACEHOLDER = "<Pfad>"
+
+
+def scrub_host_paths(text: str) -> str:
+    return _HOST_PATH.sub(_PATH_PLACEHOLDER, text)
+
+
+def _clean_steps(steps: list[Step]) -> list[Step]:
+    """Step data may carry raw sandbox errors (debug aid); strip host paths from them."""
+    for step in steps:
+        err = step.data.get("technical_error")
+        if isinstance(err, str):
+            step.data["technical_error"] = scrub_host_paths(err)
+    return steps
+
+
 def to_source(index: int, doc: Document) -> Source:
     m = doc.metadata
+    snippet = doc.page_content[:SNIPPET_CHARS]
+    if m.get("source_type") != "web":  # web snippets are public search results, keep verbatim
+        snippet = scrub_host_paths(snippet)
     return Source(
         index=index,
         source_id=m.get("source_id", ""),
         type=m.get("source_type", "text"),
         title=m.get("title", ""),
         url=m.get("url"),
-        snippet=doc.page_content[:SNIPPET_CHARS],
+        snippet=snippet,
         access_roles=list(m.get("access_roles", [])),
         entities=dict(m.get("entities", {})),
         score=m.get("score"),
@@ -63,8 +85,11 @@ def answer(question: str, role: str = "user", config: PipelineConfig | str | Non
             sources=[], steps=[Step(name="error", detail="Die Anfrage konnte nicht verarbeitet werden.",
                                     data={"error": name})],
             runs=0, gave_up=True, latency_ms=int((time.perf_counter() - start) * 1000),
+            fallback_from=cfg.fallback_from,
         )
     latency_ms = int((time.perf_counter() - start) * 1000)
+    # state["documents"] only ever holds graded/kept docs, the data-analysis doc or web docs;
+    # `[n]` equals the position used by format_context in the generate node.
     docs = state.get("documents", []) or []
     return AnswerResult(
         id=uuid.uuid4().hex,
@@ -75,10 +100,11 @@ def answer(question: str, role: str = "user", config: PipelineConfig | str | Non
         route=state.get("route", "none"),
         route_reason=state.get("route_reason", ""),
         sources=[to_source(i, d) for i, d in enumerate(docs, 1)],
-        steps=list(state.get("steps", [])),
+        steps=_clean_steps(list(state.get("steps", []))),
         runs=state.get("run", 0),
         gave_up=bool(state.get("gave_up", False)),
         latency_ms=latency_ms,
+        fallback_from=cfg.fallback_from,
     )
 
 

@@ -77,7 +77,7 @@ def _system_preset(name: str, reflector: bool) -> PipelineConfig:
 PRESETS["S1"] = _system_preset("S1", reflector=False)
 PRESETS["S2"] = _system_preset("S2", reflector=True)
 
-DEFAULT_PRESET: str = "S0"
+DEFAULT_PRESET: str = "S2"
 
 
 _FALLBACK_WARNED: set[str] = set()
