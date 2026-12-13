@@ -30,7 +30,7 @@ def csv_item(path: Path, policy: AccessPolicy, uploaded: bool) -> SourceItem:
         type="csv",
         title=path.stem,
         text="\n".join(parts).strip(),
-        access_roles=policy.roles_for(source_id),
+        access_roles=policy.roles_for(source_id, uploaded),
         url=None,
         metadata={"path": str(path), "columns": header, "n_rows": len(rows), "uploaded": uploaded},
     ).with_hash()

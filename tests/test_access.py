@@ -16,9 +16,35 @@ def test_rules_first_match_and_default():
     assert not p.allows("user", "mail:Management/t1")
 
 
-def test_overrides_win():
+def test_override_only_narrows_uploads():
+    p = AccessPolicy(overrides={"file:geheim.pdf": ["manager"]})
+    assert p.roles_for("file:geheim.pdf", uploaded=True) == ["manager"]
+    # not an upload (e.g. admin dropped it into documents/): override is ignored
+    assert p.roles_for("file:geheim.pdf") == ["manager", "user"]
+
+
+def test_override_never_widens_rule():
+    p = AccessPolicy(rules=[("csv:payroll*", ["manager"])], overrides={"csv:payroll1.csv": ["manager", "user"]})
+    assert p.roles_for("csv:payroll1.csv", uploaded=True) == ["manager"]
+
+
+def test_override_disjoint_from_rule_means_nobody():
     p = AccessPolicy(rules=[("file:*", ["user"])], overrides={"file:geheim.pdf": ["manager"]})
-    assert p.roles_for("file:geheim.pdf") == ["manager"]
+    assert p.roles_for("file:geheim.pdf", uploaded=True) == []
+
+
+def test_corrupt_overrides_fail_closed_for_uploads(caplog):
+    s = get_settings()
+    (s.var_dir / "uploads.json").write_text('{"file:a.pdf": ["man')
+    p = AccessPolicy.load()
+    assert p.roles_for("file:a.pdf", uploaded=True) == ["manager"]
+    assert p.roles_for("file:a.pdf") == ["manager", "user"]  # non-uploads unaffected
+
+
+def test_wrongly_shaped_overrides_fail_closed():
+    s = get_settings()
+    (s.var_dir / "uploads.json").write_text('["x"]')
+    assert AccessPolicy.load().roles_for("file:a.pdf", uploaded=True) == ["manager"]
 
 
 def test_load_from_yaml_and_uploads(tmp_path):
@@ -29,7 +55,8 @@ def test_load_from_yaml_and_uploads(tmp_path):
     (s.var_dir / "uploads.json").write_text(json.dumps({"file:neu.pdf": ["manager"]}))
     p = AccessPolicy.load()
     assert p.roles_for("file:Report_25.pdf") == ["manager"]
-    assert p.roles_for("file:neu.pdf") == ["manager"]
+    assert p.roles_for("file:neu.pdf", uploaded=True) == ["manager"]
+    assert p.roles_for("file:neu.pdf") == ["manager", "user"]
     assert p.roles_for("file:other.pdf") == ["manager", "user"]
 
 

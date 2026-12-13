@@ -43,3 +43,12 @@ def test_csv_empty_structured_dir_is_ok():
     s = get_settings()
     conn = CsvConnector(s.data_dir / "structured", s.data_dir / "uploads", AccessPolicy())
     assert conn.fetch() == [] and conn.last_ok is True
+
+
+def test_csv_rule_beats_upload_override(tmp_path):
+    uploads = tmp_path / "up"
+    uploads.mkdir()
+    (uploads / "payroll1.csv").write_text("a,b\n1,2\n", encoding="utf-8")
+    policy = AccessPolicy(rules=[("csv:payroll*", ["manager"])], overrides={"csv:payroll1.csv": ["manager", "user"]})
+    items = CsvConnector(tmp_path / "nope", uploads, policy).fetch()
+    assert items[0].access_roles == ["manager"]

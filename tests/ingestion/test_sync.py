@@ -2,6 +2,7 @@ import json
 
 from kmu_rag.ingestion import sync
 from kmu_rag.ingestion.store import get_store
+from kmu_rag.settings import get_settings
 from kmu_rag.types import SourceItem
 
 
@@ -168,3 +169,12 @@ def test_structure_index_sync():
     assert report.added == ["file:a"]
     doc = get_store("structure-base").all_docs()[0]
     assert doc.metadata["heading_path"] == "Titel > Abschnitt"
+
+
+def test_sync_connectors_prune_orphan_overrides():
+    import json
+
+    s = get_settings()
+    (s.var_dir / "uploads.json").write_text(json.dumps({"file:gone.txt": ["user"]}))
+    sync._connectors()
+    assert json.loads((s.var_dir / "uploads.json").read_text()) == {}

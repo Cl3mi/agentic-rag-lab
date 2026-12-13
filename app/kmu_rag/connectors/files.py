@@ -31,7 +31,7 @@ def file_item(path: Path, policy: AccessPolicy, uploaded: bool) -> SourceItem:
         type=SUFFIXES[path.suffix.lower()],
         title=path.stem,
         text=read_text(path),
-        access_roles=policy.roles_for(source_id),
+        access_roles=policy.roles_for(source_id, uploaded),
         url=None,
         metadata={"path": str(path), "uploaded": uploaded},
     ).with_hash()

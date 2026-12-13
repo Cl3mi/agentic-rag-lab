@@ -66,6 +66,12 @@ def fetch_all(connectors: list[Connector]) -> tuple[list[SourceItem], list[str],
 
 
 def _connectors() -> list[Connector]:
+    from kmu_rag.ingestion.uploads import prune_overrides
+
+    try:
+        prune_overrides()  # garbage-collect override entries of deleted uploads
+    except Exception as exc:  # never let housekeeping break a sync
+        log.warning("Could not prune upload overrides: %s", exc)
     return default_connectors(get_settings(), AccessPolicy.load())
 
 

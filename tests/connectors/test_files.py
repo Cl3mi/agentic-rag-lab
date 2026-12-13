@@ -62,3 +62,15 @@ def test_missing_documents_dir_marks_connector_failed(tmp_path):
     conn = FileConnector(tmp_path / "nope", tmp_path / "also-nope", AccessPolicy())
     assert conn.fetch() == []
     assert conn.last_ok is False
+
+
+def test_override_applies_only_to_upload_dir(tmp_path):
+    docs, uploads = tmp_path / "docs", tmp_path / "up"
+    docs.mkdir()
+    uploads.mkdir()
+    (docs / "a.txt").write_text("doc", encoding="utf-8")
+    (uploads / "b.txt").write_text("upload", encoding="utf-8")
+    policy = AccessPolicy(overrides={"file:a.txt": ["user"], "file:b.txt": ["user"]})
+    items = {i.source_id: i for i in FileConnector(docs, uploads, policy).fetch()}
+    assert items["file:a.txt"].access_roles == ["manager", "user"]  # stale override ignored
+    assert items["file:b.txt"].access_roles == ["user"]
