@@ -350,3 +350,24 @@ make screenshots (M9)
 - **Image tags** guessed in M2 (GreenMail, Roundcube, mattermost-preview, Phoenix) are verified in M2 Task 14
   before anything depends on them.
 - Each milestone file's "Contract additions" header extends the contracts above.
+
+## M1 review carry-overs (from the M1 milestone review; implementers of the named milestone must handle these)
+
+- **M4 — candidate expansion (I5):** M1's `retrieve()` filters `k*8` dense candidates by role/source type, so a `user` can get fewer than `k` hits (or none) when manager-only chunks dominate the top 40. M4's `retrieve()` must keep widening the candidate pool (e.g. double until `k` allowed hits or the index is exhausted) — never fall back to returning forbidden docs.
+- **M4 — package shadowing:** when `retrieval/retrieve.py` is created and re-exported from `retrieval/__init__.py`, make sure `from kmu_rag.retrieval import retrieve` is the function and `kmu_rag.retrieval.retrieve` is not accidentally rebound; tests should import via `from kmu_rag.retrieval import retrieve`.
+- **M4 — `get_preset`:** M1 raises `KeyError` for an unknown name; M4's contract says `ValueError`. Update `tests/test_config.py` and `answer.main` accordingly.
+- **M4/M5 — `legacy_grader`:** until M4, every `agents=False` preset (R0–R4, S0) uses M1's legacy grader loop. After M4 only S0 does; R0–R4 then run retrieve→grade→generate and stop (no grader loop). That is intended (retrieval ablation measures retrieval; generation quality is judged afterwards).
+- **M5 — empty retrieval:** M1's `node_generate` calls the LLM even if retrieval returned nothing (empty index or no accessible docs). M5 must answer with the German refusal instead. M1's grade node also keeps ALL documents when none is graded relevant (HEAD parity) — M5's retrieval agent should fall back to web search / refusal instead, and M6 should not present ungraded docs as sources.
+- **M5/M8 — S0 semantics to mention in the Endbericht:** after `max_runs` an ungrounded answer that "answers the question" is declared useful (`gave_up=False`), exactly like the original prototype.
+- **M3/M6 — stale store across processes (I2):** the Streamlit process is the only component that may sync a running app's index; `make sync` in another process updates disk but not the running app's cached store. M3's `SyncService.run_now()` should reload the store from disk (drop the cached store) before diffing if `index.faiss` changed on disk since load; document "UI process is the syncer" in the RUNBOOK.
+- **Deferred minor items (do only if touched anyway):** non-atomic `IndexStore.save()`, no embedder-dimension check on load (store the model name next to the index and refuse mismatches), `s.__dict__` → `dataclasses.asdict` in the minimal UI.
+
+### M1 API additions made during the M1 review fixes (authoritative)
+
+- `ingestion/sync.fetch_all(connectors) -> (items, failed_prefixes, failed_ids)` (3-tuple); `sync_index(..., items=None, failed_prefixes=(), keep_ids=())`; `Manifest.diff(items, keep_prefixes=(), keep_ids=())`. A connector may expose `failed_ids: list[str]` (read via `getattr`, optional) for sources that exist but are currently unreadable — their previously indexed chunks are kept.
+- `ingestion/store.drop_store(index_key)`; `IndexStore` methods are internally locked (`RLock`); `get_store`/`get_embedder`/`sync_index` are lock-protected (per-index-key sync lock).
+- `IndexStore.add` raises `ValueError` before any side effect on duplicate chunk ids; `sync_index` deletes a source's chunks before re-adding for both `new` and `changed` items.
+- `AccessPolicy`: `default: []` means nobody; string `roles` are normalised to a list; missing `sources.yaml` logs a warning (still everyone).
+- `FileConnector`: an upload whose name exists in `documents/` is skipped (documents win); `last_ok=False` when `documents/` is missing. M3's `save_upload` must also reject names that exist in `documents/`.
+- `answer()` has an error boundary: graph exceptions return an `AnswerResult` with `route="none"`, `gave_up=True`, one `Step("error", ...)`, German message; invalid role/preset still raise. `llm.LLM_TIMEOUT_S = 120`.
+- `settings._env`: empty string counts as unset (ints included).
