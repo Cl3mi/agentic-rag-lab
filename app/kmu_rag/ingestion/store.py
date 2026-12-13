@@ -1,6 +1,8 @@
 """FAISS index per (chunking, embedding) combination, with per-source deletion."""
 from __future__ import annotations
 
+import threading
+import functools
 from pathlib import Path
 
 from langchain_community.vectorstores import FAISS
@@ -14,17 +16,28 @@ from kmu_rag.settings import get_settings
 _STRATEGY = DistanceStrategy.MAX_INNER_PRODUCT  # embeddings are L2-normalized -> cosine
 
 
+def _locked(method):
+    @functools.wraps(method)
+    def wrapper(self, *args, **kwargs):
+        with self._lock:
+            return method(self, *args, **kwargs)
+
+    return wrapper
+
+
 class IndexStore:
     def __init__(self, index_key: str, embedder: Embeddings, root: Path):
         self.index_key = index_key
         self.embedder = embedder
         self.path = Path(root) / index_key
         self._faiss: FAISS | None = None
+        self._lock = threading.RLock()
         if (self.path / "index.faiss").exists():
             self._faiss = FAISS.load_local(
                 str(self.path), embedder, allow_dangerous_deserialization=True, distance_strategy=_STRATEGY
             )
 
+    @_locked
     def add(self, docs: list[Document]) -> list[str]:
         if not docs:
             return []
@@ -41,6 +54,7 @@ class IndexStore:
             self._faiss.add_documents(docs, ids=ids)
         return ids
 
+    @_locked
     def delete_source(self, source_id: str) -> int:
         if self._faiss is None:
             return 0
@@ -52,20 +66,24 @@ class IndexStore:
             self._faiss.delete(ids)
         return len(ids)
 
+    @_locked
     def all_docs(self) -> list[Document]:
         if self._faiss is None:
             return []
         return list(self._faiss.docstore._dict.values())
 
+    @_locked
     def is_empty(self) -> bool:
         return self._faiss is None or self._faiss.index.ntotal == 0
 
+    @_locked
     def dense_search(self, query: str, k: int) -> list[tuple[Document, float]]:
         if self.is_empty():
             return []
         k = min(k, self._faiss.index.ntotal)
         return [(d, float(s)) for d, s in self._faiss.similarity_search_with_score(query, k=k)]
 
+    @_locked
     def save(self) -> None:
         self.path.mkdir(parents=True, exist_ok=True)
         if self._faiss is not None:
@@ -73,18 +91,28 @@ class IndexStore:
 
 
 _STORES: dict[str, IndexStore] = {}
+_STORES_LOCK = threading.Lock()
 
 
 def get_store(index_key: str) -> IndexStore:
-    if index_key not in _STORES:
-        kind = index_key.split("-", 1)[1]
-        _STORES[index_key] = IndexStore(index_key, get_embedder(kind), get_settings().var_dir / "index")
-    return _STORES[index_key]
+    with _STORES_LOCK:
+        if index_key not in _STORES:
+            kind = index_key.split("-", 1)[1]
+            _STORES[index_key] = IndexStore(index_key, get_embedder(kind), get_settings().var_dir / "index")
+        return _STORES[index_key]
 
 
 def set_store(index_key: str, store: IndexStore) -> None:
-    _STORES[index_key] = store
+    with _STORES_LOCK:
+        _STORES[index_key] = store
+
+
+def drop_store(index_key: str) -> None:
+    """Forget the cached store so the next get_store() reloads it from disk."""
+    with _STORES_LOCK:
+        _STORES.pop(index_key, None)
 
 
 def clear_stores() -> None:
-    _STORES.clear()
+    with _STORES_LOCK:
+        _STORES.clear()

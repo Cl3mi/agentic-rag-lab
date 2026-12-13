@@ -1,6 +1,7 @@
 """Embedding models (multilingual-e5, optionally fine-tuned)."""
 from __future__ import annotations
 
+import threading
 from pathlib import Path
 from typing import Callable, Literal
 
@@ -10,6 +11,7 @@ from kmu_rag.settings import get_settings
 
 _factory: Callable[[str], Embeddings] | None = None
 _cache: dict[str, Embeddings] = {}
+_cache_lock = threading.Lock()
 
 
 class E5Embeddings(Embeddings):
@@ -38,13 +40,14 @@ def finetuned_available() -> bool:
 def get_embedder(kind: Literal["base", "finetuned"]) -> Embeddings:
     if _factory is not None:
         return _factory(kind)
-    if kind not in _cache:
-        from langchain_huggingface import HuggingFaceEmbeddings
+    with _cache_lock:
+        if kind not in _cache:
+            from langchain_huggingface import HuggingFaceEmbeddings
 
-        s = get_settings()
-        name = s.embed_model_base if kind == "base" else s.embed_model_finetuned
-        if kind == "finetuned" and not Path(name).exists():
-            raise FileNotFoundError(f"Fine-tuned embedding model missing: {name} (run `make finetune`)")
-        inner = HuggingFaceEmbeddings(model_name=name, encode_kwargs={"normalize_embeddings": True})
-        _cache[kind] = E5Embeddings(inner)
-    return _cache[kind]
+            s = get_settings()
+            name = s.embed_model_base if kind == "base" else s.embed_model_finetuned
+            if kind == "finetuned" and not Path(name).exists():
+                raise FileNotFoundError(f"Fine-tuned embedding model missing: {name} (run `make finetune`)")
+            inner = HuggingFaceEmbeddings(model_name=name, encode_kwargs={"normalize_embeddings": True})
+            _cache[kind] = E5Embeddings(inner)
+        return _cache[kind]

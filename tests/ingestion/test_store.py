@@ -54,3 +54,37 @@ def test_duplicate_id_add_has_no_side_effects(tmp_path):
         store.add([_doc("file:b.pdf", 0, "neu"), _doc("file:a.pdf", 0, "doppelt")])
     assert store._faiss.index.ntotal == 1
     assert [d.metadata["chunk_id"] for d, _ in store.dense_search("Urlaub", k=3)] == ["file:a.pdf#0"]
+
+
+def test_concurrent_search_and_mutation(tmp_path):
+    import threading
+
+    store = IndexStore("fixed-base", FakeEmbeddings(), tmp_path / "index")
+    store.add([_doc("file:base.pdf", 0, "Urlaub Tage Basis")])
+    errors: list[Exception] = []
+    stop = threading.Event()
+
+    def searcher():
+        try:
+            while not stop.is_set():
+                store.dense_search("Urlaub", k=3)
+                store.all_docs()
+        except Exception as exc:  # noqa: BLE001
+            errors.append(exc)
+
+    def mutator():
+        try:
+            for i in range(100):
+                store.add([_doc("file:tmp.pdf", i, f"Text {i}")])
+                store.delete_source("file:tmp.pdf")
+        except Exception as exc:  # noqa: BLE001
+            errors.append(exc)
+        finally:
+            stop.set()
+
+    threads = [threading.Thread(target=searcher) for _ in range(4)] + [threading.Thread(target=mutator)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(timeout=60)
+    assert not errors

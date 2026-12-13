@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import logging
+import threading
 import time
 from dataclasses import dataclass, field
 from typing import Iterable
@@ -18,6 +19,14 @@ from kmu_rag.settings import get_settings
 from kmu_rag.types import SourceItem
 
 log = logging.getLogger(__name__)
+
+_SYNC_LOCKS: dict[str, threading.Lock] = {}
+_SYNC_LOCKS_GUARD = threading.Lock()
+
+
+def _sync_lock(index_key: str) -> threading.Lock:
+    with _SYNC_LOCKS_GUARD:
+        return _SYNC_LOCKS.setdefault(index_key, threading.Lock())
 
 
 @dataclass
@@ -73,6 +82,11 @@ def sync_index(
     start = time.perf_counter()
     if items is None:
         items, failed_prefixes, failed_ids = fetch_all(connectors if connectors is not None else _connectors())
+    with _sync_lock(index_key):  # two syncs of one index must not interleave
+        return _sync_locked(index_key, items, failed_prefixes, failed_ids, start)
+
+
+def _sync_locked(index_key, items, failed_prefixes, failed_ids, start) -> SyncReport:
     store = get_store(index_key)
     manifest = Manifest(store.path / "manifest.json")
     diff = manifest.diff(items, keep_prefixes=failed_prefixes, keep_ids=failed_ids)

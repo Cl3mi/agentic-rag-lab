@@ -96,3 +96,24 @@ def test_unreadable_file_keeps_indexed_version():
     r = sync.sync_index("fixed-base", [conn])
     assert r.updated == ["file:a.docx"]
     assert [d.page_content for d in store.all_docs()] == ["Urlaub dreissig Tage"]
+
+
+def test_concurrent_syncs_of_same_index_do_not_interleave():
+    import threading
+
+    c = StaticConnector([("file:a", "Urlaub zwanzig Tage"), ("file:b", "VPN Zugang")])
+    errors: list[Exception] = []
+
+    def run():
+        try:
+            sync.sync_index("fixed-base", [c])
+        except Exception as exc:  # noqa: BLE001
+            errors.append(exc)
+
+    threads = [threading.Thread(target=run) for _ in range(4)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(timeout=60)
+    assert not errors
+    assert len(get_store("fixed-base").all_docs()) == 2
