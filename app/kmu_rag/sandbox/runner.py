@@ -159,7 +159,11 @@ dfs = {}
 for _name, _path in _spec["csv_paths"].items():
     _data_paths.add(os.path.realpath(_path))
     dfs[_name] = pd.read_csv(_path)
-df = next(iter(dfs.values())) if len(dfs) == 1 else None
+_df_name = _spec.get("df_name")
+if _df_name is not None:
+    df = dfs[_df_name]
+else:
+    df = next(iter(dfs.values())) if len(dfs) == 1 else None
 
 # memory ceiling: what is loaded now plus a fixed headroom
 with open("/proc/self/statm") as _f:
@@ -264,12 +268,15 @@ def _child_env(tmp: str) -> dict[str, str]:
     }
 
 
-def _run_child(code: str, csv_paths: dict[str, Path], timeout_s: int, validate: bool = True) -> SandboxResult:
+def _run_child(code: str, csv_paths: dict[str, Path], timeout_s: int, validate: bool = True,
+               df_name: str | None = None) -> SandboxResult:
     """Run ``code`` in the child interpreter. ``validate=False`` is for tests of the runtime layer."""
     if validate:
         problem = check_python(code)
         if problem:
             return SandboxResult(False, "", problem)
+    if df_name is not None and df_name not in csv_paths:
+        return SandboxResult(False, "", f"Datensatz nicht gefunden: {df_name}")
     resolved = {name: Path(p).resolve() for name, p in csv_paths.items()}
     missing = [n for n, p in resolved.items() if not p.is_file()]
     if missing:
@@ -285,6 +292,7 @@ def _run_child(code: str, csv_paths: dict[str, Path], timeout_s: int, validate: 
             "csv_paths": {n: str(p) for n, p in resolved.items()},
             "cwd": str(work),
             "timeout_s": timeout_s,
+            "df_name": df_name,
             "max_file_bytes": _MAX_STDIO_BYTES,
             "mem_headroom": _MEM_HEADROOM_BYTES,
             "max_output": MAX_OUTPUT_CHARS,
@@ -309,9 +317,13 @@ def _run_child(code: str, csv_paths: dict[str, Path], timeout_s: int, validate: 
     return SandboxResult(True, stdout[:MAX_OUTPUT_CHARS], None)
 
 
-def run_python(code: str, csv_paths: dict[str, Path], timeout_s: int = 20) -> SandboxResult:
-    """Run pandas code over ``csv_paths`` (``dfs[name]``; ``df`` if exactly one). Needs ``result``."""
-    return _run_child(code, csv_paths, timeout_s, validate=True)
+def run_python(code: str, csv_paths: dict[str, Path], timeout_s: int = 20, *,
+               df_name: str | None = None) -> SandboxResult:
+    """Run pandas code over ``csv_paths`` (``dfs[name]``). Needs ``result``.
+
+    ``df`` is ``dfs[df_name]`` if given, else the only dataset if exactly one, else None.
+    """
+    return _run_child(code, csv_paths, timeout_s, validate=True, df_name=df_name)
 
 
 # ---------------------------------------------------------------------------- dataset paths

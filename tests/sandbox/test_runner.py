@@ -440,3 +440,13 @@ def test_resolve_dataset_path_rejects_symlink_escape(tmp_path):
     outside.write_text("a\n1\n")
     (base / "structured" / "link.csv").symlink_to(outside)
     assert resolve_dataset_path("link.csv", base) is None
+
+
+def test_df_name_binds_df_among_several(tmp_path):
+    a = tmp_path / "a.csv"
+    b = tmp_path / "b.csv"
+    a.write_text("x\n1\n", encoding="utf-8")
+    b.write_text("x\n5\n", encoding="utf-8")
+    res = run_python("result = int(df['x'].sum())", {"a.csv": a, "b.csv": b}, df_name="b.csv")
+    assert res.ok and res.output.strip() == "5"
+    assert not run_python("result = 1", {"a.csv": a}, df_name="zzz.csv").ok

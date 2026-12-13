@@ -1,0 +1,240 @@
+import json
+import sqlite3
+
+import pytest
+
+from kmu_rag.agents import data_analysis
+from kmu_rag.settings import get_settings
+
+
+@pytest.fixture
+def data_env(tmp_path, monkeypatch):
+    structured = tmp_path / "data" / "structured"
+    structured.mkdir(parents=True, exist_ok=True)
+    (structured / "retail.csv").write_text("Category,Total\nA,10\nB,5\nA,7\n", encoding="utf-8")
+    (structured / "spend.csv").write_text("Supplier,Cost\nX,1\n", encoding="utf-8")
+    conn = sqlite3.connect(structured / "electronic_inc.db")
+    conn.execute("CREATE TABLE staff (id INTEGER, name TEXT, department TEXT)")
+    conn.execute("CREATE TABLE customers (id INTEGER, name TEXT, country TEXT)")
+    conn.executemany("INSERT INTO customers VALUES (?,?,?)", [(1, "Acme", "AT"), (2, "Beta", "AT")])
+    conn.commit()
+    conn.close()
+    sources = tmp_path / "sources.yaml"
+    sources.write_text(
+        "default: [manager, user]\nrules:\n"
+        "  - match: \"csv:spend.csv\"\n    roles: [manager]\n"
+        "  - match: \"sql:staff\"\n    roles: [manager]\n", encoding="utf-8")
+    monkeypatch.setenv("DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("SOURCES_YAML", str(sources))
+    monkeypatch.setenv("VAR_DIR", str(tmp_path / "var"))
+    get_settings.cache_clear()
+    yield tmp_path
+    get_settings.cache_clear()
+
+
+def test_catalog_respects_role(data_env):
+    user = {d.source_id for d in data_analysis.catalog("user")}
+    manager = {d.source_id for d in data_analysis.catalog("manager")}
+    assert user == {"csv:retail.csv", "sql:customers"}
+    assert manager == {"csv:retail.csv", "csv:spend.csv", "sql:customers", "sql:staff"}
+    retail = next(d for d in data_analysis.catalog("user") if d.name == "retail.csv")
+    assert "Category" in retail.schema and "Beispielzeilen" in retail.schema
+
+
+def test_pandas_plan_runs(data_env, scripted):
+    plan = {"kind": "pandas", "target": "retail.csv",
+            "code": 'result = dfs["retail.csv"].groupby("Category")["Total"].sum()'}
+    scripted([("DATENANALYSE-AUFGABE", json.dumps(plan))])
+    out = data_analysis.run_analysis("Umsatz pro Kategorie?", "user")
+    assert out.ok and out.attempts == 1
+    assert out.document.metadata["source_id"] == "csv:retail.csv"
+    assert out.document.metadata["source_type"] == "csv"
+    assert "17" in out.document.page_content
+
+
+def test_sql_plan_runs(data_env, scripted):
+    plan = {"kind": "sql", "target": "customers",
+            "code": "SELECT country, count(*) AS n FROM customers GROUP BY country"}
+    scripted([("DATENANALYSE-AUFGABE", json.dumps(plan))])
+    out = data_analysis.run_analysis("Kunden pro Land?", "user")
+    assert out.ok and "AT | 2" in out.document.page_content
+    assert out.document.metadata["source_id"] == "sql:customers"
+
+
+def test_forbidden_table_for_user_fails_after_repair(data_env, scripted):
+    plan = {"kind": "sql", "target": "staff", "code": "SELECT * FROM staff"}
+    chat = scripted([("DATENANALYSE-AUFGABE", json.dumps(plan))])
+    out = data_analysis.run_analysis("Alle Mitarbeiter?", "user")
+    assert not out.ok and out.attempts == 2
+    assert chat.count("DATENANALYSE-AUFGABE") == 2
+    assert out.document is None
+
+
+def test_repair_succeeds_on_second_attempt(data_env, scripted):
+    bad = {"kind": "pandas", "target": "retail.csv", "code": "result = undefined_name"}
+    good = {"kind": "pandas", "target": "retail.csv", "code": 'result = int(dfs["retail.csv"]["Total"].sum())'}
+    chat = scripted([("DATENANALYSE-AUFGABE", [json.dumps(bad), json.dumps(good)])])
+    out = data_analysis.run_analysis("Gesamtumsatz?", "user")
+    assert out.ok and out.attempts == 2 and "22" in out.document.page_content
+    assert "FEHLER" in chat.calls[-1]
+
+
+def test_node_success_and_failure(data_env, scripted, monkeypatch):
+    plan = {"kind": "pandas", "target": "retail.csv", "code": "result = 1"}
+    scripted([("DATENANALYSE-AUFGABE", json.dumps(plan))])
+    ok = data_analysis.data_analysis_node({"question": "q", "role": "user", "steps": []})
+    assert len(ok["documents"]) == 1 and ok["steps"][-1].data["ok"] is True
+
+    monkeypatch.setattr(data_analysis, "catalog", lambda role: [])
+    fail = data_analysis.data_analysis_node({"question": "q", "role": "user", "steps": []})
+    assert fail["documents"] == [] and fail["steps"][-1].data["ok"] is False
+    assert "Fallback" in fail["steps"][-1].detail
+
+
+# ---------------------------------------------------------------- RBAC hardening (beyond plan)
+
+def test_catalog_unknown_role_raises(data_env):
+    with pytest.raises(ValueError):
+        data_analysis.catalog("admin")
+    with pytest.raises(ValueError):
+        data_analysis.run_analysis("q", "")
+
+
+def test_catalog_only_files_present(data_env):
+    (data_env / "data" / "structured" / "spend.csv").unlink()
+    ids = {d.source_id for d in data_analysis.catalog("manager")}
+    assert "csv:spend.csv" not in ids
+
+
+def test_prompt_for_user_leaks_nothing_of_forbidden_datasets(data_env, scripted):
+    conn = sqlite3.connect(data_env / "data" / "structured" / "electronic_inc.db")
+    conn.execute("INSERT INTO staff VALUES (1, 'GEHEIMNAME', 'Vorstand')")
+    conn.commit()
+    conn.close()
+    (data_env / "data" / "structured" / "spend.csv").write_text(
+        "Supplier,Cost\nGEHEIMLIEFERANT,999\n", encoding="utf-8")
+    plan = {"kind": "pandas", "target": "retail.csv", "code": "result = 1"}
+    chat = scripted([("DATENANALYSE-AUFGABE", json.dumps(plan))])
+    out = data_analysis.run_analysis("Was gibt es?", "user")
+    assert out.ok
+    for text in chat.calls:
+        for secret in ("GEHEIMNAME", "GEHEIMLIEFERANT", "Supplier", "spend", "staff", "Vorstand"):
+            assert secret not in text
+    assert "GEHEIM" not in out.document.page_content
+    # manager does see them (sanity: the test would detect a leak)
+    chat2 = scripted([("DATENANALYSE-AUFGABE", json.dumps(plan))])
+    data_analysis.run_analysis("Was gibt es?", "manager")
+    assert "GEHEIMLIEFERANT" in chat2.calls[0] and "GEHEIMNAME" in chat2.calls[0]
+
+
+@pytest.mark.parametrize("kind,target,code", [
+    ("pandas", "spend.csv", 'result = dfs["spend.csv"]'),
+    ("pandas", "../structured/spend.csv", "result = 1"),
+    ("pandas", "/etc/passwd", "result = 1"),
+    ("sql", "staff", "SELECT * FROM staff"),
+    ("sql", "../x", "SELECT 1"),
+    ("pandas", "RETAIL.CSV", "result = 1"),
+    ("pandas", "", "result = 1"),
+])
+def test_target_outside_catalog_refused_without_execution(data_env, scripted, monkeypatch,
+                                                          kind, target, code):
+    def boom(*a, **k):
+        raise AssertionError("sandbox must not be called")
+    monkeypatch.setattr(data_analysis, "run_python", boom)
+    monkeypatch.setattr(data_analysis, "run_sql", boom)
+    plan = {"kind": kind, "target": target, "code": code}
+    chat = scripted([("DATENANALYSE-AUFGABE", json.dumps(plan))])
+    out = data_analysis.run_analysis("q", "user")
+    assert not out.ok and out.document is None
+    assert "freigegeben" in out.error
+    assert chat.count("DATENANALYSE-AUFGABE") == data_analysis.MAX_ATTEMPTS
+
+
+def test_pandas_dfs_contains_only_role_csvs(data_env, scripted):
+    code = "result = ','.join(sorted(dfs.keys())) + '|' + str(len(df))"
+    plan = {"kind": "pandas", "target": "retail.csv", "code": code}
+    scripted([("DATENANALYSE-AUFGABE", json.dumps(plan))])
+    out = data_analysis.run_analysis("q", "user")
+    assert out.ok and "retail.csv|3" in out.document.page_content
+    assert "spend.csv" not in out.document.page_content.split("Ergebnis:")[1]
+    # manager: dfs has both, df is the chosen one
+    plan2 = {"kind": "pandas", "target": "spend.csv",
+             "code": "result = ','.join(sorted(dfs.keys())) + '|' + str(df.columns[0])"}
+    scripted([("DATENANALYSE-AUFGABE", json.dumps(plan2))])
+    out2 = data_analysis.run_analysis("q", "manager")
+    assert out2.ok and "retail.csv,spend.csv|Supplier" in out2.document.page_content
+
+
+def test_pandas_cannot_reach_forbidden_csv_by_name(data_env, scripted):
+    plan = {"kind": "pandas", "target": "retail.csv", "code": 'result = dfs["spend.csv"]'}
+    scripted([("DATENANALYSE-AUFGABE", json.dumps(plan))])
+    out = data_analysis.run_analysis("q", "user")
+    assert not out.ok and out.document is None
+
+
+@pytest.mark.parametrize("sql", [
+    "SELECT * FROM customers WHERE id IN (SELECT id FROM staff)",
+    "SELECT c.name FROM customers c JOIN staff s ON s.id = c.id",
+    "WITH x AS (SELECT * FROM staff) SELECT * FROM x",
+    "SELECT name FROM sqlite_master",
+])
+def test_sql_cannot_touch_forbidden_table_via_allowed_target(data_env, scripted, sql):
+    plan = {"kind": "sql", "target": "customers", "code": sql}
+    scripted([("DATENANALYSE-AUFGABE", json.dumps(plan))])
+    out = data_analysis.run_analysis("q", "user")
+    assert not out.ok and out.document is None
+    # manager may read staff
+    scripted([("DATENANALYSE-AUFGABE", json.dumps(
+        {"kind": "sql", "target": "customers", "code": "SELECT count(*) FROM staff"}))])
+    assert data_analysis.run_analysis("q", "manager").ok
+
+
+def test_permission_error_is_generic_for_user_but_kept_in_step_data(data_env, scripted):
+    plan = {"kind": "pandas", "target": "retail.csv", "code": "import os\nresult = os.listdir('.')"}
+    scripted([("DATENANALYSE-AUFGABE", json.dumps(plan))])
+    out = data_analysis.run_analysis("q", "user")
+    assert not out.ok
+    assert "os" not in out.error and "Import" not in out.error
+    assert "Sandbox" in out.error
+    assert "PermissionError" in (out.technical_error or "")
+    scripted([("DATENANALYSE-AUFGABE", json.dumps(
+        {"kind": "sql", "target": "customers", "code": "SELECT * FROM staff"}))])
+    node = data_analysis.data_analysis_node({"question": "q", "role": "user", "steps": []})
+    step = node["steps"][-1]
+    assert "staff" not in step.detail
+    assert "staff" in step.data["technical_error"]
+
+
+def test_result_metadata_contract_and_no_host_paths(data_env, scripted):
+    scripted([("DATENANALYSE-AUFGABE", json.dumps(
+        {"kind": "pandas", "target": "spend.csv", "code": "result = 1"}))])
+    out = data_analysis.run_analysis("q", "manager")
+    md = out.document.metadata
+    assert md["chunk_id"] == "csv:spend.csv#analysis" and md["source_type"] == "csv"
+    assert md["access_roles"] == ["manager"]
+    blob = json.dumps(md, default=str)
+    assert str(data_env) not in blob and "/home" not in blob and "path" not in md
+    scripted([("DATENANALYSE-AUFGABE", json.dumps(
+        {"kind": "sql", "target": "customers", "code": "SELECT 1 AS a"}))])
+    md = data_analysis.run_analysis("q", "user").document.metadata
+    assert md["chunk_id"] == "sql:customers#analysis" and md["source_type"] == "sql"
+    assert md["access_roles"] == ["manager", "user"] and str(data_env) not in json.dumps(md, default=str)
+
+
+def test_new_table_without_rule_is_visible_to_user_by_default(data_env):
+    """Documents the M3/M4 carry-over (for the M9 runbook): no rule => default roles => user sees it."""
+    structured = data_env / "data" / "structured"
+    (structured / "new_private.csv").write_text("A\n1\n", encoding="utf-8")
+    conn = sqlite3.connect(structured / "electronic_inc.db")
+    conn.execute("CREATE TABLE new_private_table (x INTEGER)")
+    conn.commit()
+    conn.close()
+    ids = {d.source_id for d in data_analysis.catalog("user")}
+    assert {"csv:new_private.csv", "sql:new_private_table"} <= ids
+
+
+def test_symlinked_csv_escaping_data_dir_is_skipped(data_env):
+    outside = data_env / "outside.csv"
+    outside.write_text("S\nsecret\n", encoding="utf-8")
+    (data_env / "data" / "structured" / "link.csv").symlink_to(outside)
+    assert "csv:link.csv" not in {d.source_id for d in data_analysis.catalog("manager")}
