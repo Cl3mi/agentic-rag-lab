@@ -41,3 +41,24 @@ def test_reads_pdf_txt_md_docx_and_uploads():
     assert "Word Inhalt" in items["file:upload.docx"].text
     assert items["file:notes.txt"].type == "text"
     assert conn.prefix == "file:" and conn.last_ok
+
+
+def test_upload_does_not_shadow_documents_file(caplog):
+    import logging
+
+    s = get_settings()
+    docs, uploads = s.data_dir / "documents", s.data_dir / "uploads"
+    (docs / "policy.txt").write_text("Original", encoding="utf-8")
+    (uploads / "policy.txt").write_text("Ueberschrieben", encoding="utf-8")
+    conn = FileConnector(docs, uploads, AccessPolicy())
+    with caplog.at_level(logging.WARNING):
+        items = conn.fetch()
+    assert [i.text for i in items] == ["Original"]
+    assert items[0].metadata["uploaded"] is False
+    assert any("policy.txt" in r.message for r in caplog.records)
+
+
+def test_missing_documents_dir_marks_connector_failed(tmp_path):
+    conn = FileConnector(tmp_path / "nope", tmp_path / "also-nope", AccessPolicy())
+    assert conn.fetch() == []
+    assert conn.last_ok is False

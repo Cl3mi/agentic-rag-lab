@@ -48,15 +48,23 @@ class FileConnector:
 
     def fetch(self) -> list[SourceItem]:
         items: list[SourceItem] = []
+        seen: set[str] = set()
+        ok = True
         for directory, uploaded in self.dirs:
             if not directory.exists():
+                if not uploaded:  # a missing documents mount must not wipe the "file:" prefix
+                    ok = False
                 continue
             for path in sorted(directory.iterdir()):
                 if not path.is_file() or path.suffix.lower() not in SUFFIXES:
                     continue
+                if path.name in seen:
+                    log.warning("Upload %s has the same name as a document - ignoring the upload", path)
+                    continue
+                seen.add(path.name)
                 try:
                     items.append(file_item(path, self.policy, uploaded))
                 except Exception as exc:  # one broken file must not stop the sync
                     log.warning("Skipping %s: %s", path, exc)
-        self.last_ok = True
+        self.last_ok = ok
         return items
