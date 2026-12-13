@@ -1,5 +1,7 @@
 name: kmu-rag
 
+# All published ports bind to loopback only: the stack holds manager-only mail/chat behind default demo credentials.
+
 x-app-env: &app-env
   OLLAMA_URL: http://ollama:11434
   IMAP_HOST: greenmail
@@ -12,15 +14,22 @@ x-app-env: &app-env
   HF_HOME: /app/var/hf
   # .env is loaded wholesale via env_file; a developer .env may enable LangSmith, which
   # would ship prompts/answers (incl. role-restricted content) to an external service.
+  # environment: wins over env_file, so tracing is forced off and the services that do not
+  # need external API keys get them blanked.
   LANGSMITH_TRACING: "false"
+  LANGSMITH_TRACING_V2: "false"
   LANGCHAIN_TRACING_V2: "false"
+  LANGCHAIN_API_KEY: ""
+  LANGSMITH_API_KEY: ""
+  HUGGINGFACE_API_KEY: ""
+  TAVILY_API_KEY: ""
 
 services:
   ollama:
     image: ollama/ollama:0.40.17
     restart: unless-stopped
     ports:
-      - "${OLLAMA_PORT:-11435}:11434"
+      - "127.0.0.1:${OLLAMA_PORT:-11435}:11434"
     volumes:
       - ollama:/root/.ollama
     deploy:
@@ -49,8 +58,8 @@ services:
         -Dgreenmail.users=wissen:wissen@electric-inc.local
         -Dgreenmail.users.login=email
     ports:
-      - "3025:3025"
-      - "3143:3143"
+      - "127.0.0.1:3025:3025"
+      - "127.0.0.1:3143:3143"
 
   roundcube:
     image: roundcube/roundcubemail:1.6.9-apache
@@ -63,7 +72,7 @@ services:
       ROUNDCUBEMAIL_SMTP_PORT: "3025"
       ROUNDCUBEMAIL_SKIN: elastic
     ports:
-      - "${ROUNDCUBE_PORT:-8082}:80"
+      - "127.0.0.1:${ROUNDCUBE_PORT:-8082}:80"
 
   mattermost:
     image: mattermost/mattermost-preview:10.5.2
@@ -74,7 +83,7 @@ services:
       MM_TEAMSETTINGS_ENABLEOPENSERVER: "true"
       MM_RATELIMITSETTINGS_ENABLE: "false"
     ports:
-      - "8065:8065"
+      - "127.0.0.1:8065:8065"
 
   searxng:
     image: searxng/searxng@sha256:2c7656ab9a5f6d50783c9345174d126c070de859ac784045b603b90db7effcd0  # tag "latest" as of 2026-12-12 (2026.12.12-24d2ed53d)
@@ -84,7 +93,7 @@ services:
     volumes:
       - ./docker/searxng/settings.yml:/etc/searxng/settings.yml:ro
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
 
   phoenix:
     image: arizephoenix/phoenix:version-8.0.0
@@ -94,7 +103,7 @@ services:
     volumes:
       - phoenix:/mnt/data
     ports:
-      - "6006:6006"
+      - "127.0.0.1:6006:6006"
 
   app:
     build: .
@@ -109,7 +118,7 @@ services:
       - ./models:/app/models
       - ./sources.yaml:/app/sources.yaml:ro
     ports:
-      - "8501:8501"
+      - "127.0.0.1:8501:8501"
     depends_on:
       ollama-init:
         condition: service_completed_successfully
