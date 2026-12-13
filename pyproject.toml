@@ -24,6 +24,7 @@ dependencies = [
     "rank-bm25>=0.2.2",
     "de-core-news-md",
     "en-core-web-md",
+    "httpx>=0.29.0",
 ]
 
 [dependency-groups]
