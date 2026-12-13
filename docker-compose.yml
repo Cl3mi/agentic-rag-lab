@@ -90,6 +90,10 @@ services:
     restart: unless-stopped
     environment:
       SEARXNG_BASE_URL: http://localhost:8080/
+    # explicit resolvers: the host's IPv6 resolver is unreachable from the container (8 s lookups, engine timeouts)
+    dns:
+      - 1.1.1.1
+      - 8.8.8.8
     volumes:
       - ./docker/searxng/settings.yml:/etc/searxng/settings.yml:ro
     ports:
