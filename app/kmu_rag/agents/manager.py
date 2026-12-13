@@ -81,7 +81,9 @@ def decide(question: str, config: PipelineConfig) -> tuple[str, str, str]:
 
 def route(state: dict) -> dict:
     timer = StepTimer()
-    chosen, reason, method = decide(state["question"], state["config"])
+    # Route on the user's original question: a reflector rewrite only serves retrieval and may drift
+    # (e.g. translated), which would otherwise move the question to a different route on each run.
+    chosen, reason, method = decide(state.get("original_question") or state["question"], state["config"])
     if chosen == "data" and state.get("data_failed"):
         # The data agent already failed for this question: don't re-run it on every rewrite.
         chosen, reason, method = ("internal", "Datenanalyse ist für diese Frage bereits fehlgeschlagen "

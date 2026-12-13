@@ -131,3 +131,16 @@ def test_llm_failure_falls_back_to_internal(scripted):
     llm.set_chat_factory(boom)
     r, reason, method = decide("Erzähl mir etwas", WEB_ON)
     assert (r, method) == ("internal", "llm") and reason
+
+
+def test_route_uses_original_question_not_the_rewrite(scripted):
+    from kmu_rag.agents.manager import route
+    from kmu_rag.config import PipelineConfig
+
+    scripted([])  # any LLM call would fail: the rule on the original question decides
+    cfg = PipelineConfig(name="t-route", agents=True, web_search=True)
+    state = {"question": "gesetzliche Krankenurlaubs Tage pro Jahr", "config": cfg, "steps": [],
+             "original_question": "How many sick days do employees get per year?"}
+    out = route(state)
+    assert out["route"] == "internal"
+    assert out["steps"][-1].data["method"] == "rule"
