@@ -1,0 +1,50 @@
+"""Local LLM access (Ollama only - no cloud models)."""
+from __future__ import annotations
+
+import json
+import re
+from typing import Callable
+
+from langchain_core.language_models import BaseChatModel
+from langchain_core.messages import HumanMessage, SystemMessage
+
+from kmu_rag.settings import get_settings
+
+_factory: Callable[..., BaseChatModel] | None = None
+
+
+def set_chat_factory(factory: Callable[..., BaseChatModel] | None) -> None:
+    global _factory
+    _factory = factory
+
+
+def get_chat(json_mode: bool = False, model: str | None = None, temperature: float = 0.0) -> BaseChatModel:
+    if _factory is not None:
+        return _factory(json_mode=json_mode, model=model, temperature=temperature)
+    from langchain_ollama import ChatOllama
+
+    s = get_settings()
+    kwargs = {"format": "json"} if json_mode else {}
+    return ChatOllama(model=model or s.llm_model, base_url=s.ollama_url, temperature=temperature, **kwargs)
+
+
+def _parse(content: str) -> dict | None:
+    try:
+        value = json.loads(content)
+        return value if isinstance(value, dict) else None
+    except (json.JSONDecodeError, TypeError):
+        pass
+    match = re.search(r"\{.*\}", content or "", re.DOTALL)
+    if match:
+        try:
+            value = json.loads(match.group(0))
+            return value if isinstance(value, dict) else None
+        except json.JSONDecodeError:
+            return None
+    return None
+
+
+def invoke_json(chat: BaseChatModel, system: str, user: str, default: dict) -> dict:
+    message = chat.invoke([SystemMessage(content=system), HumanMessage(content=user)])
+    parsed = _parse(getattr(message, "content", ""))
+    return parsed if parsed is not None else dict(default)
