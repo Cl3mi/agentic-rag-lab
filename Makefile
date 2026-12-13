@@ -24,7 +24,9 @@ logs:
 	docker compose logs -f --tail=100
 
 seed:
-	docker compose run --rm seed
+	# --build: the seed image bakes in seed/ and app/, so a stale image would run old code.
+	# --user: files written into the bind-mounted data/ and var/ (incl. the 0600 Mattermost token) must belong to the host user.
+	docker compose run --rm --build --user $$(id -u):$$(id -g) seed
 
 seed-local:
 	uv run python -m seed.seed
