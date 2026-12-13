@@ -1,9 +1,10 @@
 # State: Endbericht final system
 
 Plan: `docs/superpowers/plans/2026-12-13-endbericht/00-index.md` (index + contracts; milestone files `01-…` to `09-…` in the same directory)
-Milestone: M2 docker and data — COMPLETE and checkpointed (tasks 1-15 of 15 + review-fix round). Next: M3 `03-ingestion-and-sync.md`.
+Milestone: M3 ingestion and sync — COMPLETE and checkpointed (tasks 1-8 + review-fix round; spaCy model wheels still pending). Next: M4 `04-*.md` (retrieval).
 
 ## Completed task IDs
+- M3 Tasks 1-8 (all, Task 4 partial: spaCy from PyPI only) + M3 review-fix rounds A and B (commits 1fc95b4 … e1e3300).
 - M1 Tasks 1-18 (all) + M1 review-fix round (see git history up to `29c229b`).
 - M2 Tasks 1-15 (all) + M2 review-fix round (`92f8f22`, `2f43f8b`, `2ee206e`).
 
@@ -12,6 +13,21 @@ Milestone: M2 docker and data — COMPLETE and checkpointed (tasks 1-15 of 15 + 
 - M2 delivers: generated `Homeoffice_Richtlinie.pdf` (v1/v2) and the `product_sales` table (99 rows); 39 German mails in 15 threads and 80 chat posts in 20 threads (`seed/fixtures/`), `FACTS.md` fact catalogue, change scenarios; IMAP / Mattermost / CSV / SQLite connectors; full manager-only rules in `sources.yaml`; seed + scenario CLIs; Docker Compose stack (ollama, ollama-init, greenmail, roundcube, mattermost, searxng, phoenix, app, seed).
 - Verified live (Task 15): `make seed` → 39 mails + 80 posts, idempotent on re-run; Roundcube/Phoenix 200, SearXNG 26 results, Mattermost `admin`; `fixed-base` sync `+41 ~0 -0` (346 chunks) with type mix `chat 20, mail 15, pdf 9, sql 3, csv 2`; scenarios apply/revert both `+0 ~3 -0`; stopping GreenMail → `IMAP not reachable … keeping indexed mails`, `+0 ~0 -0`; after the review fixes a recreate + reseed + resync gave `+0 ~0 -0` against live servers (strict IMAP error handling works on a real server).
 - M2 milestone review: no Critical findings; 12 of 16 findings fixed (private Mattermost channels forced to manager, CSV upload-vs-structured clash, missing structured dir → `last_ok=False`, IMAP timeout + status checks, Vienna timezone for chat text, seed robustness, 0600 token, hermetic tests, loopback-only ports, API keys blanked). The rest are recorded in `00-index.md` under "M2 review carry-overs" (M3, M5, M9).
+
+## M3 summary (ingestion and sync)
+- `uv run pytest -q` = 186 passed, 1 skipped (real-model NER integration), 1 deselected.
+- Delivered: structure chunking (document/mail/chat/table, heading paths incl. numbered-heading depth, token cap, conservative `approx_tokens` with 1.6 words factor and a table chars/token bound; max real e5 tokens per type 333 pdf / 438 csv / 351 sql, none >512), regex+spaCy NER (`ner.py`, regex hardened, no quadratic runs), NER in `sync._prepare`, `SyncService` (lock, background loop, `start_background(interval, run_immediately=)`, `stop`, store reload from disk via `IndexStore.is_stale()`), uploads (`uploads.py`), background sync + sync button + error display in `streamlit_app.py`, `.streamlit/config.toml` (maxUploadSize 50), manifest `PIPELINE_VERSION` (`sync.pipeline_version()` = `m3-1+regex|spacy…`; mismatch = changed), cross-process `fcntl.flock` (`var/index/.<key>.sync.lock`) and atomic index save/manifest write.
+- Verified live: `rm -rf var/index && make sync` → `fixed-base +49 (450 chunks)`, `structure-base +49 (323 chunks)`, rerun `+0 ~0 -0`; structure type mix chat 20 / mail 15 / pdf 96 / csv 177 / sql 15 chunks; HR heading paths `1. Holiday & Leave Policy > 1.1 …`; mail entities include MONEY + PRODUCT; R1 answer to the Betriebsausflug question = 15.05.2026 with `mail:INBOX/m01-betriebsausflug`; upload + sync round trip `+1` then `-1`.
+- RBAC API change (M4+ must know): `AccessPolicy.roles_for(source_id, uploaded=False)`; upload overrides apply only with `uploaded=True` and only NARROW the sources.yaml rule (override ∩ rule); corrupt `var/uploads.json` → uploads manager-only (fail closed). `save_upload` stages in `uploads/.incoming-*`, writes override before moving the file, returns effective roles, `metadata["replaced"]`.
+- **Open: spaCy models.** `de_core_news_md` / `en_core_web_md` 3.8.0 wheels (github.com release URLs, see TODO in `pyproject.toml`) could not be installed: github.com and huggingface.co are unreachable from this machine. NER is regex-only (logged warning). When reachable: `uv add` the two wheels, `uv run pytest -m integration tests/ingestion/test_ner_integration.py -q` (expect 1 passed); installing them triggers one full re-index (pipeline version changes). Tell the user in the Endbericht if NER stays regex-only.
+- **Carry-overs from the M3 review (not fixed):**
+  - I8 (M6): `IndexStore.add`/`dense_search` embed inside the store RLock, so queries stall while a background sync embeds a large source; compute embeddings before taking the lock and swap under it. Also a source is briefly missing between `delete_source` and `add`.
+  - Staleness is only checked at sync time; readers (`get_store`) don't see a `make sync` from another process until the app's next pass (≤ 300 s). RUNBOOK (M9): "UI process is the syncer".
+  - `detect_language` tie defaults to `de` and runs per chunk; `_nlp` caches a failed model load for the process lifetime (restart after installing models); `enrich` also scans the prepended title/heading prefix.
+  - Chat: a message line starting with `[` is read as a new post (labels only); markdown `# ` lines in code fences or short bold-only body lines can split sections; title/heading prefix is not counted against `MAX_TOKENS`.
+  - utf-8-sig / `;`-CSV sniffing for German Excel uploads (deferred); sync re-parses every PDF each pass (Tesseract OCR messages, several seconds per pass) because the hash is computed over extracted text.
+  - Mail/chat token sizes only covered by synthetic tests (no local real-token measurement).
+- **Ops lesson:** `/home` filled up (Docker root `/home/docker` is on it) and killed Mattermost's embedded Postgres (API 500s, team 404). Fix: `docker compose restart mattermost` (data intact), then `make seed` + `make sync`. Disk was freed by the user afterwards (≈115 GB free). Watch `df -h /home` before big pulls/builds.
 
 ## Environment facts (differ from the plan text)
 - **Ports:** `ollama-dev` (standalone, GPU, llama3.2:3b) stays on :11434 and must keep running. The compose Ollama is on **:11435** (`OLLAMA_PORT`), Roundcube on **:8082** (8081 is taken by `rag-lab-adminer`). All compose ports are bound to `127.0.0.1`. Plan text in `00-index.md` / `09-deliverables.md` still says 11434/8081 (M9 must use 11435/8082).
@@ -24,7 +40,7 @@ Milestone: M2 docker and data — COMPLETE and checkpointed (tasks 1-15 of 15 + 
 - Image tags (all verified to exist): ollama 0.40.17, greenmail/standalone 2.1.2, roundcubemail 1.6.9-apache, mattermost-preview 10.5.2, phoenix version-8.0.0, searxng pinned by digest (tag 2026.12.12-24d2ed53d).
 
 ## What's next
-- M3 (`03-ingestion-and-sync.md`): structure chunking, spaCy NER, manifest-diff sync, background sync, uploads. Read the M2/M1 carry-overs in `00-index.md` first (esp. `save_upload` must reject names in `documents/` and colliding with `structured/*.csv`; UI process is the syncer; `SyncService.run_now()` reload-from-disk).
+- M4 (`04-*.md`, retrieval: hybrid + rerank, `retrieve()` candidate expansion, `get_preset` ValueError, package shadowing). Read the M1 carry-overs in `00-index.md` and the M3 summary above first; M3 spaCy wheels still pending.
 - Execution method unchanged: one fresh Sonnet implementer per task (read only that task's line range + index), controller verifies commit + tests, milestone-level review (code-reviewer agent), fixes as a separate task, then this checkpoint. Commit trailer: `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`.
 
 ## Decisions / deviations since the plan was written
