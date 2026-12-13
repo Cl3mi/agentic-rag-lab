@@ -83,3 +83,36 @@ def test_missing_model_logs_warning_and_falls_back(caplog):
         result = ner.extract("Termin am 03.02.2026")
     assert result["DATE"] == ["03.02.2026"]
     assert any("regex entities only" in r.getMessage() for r in caplog.records)
+
+
+def _regex_only(text):
+    ner.set_nlp_loader(lambda name: (_ for _ in ()).throw(OSError("model missing")))
+    return ner.extract(text, use_model=False)
+
+
+def test_versions_ips_and_section_refs_are_not_dates():
+    e = _regex_only("Version 3.2.1 und 10.0.0.1 am 1.1. siehe Abschnitt 4.2.3 und 13.13.2026")
+    assert e.get("DATE") == ["1.1."]
+
+
+def test_date_ranges_are_validated():
+    e = _regex_only("am 31.12.2025, 27.01.2026 und 15.3. aber nicht 32.01.2025 oder 12.13.2025")
+    assert e["DATE"] == ["31.12.2025", "27.01.2026", "15.3."]
+
+
+def test_money_has_no_trailing_period():
+    e = _regex_only("Das kostet €100. Danach 45.408 € und €1.500,50.")
+    assert e["MONEY"] == ["€100", "45.408 €", "€1.500,50"]
+
+
+def test_product_camelcase_not_truncated():
+    e = _regex_only("Wir nutzen SomeClassName und EcoCharge Pro sowie FooBar.")
+    assert "SomeClassName" in e["PRODUCT"] and "EcoCharge Pro" in e["PRODUCT"] and "FooBar" in e["PRODUCT"]
+
+
+def test_pathological_inputs_are_fast():
+    import time
+    for text in ("1," * 8000, "1.1." * 4000, "1" * 20000, "€" + "1." * 8000, "1 " * 8000 + "€"):
+        t = time.perf_counter()
+        _regex_only(text)
+        assert time.perf_counter() - t < 0.5

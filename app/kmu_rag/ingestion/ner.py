@@ -19,12 +19,14 @@ _DE = {"der", "die", "das", "und", "ist", "nicht", "mit", "für", "wir", "bitte"
 _EN = {"the", "and", "is", "of", "to", "for", "with", "are", "our", "will", "be", "in", "on", "this", "that"}
 _MONTHS = ("Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember|"
            "January|February|March|May|June|July|October|December")
-_DATE_RE = re.compile(rf"\b\d{{1,2}}\.\d{{1,2}}\.(?:\d{{4}})?|\b\d{{4}}-\d{{2}}-\d{{2}}\b|\b(?:{_MONTHS})\s+\d{{4}}\b")
+_DATE_NUM = r"(?<![\d.])(?:0?[1-9]|[12]\d|3[01])\.(?:0?[1-9]|1[0-2])\.(?:\d{4})?(?![\d]|\.\d)"
+_DATE_RE = re.compile(rf"{_DATE_NUM}|\b\d{{4}}-\d{{2}}-\d{{2}}\b|\b(?:{_MONTHS})\s+\d{{4}}\b")
+_NUM = r"\d(?:[\d.,]{0,15}\d)?"  # bounded, ends on a digit (no trailing '.' or ',')
 _MONEY_RE = re.compile(
-    r"€\s?\d[\d.,]*(?:\s?(?:Mio\.|Millionen|million))?"
-    r"|\b\d[\d.,]*(?:\s?(?:Mio\.|Millionen|million))?\s?(?:€|Euro\b|EUR\b)"
+    rf"€\s?{_NUM}(?:\s?(?:Mio\.|Millionen|million))?"
+    rf"|(?<![\d.,]){_NUM}(?:\s?(?:Mio\.|Millionen|million))?\s?(?:€|Euro\b|EUR\b)"
 )
-_PRODUCT_RE = re.compile(r"\b[A-Z][a-z]+[A-Z][a-z]+(?:\s(?:Pro|Plus|Analytics|Max|\d+))?(?:™)?")
+_PRODUCT_RE = re.compile(r"\b[A-Z][a-z]+[A-Z][a-z]+\w*(?:\s(?:Pro|Plus|Analytics|Max|\d+)\b)?(?:™)?")
 
 _loader: Callable[[str], Any] | None = None
 _models: dict[str, Any] = {}
