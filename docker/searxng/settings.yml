@@ -1,0 +1,15 @@
+use_default_settings: true
+general:
+  instance_name: "KMU-RAG Websuche"
+server:
+  secret_key: "kmu-rag-local-only-not-exposed"
+  limiter: false
+  image_proxy: false
+  public_instance: false
+search:
+  safe_search: 0
+  formats:
+    - html
+    - json
+ui:
+  default_locale: de

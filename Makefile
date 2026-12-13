@@ -1,6 +1,6 @@
 export PYTHONPATH := app:.
 
-.PHONY: install test app sync
+.PHONY: install test app sync up down logs seed seed-local scenario
 
 install:
 	uv sync
@@ -13,3 +13,23 @@ app:
 
 sync:
 	uv run python -m kmu_rag.ingestion.sync
+
+up:
+	docker compose up -d --build
+
+down:
+	docker compose down
+
+logs:
+	docker compose logs -f --tail=100
+
+seed:
+	docker compose run --rm seed
+
+seed-local:
+	uv run python -m seed.seed
+
+ACTION ?= apply
+NAME ?= all
+scenario:
+	uv run python -m seed.scenarios $(ACTION) $(NAME)

@@ -62,6 +62,6 @@ def get_settings() -> Settings:
         mattermost_team=_env("MATTERMOST_TEAM", "electric-inc"),
         searxng_url=_env("SEARXNG_URL", "http://localhost:8080"),
         phoenix_endpoint=_env("PHOENIX_COLLECTOR_ENDPOINT", ""),
-        roundcube_url=_env("ROUNDCUBE_URL", "http://localhost:8081"),
+        roundcube_url=_env("ROUNDCUBE_URL", "http://localhost:8082"),
         sync_interval_s=int(_env("SYNC_INTERVAL_S", "300")),
     )

@@ -35,11 +35,11 @@ def test_build_threads_groups_by_references():
 def test_thread_item_fields():
     thread = build_threads(_mails())[0]
     policy = AccessPolicy(rules=[("mail:Management/*", ["manager"])])
-    item = thread_item(thread, policy, "http://localhost:8081")
+    item = thread_item(thread, policy, "http://localhost:8082")
     assert item.source_id == "mail:Vertrieb/t1"
     assert item.type == "mail" and item.title == "Angebot"
     assert item.access_roles == ["manager", "user"]
-    assert item.url == "http://localhost:8081/?_task=mail&_mbox=Vertrieb&_uid=11&_action=show"
+    assert item.url == "http://localhost:8082/?_task=mail&_mbox=Vertrieb&_uid=11&_action=show"
     assert "Betreff: Angebot" in item.text and "--- Nachricht 3 ---" in item.text and "Dritte" in item.text
     assert item.metadata["folder"] == "Vertrieb" and item.metadata["messages"] == 3
     assert len(item.content_hash) == 64

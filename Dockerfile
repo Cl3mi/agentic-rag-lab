@@ -1,44 +1,31 @@
 # syntax=docker/dockerfile:1
+FROM python:3.11-slim
 
-FROM python:3.11-slim AS base
+COPY --from=ghcr.io/astral-sh/uv:0.13.11 /uv /uvx /bin/
 
-ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1 \
-    PIP_NO_CACHE_DIR=1 \
-    PIP_DISABLE_PIP_VERSION_CHECK=1
-
-WORKDIR /app
-
-# System deps for scientific stack and faiss
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential \
-    git \
-    wget \
-    && rm -rf /var/lib/apt/lists/*
-
-# Copy requirement files
-COPY requirements-app.txt ./
-
-# Install dependencies
-RUN pip install --upgrade pip && \
-    pip install -r requirements-app.txt
-
-# Copy application
-COPY app ./app
-
-# Expose Streamlit default port
-EXPOSE 8501
-
-# Streamlit configuration to run in container
-ENV STREAMLIT_SERVER_HEADLESS=true \
+ENV PYTHONUNBUFFERED=1 \
+    UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    UV_PYTHON_DOWNLOADS=never \
+    PYTHONPATH=/app/app:/app \
+    PATH="/app/.venv/bin:$PATH" \
+    STREAMLIT_SERVER_HEADLESS=true \
     STREAMLIT_BROWSER_GATHER_USAGE_STATS=false \
     STREAMLIT_SERVER_PORT=8501
 
-# Healthcheck: app should serve a page
-HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
- CMD wget -qO- http://localhost:8501/_stcore/health || exit 1
+WORKDIR /app
 
-# Default command: run the Streamlit app
-CMD ["streamlit", "run", "app/agent/agent_ui.py"]
+RUN apt-get update && apt-get install -y --no-install-recommends wget && rm -rf /var/lib/apt/lists/*
 
+COPY pyproject.toml uv.lock .python-version ./
+RUN uv sync --frozen --no-dev
 
+COPY app ./app
+COPY seed ./seed
+COPY sources.yaml ./
+
+EXPOSE 8501
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
+  CMD wget -qO- http://localhost:8501/_stcore/health || exit 1
+
+CMD ["streamlit", "run", "app/kmu_rag/ui/streamlit_app.py"]
