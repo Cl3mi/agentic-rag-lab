@@ -1,0 +1,84 @@
+"""FAISS index per (chunking, embedding) combination, with per-source deletion."""
+from __future__ import annotations
+
+from pathlib import Path
+
+from langchain_community.vectorstores import FAISS
+from langchain_community.vectorstores.utils import DistanceStrategy
+from langchain_core.documents import Document
+from langchain_core.embeddings import Embeddings
+
+from kmu_rag.ingestion.embeddings import get_embedder
+from kmu_rag.settings import get_settings
+
+_STRATEGY = DistanceStrategy.MAX_INNER_PRODUCT  # embeddings are L2-normalized -> cosine
+
+
+class IndexStore:
+    def __init__(self, index_key: str, embedder: Embeddings, root: Path):
+        self.index_key = index_key
+        self.embedder = embedder
+        self.path = Path(root) / index_key
+        self._faiss: FAISS | None = None
+        if (self.path / "index.faiss").exists():
+            self._faiss = FAISS.load_local(
+                str(self.path), embedder, allow_dangerous_deserialization=True, distance_strategy=_STRATEGY
+            )
+
+    def add(self, docs: list[Document]) -> list[str]:
+        if not docs:
+            return []
+        ids = [d.metadata["chunk_id"] for d in docs]
+        if self._faiss is None:
+            self._faiss = FAISS.from_documents(docs, self.embedder, ids=ids, distance_strategy=_STRATEGY)
+        else:
+            self._faiss.add_documents(docs, ids=ids)
+        return ids
+
+    def delete_source(self, source_id: str) -> int:
+        if self._faiss is None:
+            return 0
+        ids = [
+            doc_id for doc_id, doc in self._faiss.docstore._dict.items()
+            if doc.metadata.get("source_id") == source_id
+        ]
+        if ids:
+            self._faiss.delete(ids)
+        return len(ids)
+
+    def all_docs(self) -> list[Document]:
+        if self._faiss is None:
+            return []
+        return list(self._faiss.docstore._dict.values())
+
+    def is_empty(self) -> bool:
+        return self._faiss is None or self._faiss.index.ntotal == 0
+
+    def dense_search(self, query: str, k: int) -> list[tuple[Document, float]]:
+        if self.is_empty():
+            return []
+        k = min(k, self._faiss.index.ntotal)
+        return [(d, float(s)) for d, s in self._faiss.similarity_search_with_score(query, k=k)]
+
+    def save(self) -> None:
+        self.path.mkdir(parents=True, exist_ok=True)
+        if self._faiss is not None:
+            self._faiss.save_local(str(self.path))
+
+
+_STORES: dict[str, IndexStore] = {}
+
+
+def get_store(index_key: str) -> IndexStore:
+    if index_key not in _STORES:
+        kind = index_key.split("-", 1)[1]
+        _STORES[index_key] = IndexStore(index_key, get_embedder(kind), get_settings().var_dir / "index")
+    return _STORES[index_key]
+
+
+def set_store(index_key: str, store: IndexStore) -> None:
+    _STORES[index_key] = store
+
+
+def clear_stores() -> None:
+    _STORES.clear()
