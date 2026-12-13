@@ -15,6 +15,7 @@ from kmu_rag.settings import Settings
 from kmu_rag.types import SourceItem
 
 log = logging.getLogger(__name__)
+IMAP_TIMEOUT = 10
 _LIST_RE = re.compile(r'\((?P<flags>[^)]*)\) "(?P<delim>[^"]*)" (?P<name>.+)')
 
 
@@ -141,26 +142,39 @@ class ImapConnector:
 
     def fetch(self) -> list[SourceItem]:
         s = self.settings
+        conn = None
         try:
-            conn = imaplib.IMAP4(s.imap_host, s.imap_port)
+            conn = imaplib.IMAP4(s.imap_host, s.imap_port, timeout=IMAP_TIMEOUT)
             conn.login(s.imap_user, s.imap_password)
             items: list[SourceItem] = []
             for folder in _folders(conn):
-                conn.select(f'"{folder}"', readonly=True)
+                typ, _ = conn.select(f'"{folder}"', readonly=True)
+                if typ != "OK":
+                    raise imaplib.IMAP4.error(f"select {folder} failed: {typ}")
                 typ, data = conn.uid("search", None, "ALL")
+                if typ != "OK":
+                    raise imaplib.IMAP4.error(f"search in {folder} failed: {typ}")
                 uids = (data[0] or b"").split() if data else []
                 mails = []
                 for uid in uids:
                     uid = uid.decode() if isinstance(uid, bytes) else uid
                     typ, msg_data = conn.uid("fetch", uid, "(RFC822)")
-                    raw = next((part[1] for part in msg_data if isinstance(part, tuple)), None)
-                    if raw:
-                        mails.append(parse_message(raw, uid, folder))
+                    if typ != "OK":
+                        raise imaplib.IMAP4.error(f"fetch {folder}/{uid} failed: {typ}")
+                    raw = next((part[1] for part in msg_data or [] if isinstance(part, tuple)), None)
+                    if not raw:
+                        raise imaplib.IMAP4.error(f"fetch {folder}/{uid} returned no message data")
+                    mails.append(parse_message(raw, uid, folder))
                 items += [thread_item(t, self.policy, s.roundcube_url) for t in build_threads(mails)]
-            conn.logout()
             self.last_ok = True
             return items
         except Exception as exc:
-            log.warning("IMAP not reachable at %s:%s (%s) - keeping indexed mails", s.imap_host, s.imap_port, exc)
+            log.warning("IMAP not reachable/readable at %s:%s (%s) - keeping indexed mails", s.imap_host, s.imap_port, exc)
             self.last_ok = False
             return []
+        finally:
+            if conn is not None:
+                try:
+                    conn.logout()
+                except Exception:  # noqa: BLE001 - closing must never mask the real result
+                    pass

@@ -49,6 +49,31 @@ def test_edit_changes_hash():
     assert a.source_id == b.source_id and a.content_hash != b.content_hash
 
 
-def test_no_token_means_not_ok():
+def test_no_token_means_not_ok(monkeypatch):
+    monkeypatch.delenv("MATTERMOST_TOKEN", raising=False)
+    get_settings.cache_clear()
+    assert not (get_settings().var_dir / "mattermost_token").exists()
     conn = mm.MattermostConnector(get_settings(), AccessPolicy())
     assert conn.fetch() == [] and conn.last_ok is False and conn.prefix == "chat:"
+
+
+def test_private_channel_is_manager_only_even_with_open_policy():
+    ch = dict(CHANNEL, name="geheim", display_name="Geheim", type="P")
+    items = mm.threads_from_posts(ch, POSTS, USERS, "t", "http://x", AccessPolicy())  # no rules: default would be both roles
+    assert items and all(i.access_roles == ["manager"] for i in items)
+    public = mm.threads_from_posts(CHANNEL, POSTS, USERS, "t", "http://x", AccessPolicy())
+    assert all(i.access_roles == ["manager", "user"] for i in public)
+
+
+def test_timestamps_independent_of_process_timezone(monkeypatch):
+    import time
+
+    ms = 1772000000000  # 2026-02-25 06:13:20 UTC -> 07:13 in Vienna (CET)
+    results = set()
+    for tz in ("UTC", "America/Los_Angeles", "Asia/Tokyo"):
+        monkeypatch.setenv("TZ", tz)
+        time.tzset()
+        results.add(mm._fmt(ms))
+    monkeypatch.delenv("TZ")
+    time.tzset()
+    assert results == {"25.02.2026 07:13"}

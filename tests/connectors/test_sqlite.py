@@ -34,3 +34,13 @@ def test_sqlite_unreadable_db_keeps_old_chunks():
     assert conn.fetch() == []
     # table ids of an unreadable db are unknown, so the whole prefix is reported failed (old chunks kept)
     assert conn.last_ok is False
+
+
+def test_sqlite_missing_dir_is_not_ok(tmp_path):
+    conn = SqliteConnector(tmp_path / "nope", AccessPolicy())
+    assert conn.fetch() == [] and conn.last_ok is False
+
+
+def test_sqlite_empty_dir_is_ok():
+    conn = SqliteConnector(get_settings().data_dir / "structured", AccessPolicy())
+    assert conn.fetch() == [] and conn.last_ok is True

@@ -56,7 +56,14 @@ from kmu_rag.settings import get_settings  # noqa: E402
 
 
 class FakeIMAP:
-    def __init__(self, host, port):
+    fail_select = None
+    fail_fetch_uid = None
+    instances: list = []
+
+    def __init__(self, host, port, timeout=None):
+        self.timeout = timeout
+        self.logged_out = False
+        FakeIMAP.instances.append(self)
         self.selected = None
         self.boxes = {
             "INBOX": {"1": _raw("<a@x>", "Hallo", "Text A", "Mon, 12 Jan 2026 08:30:00 +0100")},
@@ -72,6 +79,8 @@ class FakeIMAP:
 
     def select(self, box, readonly=False):
         self.selected = box.strip('"')
+        if self.selected == self.fail_select:
+            return "NO", [b"select failed"]
         return "OK", [str(len(self.boxes[self.selected])).encode()]
 
     def uid(self, command, *args):
@@ -79,25 +88,50 @@ class FakeIMAP:
         if command == "search":
             return "OK", [" ".join(box).encode()]
         uid = args[0]
+        if uid == self.fail_fetch_uid:
+            return "NO", [b"fetch failed"]
         return "OK", [(f"{uid} (UID {uid} RFC822 {{100}}".encode(), box[uid]), b")"]
 
     def logout(self):
+        self.logged_out = True
         return "BYE", []
 
 
 def test_imap_connector_fetch(monkeypatch):
+    monkeypatch.delenv("IMAP_HOST", raising=False)
+    get_settings.cache_clear()
+    FakeIMAP.instances = []
     monkeypatch.setattr(imap_mod.imaplib, "IMAP4", FakeIMAP)
     conn = imap_mod.ImapConnector(get_settings(), AccessPolicy(rules=[("mail:Management/*", ["manager"])]))
     items = {i.source_id: i for i in conn.fetch()}
     assert set(items) == {"mail:INBOX/a", "mail:Management/m"}
     assert items["mail:Management/m"].access_roles == ["manager"]
     assert conn.last_ok and conn.prefix == "mail:"
+    assert FakeIMAP.instances[0].timeout == imap_mod.IMAP_TIMEOUT and FakeIMAP.instances[0].logged_out
 
 
 def test_imap_unreachable(monkeypatch):
-    def boom(host, port):
+    def boom(host, port, timeout=None):
         raise ConnectionRefusedError("no server")
 
     monkeypatch.setattr(imap_mod.imaplib, "IMAP4", boom)
+    conn = imap_mod.ImapConnector(get_settings(), AccessPolicy())
+    assert conn.fetch() == [] and conn.last_ok is False
+
+
+def test_imap_failing_fetch_keeps_prefix(monkeypatch):
+    monkeypatch.setattr(FakeIMAP, "fail_fetch_uid", "5")  # Management folder, after INBOX was read fine
+    monkeypatch.setattr(FakeIMAP, "fail_select", None)
+    FakeIMAP.instances = []
+    monkeypatch.setattr(imap_mod.imaplib, "IMAP4", FakeIMAP)
+    conn = imap_mod.ImapConnector(get_settings(), AccessPolicy())
+    assert conn.fetch() == [] and conn.last_ok is False  # no half-complete result
+    assert FakeIMAP.instances[0].logged_out
+
+
+def test_imap_failing_select_keeps_prefix(monkeypatch):
+    monkeypatch.setattr(FakeIMAP, "fail_select", "Management")
+    monkeypatch.setattr(FakeIMAP, "fail_fetch_uid", None)
+    monkeypatch.setattr(imap_mod.imaplib, "IMAP4", FakeIMAP)
     conn = imap_mod.ImapConnector(get_settings(), AccessPolicy())
     assert conn.fetch() == [] and conn.last_ok is False

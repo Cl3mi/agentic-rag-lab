@@ -57,7 +57,11 @@ class SqliteConnector:
     def fetch(self) -> list[SourceItem]:
         items = []
         self.last_ok = True
-        for db in sorted(self.dir.glob("*.db")) if self.dir.exists() else []:
+        if not self.dir.exists():  # a missing structured mount must not wipe the "sql:" prefix
+            log.warning("Structured dir %s missing - keeping indexed tables", self.dir)
+            self.last_ok = False
+            return items
+        for db in sorted(self.dir.glob("*.db")):
             try:
                 items += table_items(db, self.policy)
             except sqlite3.Error as exc:

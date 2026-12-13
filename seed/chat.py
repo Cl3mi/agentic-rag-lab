@@ -111,6 +111,7 @@ def ensure_token(mm: MM, admin: requests.Session, var_dir: Path) -> str:
     r.raise_for_status()
     var_dir.mkdir(parents=True, exist_ok=True)
     path.write_text(r.json()["token"], encoding="utf-8")
+    os.chmod(path, 0o600)  # the token grants admin API access
     return r.json()["token"]
 
 
@@ -142,10 +143,17 @@ def seed_chat(settings: Settings, reset: bool = False) -> int:
         roots: dict[str, str] = {k: p["id"] for (k, i), p in existing.items() if i == 0}
         for key, index, post in missing_posts(c, set(existing)):
             if post["user"] not in sessions:
-                sessions[post["user"]] = mm.login(post["user"], USER_PASSWORD)
+                session = mm.login(post["user"], USER_PASSWORD)
+                if session is None:
+                    raise RuntimeError(f"Mattermost login failed for user {post['user']!r} - "
+                                       "check that MM_USER_PASSWORD matches the password the users were created with")
+                sessions[post["user"]] = session
             payload = {"channel_id": channel_id, "message": post["message"],
                        "props": {"thread_key": key, "post_index": index}}
             if index > 0:
+                if key not in roots:
+                    raise RuntimeError(f"Reply {key}#{index} in channel {c['name']!r} refers to a thread root "
+                                       "that does not exist (post_index 0 missing or not created)")
                 payload["root_id"] = roots[key]
             r = sessions[post["user"]].post(f"{mm.base}/posts", json=payload, timeout=TIMEOUT)
             r.raise_for_status()

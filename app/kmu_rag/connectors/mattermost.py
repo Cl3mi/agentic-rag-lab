@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime
+from zoneinfo import ZoneInfo
 
 import requests
 
@@ -12,10 +13,11 @@ from kmu_rag.types import SourceItem
 
 log = logging.getLogger(__name__)
 TIMEOUT = 10
+CHAT_TZ = ZoneInfo("Europe/Vienna")  # fixed zone: host and container must render identical text/hashes
 
 
 def _fmt(ms: int) -> str:
-    return datetime.fromtimestamp(ms / 1000).strftime("%d.%m.%Y %H:%M")
+    return datetime.fromtimestamp(ms / 1000, tz=CHAT_TZ).strftime("%d.%m.%Y %H:%M")
 
 
 def threads_from_posts(channel: dict, posts: dict, users: dict[str, str], team: str, public_url: str,
@@ -25,6 +27,7 @@ def threads_from_posts(channel: dict, posts: dict, users: dict[str, str], team: 
         if (post.get("type") or "").startswith("system_"):
             continue
         groups.setdefault(post.get("root_id") or post["id"], []).append(post)
+    private = channel.get("type") == "P"  # private channels are manager-only, whatever sources.yaml says
     label = channel.get("display_name") or channel["name"]
     items = []
     for root_id, group in groups.items():
@@ -41,7 +44,7 @@ def threads_from_posts(channel: dict, posts: dict, users: dict[str, str], team: 
             type="chat",
             title=f"#{label}: {root['message'][:60]}",
             text="\n".join(lines),
-            access_roles=policy.roles_for(source_id),
+            access_roles=["manager"] if private else policy.roles_for(source_id),
             url=f"{public_url}/{team}/pl/{root_id}",
             metadata={"channel": channel["name"], "root_post_id": root_id, "posts": len(group),
                       "participants": participants, "last_update": _fmt(max(p["update_at"] for p in group))},

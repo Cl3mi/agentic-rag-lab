@@ -49,14 +49,22 @@ class CsvConnector:
     def fetch(self) -> list[SourceItem]:
         items = []
         self.failed_ids = []
+        seen: set[str] = set()
+        ok = True
         for directory, uploaded in self.dirs:
             if not directory.exists():
+                if not uploaded:  # a missing structured mount must not wipe the "csv:" prefix
+                    ok = False
                 continue
             for path in sorted(directory.glob("*.csv")):
+                if path.name in seen:
+                    log.warning("Upload %s has the same name as a structured CSV - ignoring the upload", path)
+                    continue
+                seen.add(path.name)
                 try:
                     items.append(csv_item(path, self.policy, uploaded))
                 except Exception as exc:
                     log.warning("Skipping %s: %s", path, exc)
                     self.failed_ids.append(f"csv:{path.name}")
-        self.last_ok = True
+        self.last_ok = ok
         return items

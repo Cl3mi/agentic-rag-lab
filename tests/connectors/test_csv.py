@@ -20,3 +20,26 @@ def test_csv_schema_and_row_groups():
     assert spend.text.count("## Zeilen ") == 3
     assert "## Zeilen 41–45\nID,Name,Cost\n41,Item41,82" in spend.text
     assert items["csv:neu.csv"].metadata["uploaded"] is True
+
+
+def test_csv_upload_name_clash_structured_wins(caplog):
+    s = get_settings()
+    (s.data_dir / "structured" / "spend.csv").write_text("a,b\n1,2\n", encoding="utf-8")
+    (s.data_dir / "uploads" / "spend.csv").write_text("x,y\n9,9\n", encoding="utf-8")
+    conn = CsvConnector(s.data_dir / "structured", s.data_dir / "uploads", AccessPolicy())
+    with caplog.at_level("WARNING"):
+        items = conn.fetch()
+    assert [i.source_id for i in items] == ["csv:spend.csv"]
+    assert items[0].metadata["uploaded"] is False and items[0].metadata["columns"] == ["a", "b"]
+    assert "same name" in caplog.text
+
+
+def test_csv_missing_structured_dir_is_not_ok(tmp_path):
+    conn = CsvConnector(tmp_path / "nope", tmp_path / "uploads-nope", AccessPolicy())
+    assert conn.fetch() == [] and conn.last_ok is False
+
+
+def test_csv_empty_structured_dir_is_ok():
+    s = get_settings()
+    conn = CsvConnector(s.data_dir / "structured", s.data_dir / "uploads", AccessPolicy())
+    assert conn.fetch() == [] and conn.last_ok is True
