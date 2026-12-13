@@ -10,14 +10,32 @@ import streamlit as st
 
 from kmu_rag.answer import answer
 from kmu_rag.config import DEFAULT_PRESET
+from kmu_rag.ingestion.sync import get_sync_service
+from kmu_rag.settings import get_settings
 from kmu_rag.types import ROLES
 
 st.set_page_config(page_title="KMU-Wissensassistent", page_icon="📚", layout="wide")
 st.title("KMU-Wissensassistent")
 
+
+@st.cache_resource
+def _start_background_sync():
+    service = get_sync_service()
+    service.start_background(get_settings().sync_interval_s)
+    return service
+
+
+sync_service = _start_background_sync()
+
 with st.sidebar:
     role = st.selectbox("Rolle", ROLES, format_func=lambda r: {"manager": "Manager", "user": "User"}[r])
     st.caption(f"Konfiguration: {DEFAULT_PRESET}")
+    if sync_service.last_run:
+        st.caption(f"Letzte Synchronisation: {sync_service.last_run:%d.%m.%Y %H:%M} UTC")
+    if st.button("Jetzt synchronisieren"):
+        with st.spinner("Synchronisiere Quellen …"):
+            for report in sync_service.run_now():
+                st.caption(report.summary())
     if st.button("Chat leeren"):
         st.session_state.messages = []
 
