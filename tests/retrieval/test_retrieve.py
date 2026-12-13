@@ -44,3 +44,106 @@ def test_source_type_filter_s0_pdf_only():
 
 def test_empty_store_returns_empty():
     assert retrieve("x", "user", get_preset("R0")) == []
+
+
+# ---- M4 final retrieve(): FakeStore-based tests -------------------------------------------
+import pytest
+
+from kmu_rag.config import PipelineConfig
+from kmu_rag.retrieval import rerank as rerank_mod
+from tests.retrieval.conftest import FakeReranker, FakeStore, make_doc
+
+DENSE = PipelineConfig(name="t-dense", retrieval="dense", rerank=False, k=3)
+HYBRID = PipelineConfig(name="t-hybrid", retrieval="hybrid", rerank=False, k=3)
+RERANK = PipelineConfig(name="t-rr", retrieval="dense", rerank=True, k=2)
+
+
+def ids(docs):
+    return [d.metadata["chunk_id"] for d in docs]
+
+
+def test_import_styles_resolve_to_the_function():
+    import kmu_rag.retrieval as pkg
+    from kmu_rag.retrieval import retrieve as fn
+    assert callable(fn) and pkg.retrieve is fn and fn.__module__ == "kmu_rag.retrieval.retrieve"
+
+
+def test_rbac_expands_candidate_pool_until_k_user_hits():
+    manager_docs = [make_doc(f"m{i}#0", f"secret {i}", roles=("manager",)) for i in range(60)]
+    user_docs = [make_doc(f"u{i}#0", f"public {i}") for i in range(3)]
+    store = FakeStore(manager_docs + user_docs)  # dense order: all manager docs first
+    out = retrieve("secret", "user", DENSE, store=store)
+    assert ids(out) == ["u0#0", "u1#0", "u2#0"]
+    assert all("user" in d.metadata["access_roles"] for d in out)
+    assert len(store.dense_calls) >= 2
+    assert store.dense_calls == sorted(store.dense_calls)  # monotonically widening
+
+
+def test_expansion_terminates_when_index_exhausted():
+    store = FakeStore([make_doc(f"m{i}#0", "s", roles=("manager",)) for i in range(50)]
+                      + [make_doc("u#0", "p")])
+    out = retrieve("q", "user", DENSE, store=store)  # only 1 allowed hit exists, k=3
+    assert ids(out) == ["u#0"]
+    assert max(store.dense_calls) <= 51
+
+    only_forbidden = FakeStore([make_doc(f"m{i}#0", "s", roles=("manager",)) for i in range(10)])
+    assert retrieve("q", "user", DENSE, store=only_forbidden) == []
+
+
+def test_manager_sees_manager_docs():
+    store = FakeStore([make_doc("m#0", "secret", roles=("manager",)), make_doc("u#0", "x")])
+    assert ids(retrieve("secret", "manager", DENSE, store=store)) == ["m#0", "u#0"]
+
+
+def test_source_types_filter():
+    store = FakeStore([make_doc("mail:a#0", "x", source_type="mail"),
+                       make_doc("file:b.pdf#0", "y", source_type="pdf")])
+    cfg = PipelineConfig(name="t-pdf", retrieval="dense", rerank=False, source_types=("pdf",))
+    assert ids(retrieve("q", "user", cfg, store=store)) == ["file:b.pdf#0"]
+
+
+def test_hybrid_surfaces_keyword_doc_missing_from_dense_top():
+    docs = [make_doc(f"d{i}#0", f"filler text {i}") for i in range(30)]
+    docs.append(make_doc("kw#0", "The VPN token must be renewed every 90 days."))
+    store = FakeStore(docs, dense_order=[f"d{i}#0" for i in range(30)] + ["kw#0"])
+    # dense with a tiny pool never reaches kw#0 (k=3 -> found 3 allowed immediately)
+    assert "kw#0" not in ids(retrieve("VPN token", "user", DENSE, store=store))
+    assert "kw#0" in ids(retrieve("VPN token", "user", HYBRID, store=store))
+
+
+@pytest.mark.parametrize("cfg", [DENSE, HYBRID, RERANK], ids=["dense", "hybrid", "rerank"])
+def test_chunk_excluding_user_never_returned_for_user(cfg):
+    """Carry-over (permissive default): access_roles without `user` is never leaked."""
+    rerank_mod.set_reranker(FakeReranker("vpn"))
+    docs = [make_doc("secret#0", "vpn vpn vpn vpn vpn", roles=("manager",)),
+            make_doc("odd#0", "vpn vpn vpn", roles=()),
+            make_doc("missing#0", "vpn vpn"),
+            make_doc("pub#0", "vpn")]
+    del docs[2].metadata["access_roles"]  # no roles at all: must be denied, not allowed
+    store = FakeStore(docs)
+    out = retrieve("vpn", "user", cfg, store=store)
+    assert ids(out) == ["pub#0"]
+    assert "secret#0" in ids(retrieve("vpn", "manager", cfg, store=store))
+
+
+def test_rerank_path_reorders_pool_and_sets_score():
+    docs = [make_doc("a#0", "nothing"), make_doc("b#0", "vpn"), make_doc("c#0", "vpn vpn vpn")]
+    rerank_mod.set_reranker(FakeReranker("vpn"))
+    out = retrieve("vpn", "user", RERANK, store=FakeStore(docs))
+    assert ids(out) == ["c#0", "b#0"]
+    assert out[0].metadata["score"] == pytest.approx(3.0)
+
+
+@pytest.mark.parametrize("cfg", [DENSE, HYBRID, RERANK], ids=["dense", "hybrid", "rerank"])
+def test_results_are_copies_with_score(cfg):
+    rerank_mod.set_reranker(FakeReranker("x"))
+    doc = make_doc("a#0", "x")
+    out = retrieve("x", "user", cfg, store=FakeStore([doc]))
+    assert out[0] is not doc
+    assert "score" in out[0].metadata and "score" not in doc.metadata
+
+
+def test_empty_store_and_invalid_role():
+    assert retrieve("q", "user", DENSE, store=FakeStore([])) == []
+    with pytest.raises(ValueError):
+        retrieve("q", "admin", DENSE, store=FakeStore([make_doc("a#0", "x")]))

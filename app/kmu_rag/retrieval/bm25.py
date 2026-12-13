@@ -29,7 +29,8 @@ class BM25Index:
         self.docs = docs
         corpus = [tokenize(_doc_text(d)) for d in docs]
         self._token_sets = [set(tokens) for tokens in corpus]
-        self._bm25 = BM25Okapi(corpus) if docs else None
+        # rank_bm25 divides by the vocabulary size: an all-empty corpus must not crash
+        self._bm25 = BM25Okapi(corpus) if any(corpus) else None
 
     def search(self, query: str, k: int,
                allowed: Callable[[Document], bool] | None = None) -> list[tuple[Document, float]]:
