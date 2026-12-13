@@ -56,6 +56,26 @@ def _nlp(lang: str):
     return _models[lang]
 
 
+def model_status() -> str:
+    """Which spaCy models can be loaded right now: "spacy", "spacy-de", "spacy-en" or "regex".
+
+    Unlike _nlp() a failed load is NOT cached, so installing a model later is noticed; successful
+    loads are cached in _models. Used to version the index (changing NER capability => re-index).
+    """
+    available = []
+    for lang in MODELS:
+        if _models.get(lang) is None:
+            try:
+                _models[lang] = _load(MODELS[lang])
+            except (ImportError, OSError):
+                _models.pop(lang, None)
+                continue
+        available.append(lang)
+    if len(available) == len(MODELS):
+        return "spacy"
+    return f"spacy-{available[0]}" if available else "regex"
+
+
 def detect_language(text: str) -> Literal["de", "en"]:
     words = re.findall(r"[a-zäöüß]+", text.lower())
     de = sum(w in _DE for w in words)

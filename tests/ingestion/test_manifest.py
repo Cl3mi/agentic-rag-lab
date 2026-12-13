@@ -31,3 +31,21 @@ def test_keep_prefixes_protects_unreachable_sources(tmp_path):
     m.record(_item("file:a", "y"), ["file:a#0"])
     d = m.diff([], keep_prefixes=["mail:"])
     assert d.removed == ["file:a"]
+
+
+def test_pipeline_version_mismatch_reports_changed(tmp_path):
+    item = SourceItem("file:a", "pdf", "a", "text", ["user"]).with_hash()
+    m = Manifest(tmp_path / "m.json", pipeline_version="v1")
+    m.record(item, ["c"])
+    m.save()
+    assert Manifest(tmp_path / "m.json", pipeline_version="v1").diff([item]).changed == []
+    assert [i.source_id for i in Manifest(tmp_path / "m.json", pipeline_version="v2").diff([item]).changed] == ["file:a"]
+    assert Manifest(tmp_path / "m.json").diff([item]).changed == []  # no version given: not compared
+
+
+def test_manifest_save_is_atomic(tmp_path):
+    d = tmp_path / "mdir"
+    m = Manifest(d / "m.json")
+    m.record(SourceItem("file:a", "pdf", "a", "t", ["user"]).with_hash(), ["c"])
+    m.save()
+    assert [p.name for p in d.iterdir()] == ["m.json"]

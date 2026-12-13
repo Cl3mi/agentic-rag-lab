@@ -116,3 +116,15 @@ def test_pathological_inputs_are_fast():
         t = time.perf_counter()
         _regex_only(text)
         assert time.perf_counter() - t < 0.5
+
+
+def test_model_status_regex_when_models_missing():
+    assert ner.model_status() == "regex"  # conftest loader raises OSError
+
+
+def test_model_status_does_not_cache_failure():
+    assert ner.model_status() == "regex"
+    ner.set_nlp_loader(lambda name: FakeNlp([]))
+    assert ner.model_status() == "spacy"
+    ner.set_nlp_loader(lambda name: FakeNlp([]) if name == ner.MODELS["de"] else (_ for _ in ()).throw(OSError("x")))
+    assert ner.model_status() == "spacy-de"
