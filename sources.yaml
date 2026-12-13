@@ -4,3 +4,11 @@ default: [manager, user]
 rules:
   - match: "file:Report_25.pdf"
     roles: [manager]
+  - match: "sql:staff"
+    roles: [manager]
+  - match: "csv:spend_analysis_dataset.csv"
+    roles: [manager]
+  - match: "mail:Management/*"
+    roles: [manager]
+  - match: "chat:management/*"
+    roles: [manager]

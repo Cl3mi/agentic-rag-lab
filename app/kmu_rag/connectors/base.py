@@ -18,7 +18,17 @@ class Connector(Protocol):
 
 
 def default_connectors(settings: Settings, policy: AccessPolicy) -> list[Connector]:
+    from kmu_rag.connectors.csv import CsvConnector
     from kmu_rag.connectors.files import FileConnector
+    from kmu_rag.connectors.imap import ImapConnector
+    from kmu_rag.connectors.mattermost import MattermostConnector
+    from kmu_rag.connectors.sqlite import SqliteConnector
 
     data = settings.data_dir
-    return [FileConnector(data / "documents", data / "uploads", policy)]
+    return [
+        FileConnector(data / "documents", data / "uploads", policy),
+        CsvConnector(data / "structured", data / "uploads", policy),
+        SqliteConnector(data / "structured", policy),
+        ImapConnector(settings, policy),
+        MattermostConnector(settings, policy),
+    ]
