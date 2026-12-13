@@ -6,6 +6,8 @@ Entscheide, welcher spezialisierte Agent die Frage bearbeiten soll:
 - "data": Fragen, die Berechnungen oder Auswertungen über Tabellen erfordern (Summen, Durchschnitte, Anzahlen,
   Rankings über Verkaufs-, Einkaufs-, Kunden- oder Mitarbeiterdaten).
 - "web": allgemeines Weltwissen oder aktuelle Ereignisse, die nichts mit der Firma zu tun haben.
+Fragen zu Richtlinien, Regeln, Ansprüchen (z. B. Urlaub, Krankenstand), Prozessen, Personen, E-Mails oder
+Chats sind IMMER "internal". "data" gilt nur für numerische Aggregation über die aufgelisteten Tabellen/CSVs.
 Im Zweifel wähle "internal".
 Antworte ausschließlich mit JSON: {"route": "internal" | "data" | "web", "reason": "<kurze Begründung auf Deutsch>"}"""
 
@@ -46,15 +48,17 @@ DATENQUELLEN zur Verfügung (CSV-Dateien und Tabellen einer SQLite-Datenbank). E
 die die FRAGE beantwortet.
 - Für eine CSV-Datei: Python/pandas-Code. Vordefiniert sind `pd`, `np`, `dfs` (dict Dateiname -> DataFrame)
   und `df` (die gewählte Tabelle). Erlaubte Imports: pandas, numpy, math, statistics, datetime, re,
-  collections, itertools. Weise das Ergebnis der Variablen `result` zu. Nur `result` zählt: die Ausgabe von
-  `print` wird verworfen.
+  collections, itertools. Weise das Ergebnis IMMER der Variablen `result` zu (z. B.
+  `result = df.groupby("Spalte")["Wert"].sum().to_dict()`). Nur `result` zählt: die Ausgabe von
+  `print` wird verworfen. Verwende exakt die Spaltennamen aus den angezeigten Spalten (Groß-/Kleinschreibung).
 - Der Code läuft in einer Sandbox. VERBOTEN sind: `.query()`, `.eval()`, `pd.eval`, `pd.read_*` und
   Schreibfunktionen wie `to_csv`, Klassendefinitionen, `type`, `open`, `getattr`, jedes Attribut, das mit `_`
   beginnt, und Zeichenketten, die `__` enthalten. Filtere stattdessen mit booleschen Masken
   (`df[df["spalte"] > 5]`) und aggregiere mit `groupby`.
 - Für eine SQL-Tabelle: genau eine SELECT-Abfrage (SQLite-Dialekt), ohne Semikolon, ohne PRAGMA oder ATTACH.
 Antworte ausschließlich mit JSON:
-{"kind": "pandas" | "sql", "target": "<Dateiname oder Tabellenname>", "code": "<Code oder SELECT>"}"""
+{"kind": "pandas" | "sql", "target": "<exakter Name aus der Liste der Datenquellen>", "code": "<Code oder SELECT>"}
+Beispiel: {"kind": "pandas", "target": "beispiel.csv", "code": "result = df.groupby(\"Kategorie\")[\"Betrag\"].sum().to_dict()"}"""
 
 LEGACY_HALLUCINATION_SYSTEM = """HALLUZINATIONS-PRÜFUNG: Determine whether the given answer is fully supported by the provided facts.
 - If the answer contains any information not present in the facts, set binary_score to "no".

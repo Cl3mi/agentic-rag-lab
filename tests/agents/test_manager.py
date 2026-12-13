@@ -65,7 +65,46 @@ def test_route_node_records_step(scripted):
 
 
 def test_rules_table_shape():
-    assert {r.route for r in RULES} == {"data", "web"}
+    assert {r.route for r in RULES} == {"data", "web", "internal"}
+
+
+@pytest.mark.parametrize("question", [
+    "How many sick days do employees get per year?",
+    "How many vacation days do I get?",
+    "What is the annual leave policy?",
+    "How many holidays do we have?",
+    "Is working from home allowed?",
+    "What is the remote work policy?",
+    "How does parental leave work?",
+    "What does the expense policy say?",
+    "How does onboarding work for new employees?",
+    "Wie viele Urlaubstage habe ich?",
+])
+def test_internal_hr_rule_beats_router_llm(question, scripted):
+    chat = scripted([("ROUTER-AUFGABE", '{"route": "data", "reason": "falsch"}')])
+    r, reason, method = decide(question, WEB_ON)
+    assert (r, method) == ("internal", "rule") and reason
+    assert chat.calls == []
+
+
+@pytest.mark.parametrize("question", [
+    "Wie hoch sind die gesamten Ausgaben pro Lieferant?",
+    "Gesamtumsatz pro Produktkategorie in den Verkaufsdaten",
+    "How many vacation requests are in the sales database table?",
+])
+def test_data_questions_stay_data(question, scripted):
+    scripted([])
+    assert decide(question, WEB_ON)[::2] == ("data", "rule")
+
+
+def test_data_failed_flag_routes_internal_for_remaining_runs(scripted):
+    chat = scripted([])
+    out = route({"question": "Summe der Ausgaben pro Lieferant?", "config": WEB_ON, "steps": [],
+                 "data_failed": True})
+    assert out["route"] == "internal" and chat.calls == []
+    step = out["steps"][-1]
+    assert step.data == {"route": "internal", "method": "rule"}
+    assert "Datenanalyse" in out["route_reason"] and "fehlgeschlagen" in out["route_reason"]
 
 
 @pytest.mark.parametrize("garbled", [

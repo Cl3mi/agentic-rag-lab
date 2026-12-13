@@ -257,3 +257,19 @@ def test_user_data_route_cannot_target_manager_only_dataset(scripted, fake_retri
 def test_non_agent_presets_report_internal_route():
     assert graph_mod.initial_state("q", "user", S0)["route"] == "internal"
     assert graph_mod.initial_state("q", "user", S2)["route"] == ""
+
+
+def test_failed_data_analysis_is_not_retried_on_rewrite(scripted, fake_retrieval, data_env):
+    bad = '{"kind": "pandas", "target": "nonexistent", "code": "result = 1"}'
+    chat = scripted([("DATENANALYSE-AUFGABE", bad),
+                     ("RELEVANZ-PRÜFUNG", '{"relevant": "yes"}'),
+                     ("ANTWORT-AUFGABE", "x [1]"),
+                     ("REFLEKTOR-PRÜFUNG", REJECT),
+                     ("UMFORMULIERUNG", '{"query": "Ausgaben pro Lieferant Summe"}')])
+    final = run(S2, "Wie hoch sind die gesamten Ausgaben pro Lieferant?", role="manager")
+    assert final["run"] == 3 and final["gave_up"]
+    assert names(final).count("data_analysis") == 1
+    assert chat.count("DATENANALYSE-AUFGABE") == 2  # one analysis = initial + one repair
+    routes = [s.data["route"] for s in final["steps"] if s.name == "route"]
+    assert routes == ["data", "internal", "internal"]
+    assert final["data_failed"] is True

@@ -48,6 +48,7 @@ class GraphState(TypedDict, total=False):
     no_context: bool
     retrieval_error: str | None
     invalid_citations: list[int]
+    data_failed: bool  # sticky: data_analysis failed once, manager stops routing there
 
 
 def _check_role(role: str) -> None:

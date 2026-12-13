@@ -238,3 +238,121 @@ def test_symlinked_csv_escaping_data_dir_is_skipped(data_env):
     outside.write_text("S\nsecret\n", encoding="utf-8")
     (data_env / "data" / "structured" / "link.csv").symlink_to(outside)
     assert "csv:link.csv" not in {d.source_id for d in data_analysis.catalog("manager")}
+
+
+# ---------------------------------------------------------------- target spellings (M5 live smoke)
+
+def _no_sandbox(monkeypatch):
+    def boom(*a, **k):
+        raise AssertionError("sandbox must not be called")
+    monkeypatch.setattr(data_analysis, "run_python", boom)
+    monkeypatch.setattr(data_analysis, "run_sql", boom)
+
+
+@pytest.mark.parametrize("target", ["spend.csv", "csv:spend.csv", "spend"])
+def test_manager_accepts_three_target_spellings_pandas(data_env, scripted, target):
+    plan = {"kind": "pandas", "target": target, "code": "result = int(df['Cost'].sum())"}
+    scripted([("DATENANALYSE-AUFGABE", json.dumps(plan))])
+    out = data_analysis.run_analysis("q", "manager")
+    assert out.ok and out.attempts == 1 and out.dataset == "csv:spend.csv"
+
+
+@pytest.mark.parametrize("target", ["staff", "sql:staff"])
+def test_manager_accepts_sql_spellings(data_env, scripted, target):
+    plan = {"kind": "sql", "target": target, "code": "SELECT count(*) AS n FROM staff"}
+    scripted([("DATENANALYSE-AUFGABE", json.dumps(plan))])
+    out = data_analysis.run_analysis("q", "manager")
+    assert out.ok and out.dataset == "sql:staff"
+
+
+@pytest.mark.parametrize("kind,target", [
+    ("pandas", "spend.csv"), ("pandas", "csv:spend.csv"), ("pandas", "spend"),
+    ("sql", "staff"), ("sql", "sql:staff"), ("sql", "staff.db"),
+])
+def test_user_refused_for_manager_only_spellings(data_env, scripted, monkeypatch, kind, target):
+    _no_sandbox(monkeypatch)
+    plan = {"kind": kind, "target": target, "code": "result = 1" if kind == "pandas" else "SELECT 1"}
+    chat = scripted([("DATENANALYSE-AUFGABE", json.dumps(plan))])
+    out = data_analysis.run_analysis("q", "user")
+    assert not out.ok and out.document is None and "freigegeben" in out.error
+    assert chat.count("DATENANALYSE-AUFGABE") == data_analysis.MAX_ATTEMPTS
+
+
+@pytest.mark.parametrize("target", ["RETAIL", "csv:RETAIL.csv", "retail.CSV", "retail.", "csv:retail",
+                                    "sql:retail", "retail.csv/../spend.csv"])
+def test_non_accepted_spellings_refused(data_env, scripted, monkeypatch, target):
+    _no_sandbox(monkeypatch)
+    plan = {"kind": "pandas", "target": target, "code": "result = 1"}
+    scripted([("DATENANALYSE-AUFGABE", json.dumps(plan))])
+    assert not data_analysis.run_analysis("q", "user").ok
+
+
+def test_stem_match_must_be_unique_and_of_plan_kind(data_env):
+    structured = data_env / "data" / "structured"
+    (structured / "customers.csv").write_text("A\n1\n", encoding="utf-8")  # clashes with sql:customers
+    ds = data_analysis.catalog("user")
+    assert data_analysis.resolve_target(ds, "pandas", "customers").source_id == "csv:customers.csv"
+    assert data_analysis.resolve_target(ds, "sql", "customers").source_id == "sql:customers"
+    (structured / "customers.txt.csv").write_text("A\n1\n", encoding="utf-8")
+    (structured / "dup.csv").write_text("A\n1\n", encoding="utf-8")
+    (structured / "dup.csv.csv").write_text("A\n1\n", encoding="utf-8")
+    ds = data_analysis.catalog("user")
+    assert data_analysis.resolve_target(ds, "pandas", "dup.csv").name == "dup.csv"  # exact wins
+    assert data_analysis.resolve_target(ds, "pandas", "dup") is not None
+    assert data_analysis.resolve_target(ds, "pandas", 5) is None
+
+
+def test_refusal_feedback_lists_exact_names_of_role_catalog_only(data_env, scripted):
+    bad = {"kind": "pandas", "target": "spend_analysis", "code": "result = 1"}
+    good = {"kind": "pandas", "target": "retail.csv", "code": "result = 1"}
+    chat = scripted([("DATENANALYSE-AUFGABE", [json.dumps(bad), json.dumps(good)])])
+    out = data_analysis.run_analysis("q", "user")
+    assert out.ok and out.attempts == 2
+    feedback = chat.calls[-1].split("FEHLER:")[1]
+    assert "retail.csv" in feedback and "customers" in feedback
+    assert "spend" not in feedback.replace("spend_analysis", "") and "staff" not in feedback
+    first = chat.calls[0]
+    assert "target muss exakt einer dieser Namen sein" in first and "retail.csv" in first
+    assert "staff" not in first
+
+
+# ---------------------------------------------------------------- result assignment
+
+def test_ensure_result_variants():
+    f = data_analysis.ensure_result
+    assert f("df['a'].sum()") == "result = df['a'].sum()"
+    assert f("x = df['a']\nx.sum()") == "x = df['a']\nresult = x.sum()"
+    assert f("result = 1") == "result = 1"
+    assert f("x = 1\nresult = x\nresult") == "x = 1\nresult = x\nresult"
+    assert f("df[") == "df["  # syntax error untouched
+    assert f("x = 1") == "x = 1"  # neither: untouched
+    assert f("print(1)") == "print(1)"
+
+
+def test_bare_expression_runs_and_dict_result(data_env, scripted):
+    plan = {"kind": "pandas", "target": "spend",
+            "code": "df.groupby('Supplier')['Cost'].sum().to_dict()"}
+    scripted([("DATENANALYSE-AUFGABE", json.dumps(plan))])
+    out = data_analysis.run_analysis("q", "manager")
+    assert out.ok and out.attempts == 1 and "'X': 1" in out.document.page_content
+
+
+def test_trailing_expression_after_assignments(data_env, scripted):
+    plan = {"kind": "pandas", "target": "retail.csv",
+            "code": "g = df.groupby('Category')['Total'].sum()\ng.to_dict()"}
+    scripted([("DATENANALYSE-AUFGABE", json.dumps(plan))])
+    out = data_analysis.run_analysis("q", "user")
+    assert out.ok and "'A': 17" in out.document.page_content
+
+
+def test_rewrite_does_not_bypass_sandbox_allowlist(data_env, scripted):
+    plan = {"kind": "pandas", "target": "retail.csv", "code": "open('/etc/passwd').read()"}
+    scripted([("DATENANALYSE-AUFGABE", json.dumps(plan))])
+    assert not data_analysis.run_analysis("q", "user").ok
+
+
+def test_syntax_error_code_goes_to_repair_loop(data_env, scripted):
+    bad = {"kind": "pandas", "target": "retail.csv", "code": "df["}
+    chat = scripted([("DATENANALYSE-AUFGABE", json.dumps(bad))])
+    out = data_analysis.run_analysis("q", "user")
+    assert not out.ok and chat.count("DATENANALYSE-AUFGABE") == 2

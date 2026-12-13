@@ -16,10 +16,20 @@ _AGGREGATION = (r"\b(summe|gesamt\w*|insgesamt|durchschnitt\w*|mittelwert|median
                 r"pro (monat|jahr|kategorie|lieferant|abteilung|land)|"
                 r"sum|total|average|mean|how many|count|highest|lowest|maximum|minimum|"
                 r"per (month|year|category|supplier|department|country))\b")
-_DATA_NOUN = (r"\b(umsatz\w*|verk(ä|ae)uf\w*|transaktion\w*|kund\w*|ausgaben|kosten|bestellung\w*|"
-              r"eink(ä|ae)uf\w*|lieferant\w*|kategorie\w*|abteilung\w*|datenbank|tabelle|csv|"
-              r"sales|transactions?|customers?|spend\w*|purchases?|revenue|suppliers?|"
-              r"categor(y|ies)|staff|departments?|database|table)\b")
+_DATA_NOUN = (r"(\b\w*(umsatz|kategorie|verkauf|verk(ä|ae)uf|eink(ä|ae)uf|lieferant)\w*|"
+              r"\b(transaktion\w*|kund\w*|ausgaben|kosten|bestellung\w*|abteilung\w*|datenbank|"
+              r"tabelle|csv|sales|transactions?|customers?|spend\w*|purchases?|revenue|suppliers?|"
+              r"categor(y|ies)|staff|departments?|database|table))\b")
+# Clearly tabular-data vocabulary: an HR/leave term next to one of these keeps the data route.
+_DATA_STRONG = (r"(\b\w*(umsatz|verkauf|verk(ä|ae)uf|eink(ä|ae)uf|lieferant)\w*|"
+                r"\b(transaktion\w*|ausgaben|bestellung\w*|datenbank|tabelle|csv|sales|"
+                r"transactions?|spend\w*|purchases?|revenue|suppliers?|database|table))\b")
+# HR / policy topics (English + a few unambiguous German compounds). Kept narrow on purpose:
+# German "urlaubsregelung" etc. are left to the LLM router, whose prompt also covers them.
+_HR_POLICY = (r"\b(sick (days?|leave)|vacation( days?)?|annual leave|holidays?|parental leave|"
+              r"maternity leave|paternity leave|overtime( policy)?|remote work(ing)?|home ?office|"
+              r"working from home|onboarding|expense (policy|report|claims?)|dress code|"
+              r"urlaubstage|elternzeit|\w*homeoffice)\b")
 _WEB = (r"\b(aktuell\w*|heute|neueste\w*|nachrichten|news|wetter|b(ö|oe)rse|aktienkurs|"
         r"wechselkurs|wikipedia|current|latest|today|weather|stock price|exchange rate)\b")
 _INTERNAL = (r"\b(electric inc|unser\w*|intern\w*|firma|unternehmen|kolleg\w*|richtlinie\w*|"
@@ -39,6 +49,8 @@ class Rule:
 
 
 RULES: tuple[Rule, ...] = (
+    Rule("internal", "Regel: HR-/Richtlinienthema erkannt (Wissensbasis statt Datenanalyse)",
+         all_of=(_HR_POLICY,), none_of=(_DATA_STRONG,)),
     Rule("data", "Regel: Kennzahl/Aggregation über strukturierte Daten erkannt",
          all_of=(_AGGREGATION, _DATA_NOUN)),
     Rule("web", "Regel: Frage nach aktuellem bzw. allgemeinem Weltwissen ohne Firmenbezug",
@@ -70,6 +82,10 @@ def decide(question: str, config: PipelineConfig) -> tuple[str, str, str]:
 def route(state: dict) -> dict:
     timer = StepTimer()
     chosen, reason, method = decide(state["question"], state["config"])
+    if chosen == "data" and state.get("data_failed"):
+        # The data agent already failed for this question: don't re-run it on every rewrite.
+        chosen, reason, method = ("internal", "Datenanalyse ist für diese Frage bereits fehlgeschlagen "
+                                  "– interne Wissensbasis", "rule")
     how = "Regel" if method == "rule" else "LLM"
     detail = f"Manager-Agent ({how}): {ROUTE_LABELS[chosen]} – {reason}"
     return {"route": chosen, "route_reason": reason,

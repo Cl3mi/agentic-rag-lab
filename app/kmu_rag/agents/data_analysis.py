@@ -12,6 +12,7 @@ small local model. RBAC (the security-critical part):
 """
 from __future__ import annotations
 
+import ast
 import json
 import logging
 import sqlite3
@@ -128,6 +129,69 @@ def _is_blocked(error: str | None) -> bool:
     return bool(error) and any(m in error for m in _BLOCK_MARKERS)
 
 
+def resolve_target(datasets: list[Dataset], kind: str, target: object) -> Dataset | None:
+    """Resolve the plan's ``target`` against THIS role's catalog only (never the full file list).
+
+    Accepted spellings, tried in this order, each only if it yields exactly one dataset of the plan's
+    kind: exact name, source_id (``csv:name`` / ``sql:table``), name without file extension
+    (case-sensitive). Everything else (other roles' datasets, paths, ``..``) resolves to None.
+    """
+    if not isinstance(target, str) or not target:
+        return None
+    wanted = "csv" if kind == "pandas" else "sql"
+    pool = [d for d in datasets if d.kind == wanted]
+    for matches in ([d for d in pool if d.name == target],
+                    [d for d in pool if d.source_id == target],
+                    [d for d in pool if d.kind == "csv" and d.name.rsplit(".", 1)[0] == target
+                     and "." in d.name]):
+        if len(matches) == 1:
+            return matches[0]
+        if matches:  # ambiguous at this level: refuse rather than guess
+            return None
+    return None
+
+
+def _assigns_result(tree: ast.AST) -> bool:
+    for node in ast.walk(tree):
+        targets: list[ast.AST] = []
+        if isinstance(node, ast.Assign):
+            targets = list(node.targets)
+        elif isinstance(node, (ast.AugAssign, ast.AnnAssign, ast.NamedExpr)):
+            targets = [node.target]
+        for t in targets:
+            if any(isinstance(n, ast.Name) and n.id == "result" for n in ast.walk(t)):
+                return True
+    return False
+
+
+def ensure_result(code: str) -> str:
+    """Rewrite a trailing bare expression to ``result = <expr>`` (small models forget the assignment).
+
+    Code that already assigns ``result``, is not parseable, or does not end in an expression
+    statement is returned unchanged. The sandbox's own checks run on the rewritten code.
+    """
+    try:
+        tree = ast.parse(code)
+    except SyntaxError:
+        return code
+    if not tree.body or _assigns_result(tree):
+        return code
+    last = tree.body[-1]
+    if not isinstance(last, ast.Expr):
+        return code
+    if (isinstance(last.value, ast.Call) and isinstance(last.value.func, ast.Name)
+            and last.value.func.id == "print"):
+        return code
+    tree.body[-1] = ast.copy_location(
+        ast.Assign(targets=[ast.Name(id="result", ctx=ast.Store())], value=last.value), last)
+    return ast.unparse(ast.fix_missing_locations(tree))
+
+
+def _valid_targets_hint(datasets: list[Dataset]) -> str:
+    names = ", ".join(f'"{d.name}" ({d.kind})' for d in datasets)
+    return f"target muss exakt einer dieser Namen sein: {names}"
+
+
 def _execute(plan: dict, datasets: list[Dataset]) -> tuple[SandboxResult, Dataset | None]:
     kind = str(plan.get("kind", "")).lower()
     target = plan.get("target")
@@ -136,11 +200,11 @@ def _execute(plan: dict, datasets: list[Dataset]) -> tuple[SandboxResult, Datase
         return SandboxResult(False, "", f"Unbekannte Art der Auswertung: {kind!r}"), None
     wanted = "csv" if kind == "pandas" else "sql"
     pool = [d for d in datasets if d.kind == wanted]
-    dataset = next((d for d in pool if isinstance(target, str) and d.name == target), None)
-    if dataset is None:  # exact match against THIS role's catalog, no fallbacks
+    dataset = resolve_target(datasets, kind, target)
+    if dataset is None:  # resolved against THIS role's catalog only
         return SandboxResult(False, "", TARGET_REFUSED_DE), None
     if kind == "pandas":
-        return run_python(code, {d.name: d.path for d in pool}, df_name=dataset.name), dataset
+        return run_python(ensure_result(code), {d.name: d.path for d in pool}, df_name=dataset.name), dataset
     return run_sql(code, dataset.path, allowed_tables={d.name for d in pool}), dataset
 
 
@@ -161,7 +225,7 @@ def run_analysis(question: str, role: str) -> AnalysisOutcome:
         return AnalysisOutcome(False, None, None, None, "", "",
                                "Keine für diese Rolle freigegebenen Datenquellen", 0)
     sources_text = "\n\n".join(f"### {d.name} (Typ: {d.kind})\n{d.schema}" for d in datasets)
-    user = f"DATENQUELLEN:\n{sources_text}\n\nFRAGE: {question}"
+    user = (f"DATENQUELLEN:\n{sources_text}\n\n{_valid_targets_hint(datasets)}\n\nFRAGE: {question}")
     chat = get_chat(json_mode=True)
     plan = invoke_json(chat, ANALYST_SYSTEM, user, {})
     result, dataset = SandboxResult(False, "", "Kein Plan"), None
@@ -172,9 +236,12 @@ def run_analysis(question: str, role: str) -> AnalysisOutcome:
                                    str(plan.get("kind")), str(plan.get("code", "")), result.output,
                                    None, attempt)
         if attempt < MAX_ATTEMPTS:
+            error = result.error
+            if error == TARGET_REFUSED_DE:  # only this role's catalog names, never anything else
+                error = f"{error} {_valid_targets_hint(datasets)}"
             plan = invoke_json(chat, ANALYST_SYSTEM,
                                f"{user}\n\nVORHERIGER VERSUCH:\n{json.dumps(plan, ensure_ascii=False)}\n"
-                               f"FEHLER: {result.error}\nKorrigiere die Auswertung.", {})
+                               f"FEHLER: {error}\nKorrigiere die Auswertung.", {})
     blocked = _is_blocked(result.error)
     return AnalysisOutcome(
         False, None, dataset.source_id if dataset else None,
@@ -193,7 +260,10 @@ def data_analysis_node(state: dict) -> dict:
         detail = (f"Data-Analysis-Agent fehlgeschlagen ({outcome.error}) – "
                   f"Fallback auf interne Wissensbasis")
         docs = []
-    return {"documents": docs,
+    out: dict = {"documents": docs}
+    if not outcome.ok:
+        out["data_failed"] = True
+    return {**out,
             "steps": add_step(state, "data_analysis", detail, timer, ok=outcome.ok,
                               dataset=outcome.dataset, kind=outcome.kind, code=outcome.code,
                               attempts=outcome.attempts, technical_error=outcome.technical_error)}
