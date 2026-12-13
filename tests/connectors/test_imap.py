@@ -49,3 +49,55 @@ def test_manager_folder_roles():
     m = parse_message(_raw("<g@x>", "Gehalt", "Geheim", "Thu, 05 Feb 2026 17:00:00 +0100"), "1", "Management")
     item = thread_item([m], AccessPolicy(rules=[("mail:Management/*", ["manager"])]), "http://rc")
     assert item.source_id == "mail:Management/g" and item.access_roles == ["manager"]
+
+
+from kmu_rag.connectors import imap as imap_mod  # noqa: E402
+from kmu_rag.settings import get_settings  # noqa: E402
+
+
+class FakeIMAP:
+    def __init__(self, host, port):
+        self.selected = None
+        self.boxes = {
+            "INBOX": {"1": _raw("<a@x>", "Hallo", "Text A", "Mon, 12 Jan 2026 08:30:00 +0100")},
+            "Management": {"5": _raw("<m@x>", "Gehalt", "Geheim", "Thu, 05 Feb 2026 17:00:00 +0100")},
+        }
+
+    def login(self, user, password):
+        return "OK", [b"logged in"]
+
+    def list(self):
+        return "OK", [b'(\\HasNoChildren) "." "INBOX"', b'(\\HasNoChildren) "." "Management"',
+                      b'(\\Noselect \\HasChildren) "." "Archiv"']
+
+    def select(self, box, readonly=False):
+        self.selected = box.strip('"')
+        return "OK", [str(len(self.boxes[self.selected])).encode()]
+
+    def uid(self, command, *args):
+        box = self.boxes[self.selected]
+        if command == "search":
+            return "OK", [" ".join(box).encode()]
+        uid = args[0]
+        return "OK", [(f"{uid} (UID {uid} RFC822 {{100}}".encode(), box[uid]), b")"]
+
+    def logout(self):
+        return "BYE", []
+
+
+def test_imap_connector_fetch(monkeypatch):
+    monkeypatch.setattr(imap_mod.imaplib, "IMAP4", FakeIMAP)
+    conn = imap_mod.ImapConnector(get_settings(), AccessPolicy(rules=[("mail:Management/*", ["manager"])]))
+    items = {i.source_id: i for i in conn.fetch()}
+    assert set(items) == {"mail:INBOX/a", "mail:Management/m"}
+    assert items["mail:Management/m"].access_roles == ["manager"]
+    assert conn.last_ok and conn.prefix == "mail:"
+
+
+def test_imap_unreachable(monkeypatch):
+    def boom(host, port):
+        raise ConnectionRefusedError("no server")
+
+    monkeypatch.setattr(imap_mod.imaplib, "IMAP4", boom)
+    conn = imap_mod.ImapConnector(get_settings(), AccessPolicy())
+    assert conn.fetch() == [] and conn.last_ok is False

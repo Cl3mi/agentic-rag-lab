@@ -116,3 +116,51 @@ def thread_item(thread: list[ParsedMail], policy: AccessPolicy, roundcube_url: s
         metadata={"folder": root.folder, "messages": len(thread), "participants": participants,
                   "date_first": _fmt(root.date), "date_last": _fmt(thread[-1].date), "uid": root.uid},
     ).with_hash()
+
+
+def _folders(conn) -> list[str]:
+    typ, data = conn.list()
+    names = []
+    for raw in data or []:
+        line = raw.decode() if isinstance(raw, bytes) else str(raw)
+        m = _LIST_RE.match(line)
+        if not m or "\\Noselect" in m.group("flags"):
+            continue
+        names.append(m.group("name").strip().strip('"'))
+    return names
+
+
+class ImapConnector:
+    name = "imap"
+    prefix = "mail:"
+
+    def __init__(self, settings: Settings, policy: AccessPolicy):
+        self.settings = settings
+        self.policy = policy
+        self.last_ok = True
+
+    def fetch(self) -> list[SourceItem]:
+        s = self.settings
+        try:
+            conn = imaplib.IMAP4(s.imap_host, s.imap_port)
+            conn.login(s.imap_user, s.imap_password)
+            items: list[SourceItem] = []
+            for folder in _folders(conn):
+                conn.select(f'"{folder}"', readonly=True)
+                typ, data = conn.uid("search", None, "ALL")
+                uids = (data[0] or b"").split() if data else []
+                mails = []
+                for uid in uids:
+                    uid = uid.decode() if isinstance(uid, bytes) else uid
+                    typ, msg_data = conn.uid("fetch", uid, "(RFC822)")
+                    raw = next((part[1] for part in msg_data if isinstance(part, tuple)), None)
+                    if raw:
+                        mails.append(parse_message(raw, uid, folder))
+                items += [thread_item(t, self.policy, s.roundcube_url) for t in build_threads(mails)]
+            conn.logout()
+            self.last_ok = True
+            return items
+        except Exception as exc:
+            log.warning("IMAP not reachable at %s:%s (%s) - keeping indexed mails", s.imap_host, s.imap_port, exc)
+            self.last_ok = False
+            return []
