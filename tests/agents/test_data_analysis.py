@@ -202,7 +202,7 @@ def test_permission_error_is_generic_for_user_but_kept_in_step_data(data_env, sc
     node = data_analysis.data_analysis_node({"question": "q", "role": "user", "steps": []})
     step = node["steps"][-1]
     assert "staff" not in step.detail
-    assert "staff" in step.data["technical_error"]
+    assert step.data["technical_error"] == "Zugriff verweigert oder Tabelle unbekannt"
 
 
 def test_result_metadata_contract_and_no_host_paths(data_env, scripted):
@@ -512,3 +512,32 @@ def test_analyst_prompt_has_examples_without_real_dataset_names():
     assert '"kind": "sql"' in ANALYST_SYSTEM and '"kind": "pandas"' in ANALYST_SYSTEM
     for real in ("spend", "retail", "customers", "staff", "electronic"):
         assert real not in ANALYST_SYSTEM
+
+
+# --- M5 review: no existence oracle through repair feedback / step data ------------------------
+
+_PROBE_SQL = [
+    ("SELECT * FROM staff", "staff"),
+    ("SELECT * FROM ghost_table", "ghost_table"),
+    ("SELECT id FROM customers c JOIN staff s ON c.id = s.id", "staff"),
+    ("SELECT id FROM customers c JOIN ghost_table s ON c.id = s.id", "ghost_table"),
+]
+
+
+def test_probes_give_identical_feedback_and_leak_no_names(data_env, scripted):
+    feedbacks, technicals = [], []
+    for sql, name in _PROBE_SQL:
+        plan = {"kind": "sql", "target": "customers", "code": sql}
+        chat = scripted([("DATENANALYSE-AUFGABE", json.dumps(plan))])
+        out = data_analysis.run_analysis("q", "user")
+        assert not out.ok
+        feedback = chat.calls[-1].split("FEHLER:")[1].split("Liefere einen")[0]
+        feedbacks.append(feedback)
+        technicals.append(out.technical_error)
+        assert name not in feedback and name not in (out.technical_error or "")
+        assert name not in (out.error or "")
+        node = data_analysis.data_analysis_node({"question": "q", "role": "user", "steps": []})
+        step = node["steps"][-1]
+        assert name not in step.detail and name not in str(step.data["technical_error"])
+    assert len(set(feedbacks)) == 1 and len(set(technicals)) == 1
+    assert out.error == data_analysis.GENERIC_BLOCKED_DE  # denial is still detected as blocked

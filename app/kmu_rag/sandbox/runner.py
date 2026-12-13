@@ -352,18 +352,29 @@ def resolve_dataset_path(recorded: str, data_dir: Path) -> Path | None:
 # ---------------------------------------------------------------------------- sql
 
 _FORBIDDEN = re.compile(
-    r"\b(insert|update|delete|drop|alter|create|replace|attach|detach|pragma|vacuum|reindex)\b",
+    r"\b(insert|update|delete|drop|alter|create|attach|detach|pragma|vacuum|reindex)\b"
+    r"|\breplace\b(?!\s*\()",  # replace(...) is the string function; REPLACE INTO has no '('
     re.IGNORECASE)
 _DENIED_FUNCTIONS = frozenset({"load_extension", "fts3_tokenizer", "readfile", "writefile", "edit"})
+# SQLite lexer tokens that may hide keywords / ';': string literals, quoted identifiers
+# ("..." `...` [...]), line and block comments. Matching them left to right mirrors the lexer, so a
+# quote inside e.g. [a'b] is consumed as part of the identifier. Anything unterminated does not
+# match and stays visible to the checks (stricter, never looser).
+_LEXEMES = re.compile(
+    r"'(?:[^']|'')*'|\"(?:[^\"]|\"\")*\"|`(?:[^`]|``)*`|\[[^\]]*\]|--[^\n]*|/\*.*?\*/", re.DOTALL)
+DENIED_TEXT = "Zugriff verweigert oder Tabelle unbekannt"
+_NAME_ERRORS = ("no such table", "no such column", "ambiguous column name")
 
 
 def check_select(sql: str) -> str | None:
+    """Cheap text pre-check. The authorizer + read-only connection remain the real guards."""
     statement = sql.strip().rstrip(";").strip()
-    if ";" in statement:
+    bare = _LEXEMES.sub(" ", statement)
+    if ";" in bare:
         return "Nur eine einzelne Anweisung ist erlaubt"
-    if not re.match(r"^(select|with)\b", statement, re.IGNORECASE):
+    if not re.match(r"^(select|with)\b", bare.lstrip(), re.IGNORECASE):
         return "Nur SELECT-Abfragen sind erlaubt"
-    if _FORBIDDEN.search(statement):
+    if _FORBIDDEN.search(bare):
         return "Nur lesende SELECT-Abfragen sind erlaubt"
     return None
 
@@ -376,6 +387,11 @@ _CTE_DECL = re.compile(
 def _cte_names(statement: str) -> set[str]:
     """Names declared as CTEs (``name [(cols)] AS (``), ignoring string literals and comments."""
     return {m.group(1).lower() for m in _CTE_DECL.finditer(_STRIP.sub(" ", statement))}
+
+
+def _idents(text: str) -> set[str]:
+    """Lower-cased identifier-ish tokens of ``text`` (quotes/brackets removed)."""
+    return {t.lower() for t in re.findall(r"\w+", text.replace("\"", " ").replace("`", " "))}
 
 
 def _format_rows(columns: list[str], rows: list[tuple]) -> str:
@@ -452,12 +468,19 @@ def run_sql(sql: str, db_path: Path, *, allowed_tables: Iterable[str], timeout_s
         rows = cursor.fetchmany(51)
         columns = [d[0] for d in cursor.description or []]
     except (sqlite3.Error, sqlite3.Warning, OverflowError, ValueError) as exc:
-        if denied:
-            return SandboxResult(False, "", "Zugriff auf Tabelle(n) nicht erlaubt: "
-                                 + ", ".join(sorted(set(denied))))
-        if "interrupted" in str(exc):
+        message = str(exc)
+        # Denials and name-resolution errors share ONE text, whether the table exists or not:
+        # otherwise error wording is an existence oracle for tables outside the role's scope.
+        if denied or "no such table" in message.lower():
+            return SandboxResult(False, "", DENIED_TEXT)
+        if "interrupted" in message:
             return SandboxResult(False, "", f"Zeitlimit von {timeout_s} s überschritten")
-        return SandboxResult(False, "", f"SQL-Fehler: {exc}")
+        forbidden_real = real_names - allowed - cte_names
+        if (_idents(statement) | _idents(message)) & forbidden_real:
+            return SandboxResult(False, "", DENIED_TEXT)
+        if any(e in message.lower() for e in _NAME_ERRORS) and "." in message.split(":", 1)[-1]:
+            return SandboxResult(False, "", DENIED_TEXT)  # qualified name, e.g. an alias probe
+        return SandboxResult(False, "", f"SQL-Fehler: {message}")
     finally:
         if conn is not None:
             conn.close()

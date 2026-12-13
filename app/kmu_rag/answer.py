@@ -38,12 +38,24 @@ def scrub_host_paths(text: str) -> str:
     return _HOST_PATH.sub(_PATH_PLACEHOLDER, text)
 
 
+def _scrub_value(value):
+    """Recursively strip host paths from every string inside dict/list/tuple values."""
+    if isinstance(value, str):
+        return scrub_host_paths(value)
+    if isinstance(value, dict):
+        return {k: _scrub_value(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_scrub_value(v) for v in value]
+    if isinstance(value, tuple):
+        return tuple(_scrub_value(v) for v in value)
+    return value
+
+
 def _clean_steps(steps: list[Step]) -> list[Step]:
-    """Step data may carry raw sandbox errors (debug aid); strip host paths from them."""
+    """Step detail/data may carry raw errors (sandbox, RuntimeError text): strip host paths everywhere."""
     for step in steps:
-        err = step.data.get("technical_error")
-        if isinstance(err, str):
-            step.data["technical_error"] = scrub_host_paths(err)
+        step.detail = _scrub_value(step.detail)
+        step.data = _scrub_value(step.data)
     return steps
 
 

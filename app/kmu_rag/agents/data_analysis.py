@@ -40,7 +40,7 @@ GENERIC_BLOCKED_DE = ("Die Auswertung wurde von der Sandbox blockiert "
                       "(nicht erlaubter Zugriff oder nicht erlaubte Operation).")
 TARGET_REFUSED_DE = "Die gewählte Datenquelle ist für diese Rolle nicht freigegeben."
 REPAIR_TEMPERATURE = 0.3  # an identical retry is useless: repair attempts sample a little
-_BLOCK_MARKERS = ("PermissionError", "nicht erlaubt", "Zugriff auf Tabelle")
+_BLOCK_MARKERS = ("PermissionError", "nicht erlaubt", "Zugriff verweigert")
 _FENCE_RE = re.compile(r"^```[A-Za-z]*[ \t]*\n?(.*?)\n?[ \t]*(?:```)?\s*$", re.DOTALL)
 _TRAILING_JUNK = set(")]}\"'`;") | {" ", "\t", "\n", "\r"}
 

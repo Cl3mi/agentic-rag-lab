@@ -263,7 +263,7 @@ def test_sql_select_ok(db_file):
 
 def test_sql_forbidden_table(db_file):
     res = run_sql("SELECT * FROM staff", db_file, allowed_tables={"customers"})
-    assert not res.ok and "nicht erlaubt" in res.error and "staff" in res.error
+    assert not res.ok and res.error == DENIED_TEXT and "staff" not in res.error
 
 
 def test_sql_non_select_rejected(db_file):
@@ -450,3 +450,76 @@ def test_df_name_binds_df_among_several(tmp_path):
     res = run_python("result = int(df['x'].sum())", {"a.csv": a, "b.csv": b}, df_name="b.csv")
     assert res.ok and res.output.strip() == "5"
     assert not run_python("result = 1", {"a.csv": a}, df_name="zzz.csv").ok
+
+
+# ---------------------------------------------------------------- M5 review: no existence oracle
+
+DENIED_TEXT = "Zugriff verweigert oder Tabelle unbekannt"
+
+_PROBES = [
+    "SELECT * FROM staff",                                   # exists, forbidden
+    "SELECT * FROM no_such_tbl",                             # does not exist
+    "SELECT zzz FROM staff",                                 # wrong column on forbidden table
+    "SELECT zzz FROM no_such_tbl",
+    "SELECT id FROM customers c JOIN staff s ON c.id = s.id",   # ambiguous column with forbidden join
+    "SELECT id FROM customers c JOIN no_such_tbl s ON c.id = s.id",
+    "SELECT staff.id FROM customers",
+    "SELECT * FROM customers WHERE id IN (SELECT id FROM staff)",
+    "SELECT name FROM sqlite_master",
+    "SELECT name FROM customers, staff",
+]
+
+
+@pytest.mark.parametrize("sql", _PROBES)
+def test_sql_probes_give_identical_generic_error(db_file, sql):
+    res = run_sql(sql, db_file, allowed_tables={"customers"})
+    assert not res.ok and res.error == DENIED_TEXT
+
+
+def test_sql_error_never_echoes_denied_names(db_file):
+    for sql in _PROBES:
+        res = run_sql(sql, db_file, allowed_tables={"customers"})
+        for name in ("staff", "no_such_tbl", "sqlite_master"):
+            assert name not in res.error
+
+
+def test_sql_wrong_column_on_allowed_table_stays_specific(db_file):
+    res = run_sql("SELECT zzz FROM customers", db_file, allowed_tables={"customers"})
+    assert not res.ok and "zzz" in res.error and "SQL-Fehler" in res.error
+
+
+def test_sql_syntax_error_stays_specific(db_file):
+    res = run_sql("SELECT FROM WHERE", db_file, allowed_tables={"customers"})
+    assert not res.ok and "SQL-Fehler" in res.error
+
+
+# ---------------------------------------------------------------- check_select: literals
+
+@pytest.mark.parametrize("sql", [
+    "SELECT * FROM customers WHERE name = 'drop table x'",
+    "SELECT replace(name, 'a', 'b') FROM customers",
+    "SELECT * FROM customers WHERE name = 'a;b'",
+    "SELECT 'it''s; delete' AS x",
+    "SELECT 1 -- update later\n",
+    "SELECT /* insert; */ 1",
+])
+def test_check_select_accepts_keywords_in_literals_and_comments(sql):
+    assert check_select(sql) is None
+
+
+@pytest.mark.parametrize("sql", [
+    "SELECT 1; DROP TABLE staff",
+    "SELECT 'a'; DELETE FROM staff",
+    "SELECT [a'b]; DROP TABLE staff; SELECT '",
+    "REPLACE INTO staff VALUES (1,'a','b')",
+    "WITH x AS (SELECT 1) INSERT INTO staff SELECT * FROM x",
+    "SELECT 1 /* unterminated ; drop table staff",
+])
+def test_check_select_still_rejects_real_statements(sql):
+    assert check_select(sql) is not None
+
+
+def test_sql_literal_with_semicolon_runs(db_file):
+    res = run_sql("SELECT count(*) AS n FROM customers WHERE name <> 'x;y'", db_file,
+                  allowed_tables={"customers"})
+    assert res.ok, res.error

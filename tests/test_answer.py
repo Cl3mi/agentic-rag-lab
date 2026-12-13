@@ -258,3 +258,40 @@ def test_generate_step_keeps_context_and_cli_prints_valid_json(scripted, two_doc
     gen = next(s for s in out["steps"] if s["name"] == "generate")
     assert gen["data"]["context"].startswith("[1] ") and "Sick leave: 10 days." in gen["data"]["context"]
     assert out["config_name"] == "S2" and "fallback_from" in out
+
+
+# --- M5 review: host paths are scrubbed from EVERY step string ---------------------------------
+
+def test_clean_steps_scrubs_nested_detail_and_data():
+    from kmu_rag.answer import _clean_steps
+    from kmu_rag.types import Step
+    step = Step(name="x", detail="Fehler in /home/clemi/secret/models/x",
+                data={"a": "/home/clemi/secret/a.csv", "n": 3, "ok": True, "none": None,
+                      "nested": {"p": ["/var/lib/x/y", {"q": "ok /opt/app/z"}], "t": ("/etc/passwd", 1)}})
+    [out] = _clean_steps([step])
+    blob = json.dumps(out.__dict__, default=str)
+    assert "/home" not in blob and "/var/lib" not in blob and "/opt/app" not in blob and "/etc/" not in blob
+    assert out.data["n"] == 3 and out.data["ok"] is True and out.data["none"] is None
+    assert "<Pfad>" in out.detail and out.data["nested"]["p"][1]["q"] == "ok <Pfad>"
+
+
+def test_retrieve_runtime_error_path_is_scrubbed(scripted, monkeypatch):
+    def boom(q, r, c, store=None):
+        raise RuntimeError("Reranker nicht ladbar: /home/clemi/secret/models/x")
+    monkeypatch.setattr("kmu_rag.agents.retrieval_agent.retrieve", boom)
+    scripted([INTERNAL])
+    r = answer("Wie viele Krankentage?", "user", CFG)
+    blob = json.dumps(r.to_dict(), ensure_ascii=False)
+    assert "/home/clemi" not in blob
+    step = next(s for s in r.steps if s.name == "retrieve")
+    assert "Reranker nicht ladbar" in step.detail and "<Pfad>" in step.data["error"]
+
+
+def test_data_agent_error_path_is_scrubbed(scripted, monkeypatch, two_docs):
+    _patch_analysis(monkeypatch, AnalysisOutcome(False, None, "csv:x.csv", "pandas", "c", "",
+                                                 "Datei /home/clemi/secret/x.csv fehlt", 2))
+    scripted([DATA_ROUTE, ("RELEVANZ-PRÜFUNG", '{"relevant": "yes"}'), ("ANTWORT-AUFGABE", "ok [1]"),
+              ("REFLEKTOR-PRÜFUNG", ACCEPT)])
+    r = answer("Umsatz?", "manager", CFG)
+    assert "/home/clemi" not in json.dumps(r.to_dict(), ensure_ascii=False)
+    assert any(s.name == "data_analysis" for s in r.steps)
