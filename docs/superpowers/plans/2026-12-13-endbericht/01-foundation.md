@@ -215,6 +215,8 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 
 ### Task 3: Test fakes and conftest
 
+> **Execution note (applied):** the plan's `isolated_env` imported `kmu_rag.settings`, `ingestion.embeddings`, `ingestion.store` and `llm` unconditionally, which turns the whole suite red until Task 9. As executed, `tests/conftest.py` imports them through `_optional()` (tolerates only a missing module, re-raises other import errors) and Task 3 is committed on its own. Behaviour is identical once the modules exist. Tasks 4-9 need no conftest changes.
+
 **Files:**
 - Create: `tests/fakes.py`, `tests/conftest.py`, `tests/test_fakes.py`
 
