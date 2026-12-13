@@ -1,7 +1,8 @@
 # syntax=docker/dockerfile:1
 FROM python:3.11-slim
 
-COPY --from=ghcr.io/astral-sh/uv:0.13.11 /uv /uvx /bin/
+# uv from PyPI (same version that wrote uv.lock); ghcr.io is unreachable on the dev machine
+RUN pip install --no-cache-dir uv==0.13.11
 
 ENV PYTHONUNBUFFERED=1 \
     UV_COMPILE_BYTECODE=1 \
