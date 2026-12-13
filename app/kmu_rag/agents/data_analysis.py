@@ -25,7 +25,7 @@ import pandas as pd
 from langchain_core.documents import Document
 
 from kmu_rag.access import AccessPolicy
-from kmu_rag.agents.prompts import ANALYST_SYSTEM
+from kmu_rag.agents.prompts import ANALYST_SYSTEM, block
 from kmu_rag.agents.steps import StepTimer, add_step
 from kmu_rag.llm import get_chat, invoke_json
 from kmu_rag.sandbox.runner import SandboxResult, resolve_dataset_path, run_python, run_sql
@@ -295,7 +295,7 @@ def run_analysis(question: str, role: str) -> AnalysisOutcome:
         return AnalysisOutcome(False, None, None, None, "", "",
                                "Keine für diese Rolle freigegebenen Datenquellen", 0)
     sources_text = "\n\n".join(f"### {d.name} (Typ: {d.kind})\n{d.schema}" for d in datasets)
-    user = (f"DATENQUELLEN:\n{sources_text}\n\n{_valid_targets_hint(datasets)}\n\nFRAGE: {question}")
+    user = (f"DATENQUELLEN:\n{block('DATENQUELLEN', sources_text)}\n\n{_valid_targets_hint(datasets)}\n\nFRAGE: {question}")
     chat = get_chat(json_mode=True)
     plan = invoke_json(chat, ANALYST_SYSTEM, user, {})
     result, dataset, code = SandboxResult(False, "", "Kein Plan"), None, ""

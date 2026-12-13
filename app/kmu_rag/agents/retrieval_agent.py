@@ -11,7 +11,7 @@ Grading never falls back to "keep all documents": ungraded documents are never p
 """
 from __future__ import annotations
 
-from kmu_rag.agents.prompts import GRADER_SYSTEM
+from kmu_rag.agents.prompts import GRADER_SYSTEM, block
 from kmu_rag.agents.steps import StepTimer, add_step
 from kmu_rag.config import FinetunedModelMissing
 from kmu_rag.llm import get_chat, invoke_json
@@ -43,7 +43,7 @@ def grade_node(state: dict) -> dict:
         chat = get_chat(json_mode=True)
         for d in docs:
             result = invoke_json(chat, GRADER_SYSTEM,
-                                 f"DOKUMENT:\n{d.page_content}\n\nFRAGE: {state['question']}",
+                                 f"DOKUMENT:\n{block('DOKUMENT', d.page_content)}\n\nFRAGE: {state['question']}",
                                  {"relevant": "no"})
             if str(result.get("relevant", "no")).strip().lower() in ("yes", "ja", "true"):
                 kept.append(d)

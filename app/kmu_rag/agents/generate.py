@@ -14,13 +14,12 @@ import re
 from langchain_core.messages import HumanMessage
 
 from kmu_rag.agents.context import format_context
-from kmu_rag.agents.prompts import ANSWER_PROMPT
+from kmu_rag.agents.prompts import ANSWER_PROMPT, neutralise
 from kmu_rag.agents.reflector import REFUSAL_DE
 from kmu_rag.agents.steps import StepTimer, add_step
 from kmu_rag.llm import get_chat
 
 _CITATION = re.compile(r"\[(\d+)\]")
-_DELIMITER = re.compile(r"</?KONTEXT>", re.IGNORECASE)
 
 
 def strip_invalid_citations(text: str, n_sources: int) -> tuple[str, list[int]]:
@@ -51,7 +50,7 @@ def generate_node(state: dict) -> dict:
                                   "Kein Kontext vorhanden – Ablehnung ohne Modellaufruf", timer,
                                   run=run, context="", invalid_citations=[])}
     context = format_context(docs)
-    safe_context = _DELIMITER.sub("[Trennzeichen entfernt]", context)
+    safe_context = neutralise(context)
     question = state.get("original_question") or state["question"]
     prompt = ANSWER_PROMPT.format(context=safe_context, question=question)
     raw = str(get_chat().invoke([HumanMessage(content=prompt)]).content).strip()

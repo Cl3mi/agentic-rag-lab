@@ -2,7 +2,7 @@
 restarts at the Manager; after max_runs answers with the German refusal."""
 from __future__ import annotations
 
-from kmu_rag.agents.prompts import REFLECTOR_SYSTEM, REWRITE_SYSTEM
+from kmu_rag.agents.prompts import REFLECTOR_SYSTEM, REWRITE_SYSTEM, block
 from kmu_rag.agents.steps import StepTimer, add_step
 from kmu_rag.llm import get_chat, invoke_json
 
@@ -22,8 +22,8 @@ def reflect(state: dict) -> dict:
     run = state.get("run", 1)
     result = invoke_json(
         get_chat(json_mode=True), REFLECTOR_SYSTEM,
-        f"FRAGE: {state['original_question']}\n\nKONTEXT:\n{state.get('context') or '(leer)'}\n\n"
-        f"ANTWORT:\n{state.get('generation', '')}",
+        f"FRAGE: {state['original_question']}\n\nKONTEXT:\n{block('KONTEXT', state.get('context') or '(leer)')}\n\n"
+        f"ANTWORT:\n{block('ANTWORT', state.get('generation', ''))}",
         {"grounded": False, "relevant": False, "complete": False, "reason": "Keine gültige Bewertung"})
     verdict = {c: _truthy(result.get(c)) for c in _CRITERIA}
     verdict["reason"] = str(result.get("reason") or "")
@@ -41,13 +41,24 @@ def after_reflect(state: dict) -> str:
     return "give_up"
 
 
+_CRITIQUE = {"grounded": "nicht belegt", "relevant": "nicht relevant", "complete": "unvollständig"}
+
+
+def _critique(reflection: dict) -> str:
+    """Fixed-vocabulary critique built from the structured booleans ONLY. The reflector's free-text
+    ``reason`` is model output that saw internal context and is never forwarded into the rewrite."""
+    failed = [text for key, text in _CRITIQUE.items() if not reflection.get(key, False)]
+    return ", ".join(failed) or "keine konkrete Kritik"
+
+
 def rewrite_node(state: dict) -> dict:
+    """Rewrite the retrieval query for the INTERNAL index. The result is never sent to the web."""
     timer = StepTimer()
     original = state["original_question"]
     result = invoke_json(
         get_chat(json_mode=True), REWRITE_SYSTEM,
         f"URSPRÜNGLICHE FRAGE: {original}\nBISHERIGE SUCHANFRAGE: {state['question']}\n"
-        f"KRITIK: {state.get('reflection', {}).get('reason', '')}",
+        f"KRITIK: {_critique(state.get('reflection', {}))}",
         {"query": original})
     query = str(result.get("query") or original).strip() or original
     return {"question": query,

@@ -1,7 +1,10 @@
 """Web Search Agent: queries the local SearXNG instance.
 
-Only the user's (possibly rewritten) question leaves the process. Retrieved internal
-document text or role-restricted content is never part of the query.
+Only the user's ORIGINAL question (``state["original_question"]``) leaves the process. The
+reflector's rewritten ``state["question"]`` is derived by an LLM that processed internal context
+(a poisoned mail/chat chunk could steer it), so it only serves internal retrieval and is never
+sent to SearXNG. Retrieved internal text, the reflector's free-text reason and role-restricted
+content are never part of the query either.
 """
 from __future__ import annotations
 
@@ -85,7 +88,9 @@ def search(query: str, n: int = 5, *, transport: httpx.BaseTransport | None = No
 def web_search_node(state: dict) -> dict:
     timer = StepTimer()
     _last_error.set(None)
-    docs = search(state["question"])
+    # original_question only; the rewrite may be influenced by internal text. The fallback to
+    # "question" exists for states built without an original (initial_state always sets both).
+    docs = search(state.get("original_question") or state["question"])
     error = _last_error.get()
     if docs:
         detail = f"Web-Search-Agent: {len(docs)} Ergebnisse über SearXNG"
