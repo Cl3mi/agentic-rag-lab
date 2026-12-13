@@ -1,0 +1,49 @@
+{
+  "folder": "Management",
+  "threads": [
+    {
+      "thread_id": "m12-gehaltsrunde",
+      "subject": "Gehaltsrunde 2026",
+      "messages": [
+        {"from": "Walter Huber <walter@electric-inc.local>", "to": ["trent@electric-inc.local", "eve@electric-inc.local"], "date": "2026-02-05T17:00:00+01:00",
+         "body": "Für die Gehaltsrunde 2026 schlage ich eine allgemeine Erhöhung von 3,8 % ab 01.04.2026 vor."},
+        {"from": "Trent Hofer <trent@electric-inc.local>", "to": ["walter@electric-inc.local", "eve@electric-inc.local"], "date": "2026-02-06T09:15:00+01:00",
+         "body": "Das entspricht einem Mehraufwand von rund 410.000 € pro Jahr. Im Budget ist das gedeckt."},
+        {"from": "Walter Huber <walter@electric-inc.local>", "to": ["trent@electric-inc.local", "eve@electric-inc.local"], "date": "2026-02-06T11:30:00+01:00",
+         "body": "Dann beschließen wir 3,8 % ab 01.04.2026. Peggy informiert die Mitarbeitenden Mitte März."}
+      ]
+    },
+    {
+      "thread_id": "m13-schweiz",
+      "subject": "Strategie 2026: Markteintritt Schweiz",
+      "messages": [
+        {"from": "Walter Huber <walter@electric-inc.local>", "to": ["eve@electric-inc.local", "trent@electric-inc.local"], "date": "2026-01-22T08:30:00+01:00",
+         "body": "Wir planen den Markteintritt in der Schweiz im 3. Quartal 2026. Vertriebspartner soll die Helvetic Energy AG in Zürich werden."},
+        {"from": "Trent Hofer <trent@electric-inc.local>", "to": ["walter@electric-inc.local", "eve@electric-inc.local"], "date": "2026-01-23T10:00:00+01:00",
+         "body": "Die Anfangsinvestition schätze ich auf 1,2 Mio. €, den Break-even nach etwa 24 Monaten."},
+        {"from": "Eve Wagner <eve@electric-inc.local>", "to": ["walter@electric-inc.local", "trent@electric-inc.local"], "date": "2026-01-23T14:20:00+01:00",
+         "body": "Ich bereite bis Ende März 2026 einen Vertriebsplan für die Schweiz vor."}
+      ]
+    },
+    {
+      "thread_id": "m14-techmart",
+      "subject": "Kündigung Rahmenvertrag TechMart Inc.",
+      "messages": [
+        {"from": "Trent Hofer <trent@electric-inc.local>", "to": ["walter@electric-inc.local"], "date": "2026-02-26T15:00:00+01:00",
+         "body": "Wegen wiederholter Lieferverzüge kündigen wir den Rahmenvertrag mit TechMart Inc. zum 30.06.2026."},
+        {"from": "Walter Huber <walter@electric-inc.local>", "to": ["trent@electric-inc.local"], "date": "2026-02-26T16:10:00+01:00",
+         "body": "Einverstanden. Büromöbel beziehen wir künftig über CloudSoft Corp."}
+      ]
+    },
+    {
+      "thread_id": "m15-q1",
+      "subject": "Vorläufige Q1-Zahlen 2026",
+      "messages": [
+        {"from": "Trent Hofer <trent@electric-inc.local>", "to": ["walter@electric-inc.local", "eve@electric-inc.local"], "date": "2026-04-08T09:00:00+02:00",
+         "body": "Die vorläufigen Q1-Zahlen 2026: Umsatz 31,4 Mio. €, EBIT-Marge 9,1 %."},
+        {"from": "Walter Huber <walter@electric-inc.local>", "to": ["trent@electric-inc.local", "eve@electric-inc.local"], "date": "2026-04-08T10:30:00+02:00",
+         "body": "Danke, das liegt 4 % über Plan. Bitte im Management-Meeting am 14.04.2026 präsentieren."}
+      ]
+    }
+  ]
+}

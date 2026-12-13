@@ -1,0 +1,39 @@
+{
+  "folder": "INBOX",
+  "threads": [
+    {
+      "thread_id": "m01-betriebsausflug",
+      "subject": "Betriebsausflug 2026",
+      "messages": [
+        {"from": "Peggy Brunner <peggy@electric-inc.local>", "to": ["alle@electric-inc.local"], "date": "2026-02-10T09:15:00+01:00",
+         "body": "Hallo zusammen,\nunser Betriebsausflug 2026 findet am Freitag, 12.06.2026 statt. Ziel ist der Achensee mit Schifffahrt und gemeinsamem Mittagessen. Bitte meldet euch bis 15.05.2026 bei mir an.\nLiebe Grüße, Peggy"},
+        {"from": "Victor Pichler <victor@electric-inc.local>", "to": ["peggy@electric-inc.local"], "date": "2026-02-10T10:02:00+01:00",
+         "body": "Hallo Peggy,\ngibt es eine gemeinsame Anreise oder fährt jeder selbst?\nVictor"},
+        {"from": "Peggy Brunner <peggy@electric-inc.local>", "to": ["alle@electric-inc.local"], "date": "2026-02-11T08:40:00+01:00",
+         "body": "Es gibt einen Bus: Abfahrt um 8:00 Uhr am Parkplatz Nord, Rückkehr gegen 18:00 Uhr. Die Kosten übernimmt Electric Inc.\nPeggy"}
+      ]
+    },
+    {
+      "thread_id": "m02-kueche",
+      "subject": "Reinigungsplan Küche 2. OG",
+      "messages": [
+        {"from": "Peggy Brunner <peggy@electric-inc.local>", "to": ["alle@electric-inc.local"], "date": "2026-01-12T08:30:00+01:00",
+         "body": "Ab sofort gilt in der Küche im 2. OG ein Reinigungsplan: Jede Abteilung ist eine Woche zuständig, Wechsel jeweils am Montag. Den Plan findet ihr am Kühlschrank."},
+        {"from": "Mallory Fischer <mallory@electric-inc.local>", "to": ["peggy@electric-inc.local"], "date": "2026-01-12T09:05:00+01:00",
+         "body": "Danke! Der Support übernimmt gerne die erste Woche ab 19.01.2026."}
+      ]
+    },
+    {
+      "thread_id": "m03-wartung",
+      "subject": "Wartungsfenster VPN am 21.03.2026",
+      "messages": [
+        {"from": "Victor Pichler <victor@electric-inc.local>", "to": ["alle@electric-inc.local"], "date": "2026-03-12T14:00:00+01:00",
+         "body": "Am Samstag, 21.03.2026 von 18:00 bis 22:00 Uhr wird der VPN-Server gewartet. In dieser Zeit ist kein Fernzugriff möglich."},
+        {"from": "Mallory Fischer <mallory@electric-inc.local>", "to": ["victor@electric-inc.local"], "date": "2026-03-12T14:20:00+01:00",
+         "body": "Ist das Ticketsystem in diesem Zeitraum auch offline?"},
+        {"from": "Victor Pichler <victor@electric-inc.local>", "to": ["mallory@electric-inc.local"], "date": "2026-03-12T14:35:00+01:00",
+         "body": "Ja, das Ticketsystem ist ebenfalls nicht erreichbar. Für Notfälle gilt die Hotline +43 512 123456-99."}
+      ]
+    }
+  ]
+}

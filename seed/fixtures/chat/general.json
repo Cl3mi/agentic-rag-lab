@@ -1,0 +1,32 @@
+{
+  "name": "general",
+  "display_name": "Allgemein",
+  "private": false,
+  "members": ["walter", "eve", "trent", "peggy", "victor", "mallory", "lena"],
+  "threads": [
+    {"thread_key": "g1-sommerfest", "posts": [
+      {"user": "peggy", "message": "Save the Date: Unser Sommerfest findet am Freitag, 03.07.2026 ab 16:00 Uhr im Innenhof statt!"},
+      {"user": "victor", "message": "Gibt es wieder Grillen?"},
+      {"user": "peggy", "message": "Ja, es gibt ein Grillbuffet und eine vegetarische Station."},
+      {"user": "mallory", "message": "Ich bin dabei!"}
+    ]},
+    {"thread_key": "g2-parkplatz", "posts": [
+      {"user": "walter", "message": "Der Parkplatz Nord ist von 09.03. bis 13.03.2026 wegen Asphaltierungsarbeiten gesperrt."},
+      {"user": "eve", "message": "Wo sollen wir in der Zeit parken?"},
+      {"user": "walter", "message": "Bitte das Parkhaus am Bahnhof nutzen, die Kosten werden gegen Beleg erstattet."},
+      {"user": "trent", "message": "Belege bitte bis Ende März bei mir einreichen."}
+    ]},
+    {"thread_key": "g3-erstehilfe", "posts": [
+      {"user": "peggy", "message": "Am 22.04.2026 gibt es einen Erste-Hilfe-Kurs im Haus. Es gibt 8 Plätze, Anmeldung bei mir."},
+      {"user": "lena", "message": "Ich würde gern teilnehmen."},
+      {"user": "peggy", "message": "Du bist eingetragen, Lena."},
+      {"user": "victor", "message": "Bitte mich auch eintragen."}
+    ]},
+    {"thread_key": "g4-wlan", "posts": [
+      {"user": "victor", "message": "Das Gäste-WLAN heißt ab sofort EI-Guest, das Passwort bekommt ihr am Empfang."},
+      {"user": "mallory", "message": "Gilt das alte Gäste-Netz noch?"},
+      {"user": "victor", "message": "Das alte Gäste-WLAN wird am 31.03.2026 abgeschaltet."},
+      {"user": "peggy", "message": "Ich informiere den Empfang."}
+    ]}
+  ]
+}

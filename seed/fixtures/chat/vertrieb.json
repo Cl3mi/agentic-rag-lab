@@ -1,0 +1,32 @@
+{
+  "name": "vertrieb",
+  "display_name": "Vertrieb",
+  "private": false,
+  "members": ["walter", "eve", "trent", "victor", "mallory"],
+  "threads": [
+    {"thread_key": "v1-ziel-q2", "posts": [
+      {"user": "eve", "message": "Unser Absatzziel für das EcoCharge Pro im 2. Quartal 2026 sind 1.500 Stück."},
+      {"user": "trent", "message": "Im 1. Quartal 2026 lagen wir bei 1.180 Stück."},
+      {"user": "eve", "message": "Mit der Bestellung der Stadtwerke und der Intersolar ist das machbar."},
+      {"user": "walter", "message": "Ich drücke die Daumen."}
+    ]},
+    {"thread_key": "v2-preis", "posts": [
+      {"user": "eve", "message": "Preisänderung: Der PowerVault Plus kostet ab 01.05.2026 6.790 € statt bisher 6.490 €."},
+      {"user": "mallory", "message": "Gilt der neue Preis auch für bestehende Angebote?"},
+      {"user": "eve", "message": "Nein, Angebote, die vor dem 01.05.2026 verschickt wurden, behalten den alten Preis."},
+      {"user": "trent", "message": "Ich passe die Preisliste im ERP an."}
+    ]},
+    {"thread_key": "v3-crm", "posts": [
+      {"user": "walter", "message": "Bitte alle Leads innerhalb von 48 Stunden im CRM erfassen."},
+      {"user": "eve", "message": "Gilt das auch für Messekontakte?"},
+      {"user": "walter", "message": "Ja, auch Messekontakte innerhalb von 48 Stunden."},
+      {"user": "eve", "message": "Verstanden, ich gebe das ans Team weiter."}
+    ]},
+    {"thread_key": "v4-rabatt", "posts": [
+      {"user": "eve", "message": "Zur Erinnerung: Rabatte über 10 % muss ich freigeben, Rabatte über 15 % die Geschäftsführung."},
+      {"user": "trent", "message": "Gilt das auch für Software-Lizenzen von GridSync Analytics?"},
+      {"user": "eve", "message": "Bei GridSync-Lizenzen liegt die Grenze für meine Freigabe bei 20 %."},
+      {"user": "trent", "message": "Danke für die Klarstellung."}
+    ]}
+  ]
+}
