@@ -68,3 +68,9 @@ def test_mac_override_limits_app_threads_to_cpu_cap():
 def test_mac_override_raises_llm_timeout_for_cpu_inference():
     cfg = config("docker-compose.yml", "docker-compose.mac.yml")
     assert cfg["services"]["app"]["environment"]["LLM_TIMEOUT_S"] == "600"
+
+
+def test_mac_override_never_auto_restarts_services():
+    cfg = config("docker-compose.yml", "docker-compose.mac.yml")
+    for name, svc in cfg["services"].items():
+        assert svc.get("restart", "no") == "no", name
