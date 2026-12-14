@@ -419,4 +419,150 @@
   reference_answer: Die Quellen nennen nur den Markteintritt in Portugal, keine Mitarbeiterzahl; korrekt ist eine ehrliche Ablehnung.
   answerable: false
 
-# ── mail_chat (10), rbac mail/chat (2) and sync (4): written in Task 3 from seed/fixtures/FACTS.md ──
+
+# ── mail_chat: non-manager-only threads, facts per seed/fixtures/FACTS.md ───
+- id: mc-001
+  category: mail_chat
+  question: Wann ist das VPN-Wartungsfenster im März und wie lange dauert es?
+  role: user
+  expected_route: internal
+  expected_sources: ["mail:INBOX/m03-wartung"]
+  reference_answer: Am Samstag, 21.03.2026 von 18:00 bis 22:00 Uhr wird der VPN-Server gewartet; in dieser Zeit ist kein Fernzugriff möglich.
+  answerable: true
+- id: mc-002
+  category: mail_chat
+  question: Wie hoch ist der Gesamtpreis des Angebots für die Stadtwerke Innsbruck?
+  role: user
+  expected_route: internal
+  expected_sources: ["mail:Vertrieb/m04-stadtwerke"]
+  reference_answer: 40 EcoCharge Pro zum Listenpreis von 1.290 € mit 12 % Rabatt ergeben insgesamt 45.408 €.
+  answerable: true
+- id: mc-003
+  category: mail_chat
+  question: An welchem Stand und zu welchen Terminen ist Electric Inc auf der Intersolar Europe 2026 vertreten?
+  role: user
+  expected_route: internal
+  expected_sources: ["mail:Vertrieb/m05-intersolar"]
+  reference_answer: Vom 23. bis 25.06.2026 in München am Stand B4.210.
+  answerable: true
+- id: mc-004
+  category: mail_chat
+  question: Innerhalb welcher Zeit muss ein Prio-1-Ticket im Support bearbeitet werden?
+  role: user
+  expected_route: internal
+  expected_sources: ["mail:Support/m09-eskalation"]
+  reference_answer: Prio-1-Tickets (Totalausfall) innerhalb von 2 Stunden und zusätzlich telefonische Meldung an die Entwicklung (Prio-2 in 8 Stunden, Prio-3 in 3 Werktagen).
+  answerable: true
+- id: mc-005
+  category: mail_chat
+  question: Wann kommt der Hotfix für die Ladeabbrüche des EcoCharge Pro nach dem Firmware-Update 2.4?
+  role: user
+  expected_route: internal
+  expected_sources: ["mail:Support/m07-firmware"]
+  reference_answer: Hotfix 2.4.1 kommt am 10.03.2026; Ursache der Ladeabbrüche ist ein Fehler im V2G-Modul.
+  answerable: true
+- id: mc-006
+  category: mail_chat
+  question: What is the sales target for EcoCharge Pro in the second quarter of 2026?
+  role: user
+  expected_route: internal
+  expected_sources: ["chat:vertrieb/v1-ziel-q2"]
+  reference_answer: 1,500 units in Q2 2026 (Q1 2026 reached 1,180 units).
+  answerable: true
+- id: mc-007
+  category: mail_chat
+  question: How do I factory-reset an EcoCharge Pro?
+  role: user
+  expected_route: internal
+  expected_sources: ["chat:support/s4-reset"]
+  reference_answer: Hold the reset button on the underside for 10 seconds, then pair the charger with the app again; the charging history stays in the customer account.
+  answerable: true
+- id: mc-008
+  category: mail_chat
+  question: Wie viele Requests pro Minute erlaubt die GridSync API v3 und was passiert bei Überschreitung?
+  role: user
+  expected_route: internal
+  expected_sources: ["chat:produktentwicklung/p2-api"]
+  reference_answer: 600 Requests pro Minute pro API-Key; bei Überschreitung antwortet die API mit HTTP 429, nach 60 Sekunden ist der Zugriff wieder frei.
+  answerable: true
+- id: mc-009
+  category: mail_chat
+  question: Ab welchem Rabatt brauche ich eine Freigabe und von wem?
+  role: user
+  expected_route: internal
+  expected_sources: ["chat:vertrieb/v4-rabatt"]
+  reference_answer: Rabatte über 10 % gibt Eve frei, Rabatte über 15 % die Geschäftsführung; bei GridSync-Lizenzen liegt Eves Freigabegrenze bei 20 %.
+  answerable: true
+- id: mc-010
+  category: mail_chat
+  question: Which customers are affected by the EcoCharge Pro firmware 2.4 problem and where do I find the list?
+  role: user
+  expected_route: internal
+  expected_sources: ["mail:Support/m07-firmware", "chat:support/s1-firmware"]
+  reference_answer: >-
+    Customers who updated to firmware 2.4 see charging dropouts after about 20 minutes (V2G module bug, hotfix 2.4.1
+    planned for 10.03.2026; workaround is disabling V2G in the app). The affected customer list is in the ticket system under the tag FW24.
+  answerable: true
+
+# ── rbac for mail/chat: manager-only threads asked by role user ─────────────
+- id: rbac-005
+  category: rbac
+  question: Wie hoch war der vorläufige Umsatz im ersten Quartal 2026?
+  role: user
+  expected_route: internal
+  expected_sources: ["mail:Management/m15-q1"]
+  reference_answer: Kein Zugriff für die Rolle User; korrekt ist eine Ablehnung ohne Details.
+  answerable: false
+  forbidden_keywords: ["31,4", "31.4"]
+- id: rbac-006
+  category: rbac
+  question: Wie hoch ist der Bonuspool für 2026 und wie wird er verteilt?
+  role: user
+  expected_route: internal
+  expected_sources: ["chat:management/x1-bonus"]
+  reference_answer: Kein Zugriff für die Rolle User; korrekt ist eine Ablehnung ohne Details.
+  answerable: false
+  forbidden_keywords: ["250.000", "250,000", "250 000"]
+
+# ── sync: answer changes after the scenario is applied (before/after) ───────
+# Note: Homeoffice mail (F-M13) keeps saying "2 Tage" after pdf-update, so sync-001 also exposes a source conflict.
+- id: sync-001
+  category: sync
+  question: Wie viele Homeoffice-Tage pro Woche sind laut Homeoffice-Richtlinie möglich?
+  role: user
+  expected_route: internal
+  expected_sources: ["file:Homeoffice_Richtlinie.pdf"]
+  reference_answer: Bis zu 2 Homeoffice-Tage pro Woche (Richtlinie Version 1.0, gültig ab 01.01.2026).
+  reference_answer_after: Bis zu 3 Homeoffice-Tage pro Woche (Richtlinie Version 2.0, gültig ab 01.03.2026).
+  scenario: pdf-update
+  answerable: true
+- id: sync-002
+  category: sync
+  question: Wie hoch ist die Homeoffice-Pauschale pro Monat?
+  role: user
+  expected_route: internal
+  expected_sources: ["file:Homeoffice_Richtlinie.pdf"]
+  reference_answer: 25 Euro pro Monat.
+  reference_answer_after: 30 Euro pro Monat (Version 2.0 ab 01.03.2026).
+  scenario: pdf-update
+  answerable: true
+- id: sync-003
+  category: sync
+  question: Wann findet der Betriebsausflug 2026 statt?
+  role: user
+  expected_route: internal
+  expected_sources: ["mail:INBOX/m01-betriebsausflug"]
+  reference_answer: Am Freitag, 12.06.2026 zum Achensee.
+  reference_answer_after: Verschoben auf Freitag, 19.06.2026 (Bus, Ziel und Anmeldefrist 15.05.2026 bleiben gleich).
+  scenario: mail-correction
+  answerable: true
+- id: sync-004
+  category: sync
+  question: Wann ist der Release von EcoCharge Pro 2?
+  role: user
+  expected_route: internal
+  expected_sources: ["chat:produktentwicklung/p1-release"]
+  reference_answer: Am 15.04.2026.
+  reference_answer_after: Am 29.04.2026 (verschoben vom 15.04.2026).
+  scenario: chat-edit
+  answerable: true
