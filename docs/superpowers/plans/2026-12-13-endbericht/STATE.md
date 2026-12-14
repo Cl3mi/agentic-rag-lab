@@ -118,3 +118,9 @@ Milestone: M5 agents — COMPLETE and checkpointed (tasks 1-9 + live-smoke fixes
 - Verified on the x86 dev PC only: clean clone + `./start.sh` exit 0; idempotent rerun 33 s; shipped-path browser check 6/7 + refusal question fixed to S2 (passes); capped run under watchdog safe. See docs/DEMO_VERIFICATION.md.
 - NOT verified: Apple silicon, qwen2.5:7b (a 7B CPU run crashed the dev PC before caps existed), bash 3.2.
 - History was rewritten once (plan commit contained an e-mail address); author metadata still contains personal addresses. Nothing pushed. Ask before pushing.
+
+## Showcase tour, design system, GPU/CPU launcher (2026-12-14)
+- Done on feat/public-demo-launcher: GPU/CPU auto mode (CDI-aware detection), `docker-compose.limits.yml`, research-instrument design system (`ui/theme.py`), Evaluation page with committed metrics + live test run (`eval/live.py`), 14-step guided screenshot tour (`ui/tour*.py`, `scripts/verify_tour.py`), gallery in `results/tour-gallery/`.
+- Verified on the x86 dev PC with a fresh clone from GitHub, GPU mode, `llama3.2:3b`: `./start.sh` exit 0, tour 14/14 PASS first attempt, watchdog never tripped (min avail RAM 3.6 GB, max CPU 85 %, max VRAM 2.7 GB). Report: docs/TOUR_VERIFICATION.md.
+- Real-browser bugs found/fixed: CDI GPU detection, theme dropped after rerun, CSS comment with markup removed the whole theme (DOMPurify), `.streamlit` missing in image, screenshot capture height, banner button contrast, clipped rail, 'None' in table.
+- NOT verified: Apple silicon, qwen2.5:7b, layouts other than 1500 px. Nothing merged to main; main has 1 extra remote commit.
