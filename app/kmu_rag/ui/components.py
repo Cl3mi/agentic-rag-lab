@@ -11,6 +11,8 @@ import streamlit as st
 
 from kmu_rag import feedback
 from kmu_rag.types import AnswerResult, Source, Step
+from kmu_rag.ui.flow import STEP_LABELS
+from kmu_rag.ui.flow_view import render_badges, render_flow, render_tech
 from kmu_rag.ui.state import (md_escape, resolve_file, role_badge, safe_web_url, strip_markdown_images,
                               visible_sources)
 
@@ -19,10 +21,6 @@ TYPE_LABELS = {"pdf": "Dokument", "text": "Dokument", "csv": "CSV-Daten", "sql":
                "mail": "E-Mail", "chat": "Chat", "web": "Web"}
 ROUTE_LABELS = {"internal": "Interne Wissensbasis", "data": "Datenanalyse", "web": "Websuche",
                 "none": "keine"}
-STEP_LABELS = {"route": "Manager-Agent", "retrieve": "Internal-Retrieval-Agent", "grade": "Relevanzprüfung",
-               "data_analysis": "Data-Analysis-Agent", "web_search": "Web-Search-Agent",
-               "generate": "Antwortgenerierung", "reflect": "Reflektor-Agent", "rewrite": "Umformulierung",
-               "give_up": "Abbruch", "legacy_grade": "Prüfung (Prototyp)"}
 log = logging.getLogger(__name__)
 CHECK = {True: "✅", False: "❌"}
 
@@ -36,7 +34,12 @@ def render_answer(result: AnswerResult) -> None:
         st.caption(f"Route: {ROUTE_LABELS.get(result.route, md_escape(result.route))} · "
                    f"Durchläufe: {result.runs} · Antwortzeit: {result.latency_ms / 1000:.1f} s · "
                    f"Preset: {md_escape(result.config_name)}")
+        if result.fallback_from:
+            st.caption("Hinweis: feinabgestimmtes Embedding nicht installiert – Basis-Embedding wird verwendet.")
+        render_badges(result)
         render_sources(result)
+        render_flow(result)
+        render_tech(result)
         render_steps(result)
         render_feedback(result)
 

@@ -422,3 +422,14 @@ def test_feedback_write_failure_shows_german_error(isolated, monkeypatch):
     at.button[0].click().run()
     assert not at.exception
     assert len(at.error) == 1 and "/secret" not in at.error[0].value and "Feedback" in at.error[0].value
+
+
+def test_answer_shows_badges_flow_and_tech_panel(isolated):
+    at = app()
+    at.chat_input[0].set_value("Krankmeldung?").run()
+    assert not at.exception
+    markdown = " ".join(m.value for m in at.markdown)
+    assert ":orange-badge[E-Mail · 1]" in markdown
+    dots = [g.proto.spec for g in at.get("graphviz_chart")]
+    assert any('"manager"' in d and "penwidth=2]" in d for d in dots)
+    assert "**Preset:** S2" in markdown and "**Modell:**" in markdown
