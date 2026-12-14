@@ -13,3 +13,15 @@ search:
     - json
 ui:
   default_locale: de
+# DuckDuckGo/Google CSE get CAPTCHA'd or rate-limited quickly from a single IP; keep several engines enabled
+engines:
+  - name: wikipedia
+    disabled: false
+  - name: brave
+    disabled: false
+  - name: bing
+    disabled: false
+  - name: mojeek
+    disabled: false
+  - name: startpage
+    disabled: false
