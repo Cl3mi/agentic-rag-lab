@@ -25,7 +25,8 @@ log = logging.getLogger(__name__)
 CHECK = {True: "✅", False: "❌"}
 
 
-def render_answer(result: AnswerResult) -> None:
+def render_answer(result: AnswerResult, expanded: bool = False) -> None:
+    """``expanded`` (tour mode) opens every expander so a screenshot shows all details."""
     with st.container(key=f"answer_{result.id}"):
         theme.route_chip(result.route)
         theme.kpi_row([("Latenz", f"{result.latency_ms / 1000:.1f} s", ""), ("Schritte", len(result.steps), ""),
@@ -42,8 +43,8 @@ def render_answer(result: AnswerResult) -> None:
         render_badges(result)
         render_sources(result)
         render_flow(result)
-        render_tech(result)
-        render_steps(result)
+        render_tech(result, expanded=expanded)
+        render_steps(result, expanded=expanded)
         render_feedback(result)
 
 
@@ -90,9 +91,9 @@ def _step_line(i: int, step: Step) -> str:
     return line
 
 
-def render_steps(result: AnswerResult) -> None:
+def render_steps(result: AnswerResult, expanded: bool = False) -> None:
     with st.container(key=f"steps_{result.id}"):
-        with st.expander("Entscheidungsweg", expanded=False):
+        with st.expander("Entscheidungsweg", expanded=expanded):
             st.markdown(f"**Route:** {ROUTE_LABELS.get(result.route, md_escape(result.route))}"
                         + (f" – {md_escape(result.route_reason)}" if result.route_reason else ""))
             for i, step in enumerate(result.steps, start=1):

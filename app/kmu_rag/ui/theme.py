@@ -25,7 +25,7 @@ TYPE_KINDS = {"pdf": "internal", "text": "internal", "mail": "internal", "chat":
               "csv": "data", "sql": "data", "web": "web"}
 PILL_KINDS = ("ok", "warn", "err", "info", "muted")
 
-THEME_CSS = """<style>
+_BASE_CSS = """<style>
 @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap');
 :root{
   --kr-paper:#FAF7F2; --kr-surface:#FFFFFF; --kr-ink:#14213D; --kr-muted:#5C6B80; --kr-hair:#E3DDD2;
@@ -114,7 +114,50 @@ code,pre,kbd{font-family:var(--kr-mono)!important;}
   .stApp{background:#fff!important}[data-testid="stSidebar"],[data-testid="stHeader"],[data-testid="stToolbar"]{display:none!important}
   .kr-hero,.kr-kpi{animation:none}[class*="st-key-answer_"],.kr-card,[data-testid="stExpander"]{box-shadow:none}
 }
-</style>"""
+"""
+
+_TOUR_CSS = """
+/* ---- guided tour: halt banner (dark ink card, unmistakable, sits above the content to shoot) ---- */
+.st-key-tour_banner{background:linear-gradient(135deg,#14213D 0%,#1B2E54 100%);border-top:5px solid var(--kr-accent);
+  border-radius:6px;padding:1.1rem 1.4rem 1rem;margin:0 0 1.4rem;box-shadow:0 2px 0 rgba(20,33,61,.15),0 18px 38px -16px rgba(20,33,61,.55);
+  color:#fff;animation:kr-up .4s ease both;}
+.st-key-tour_banner,.st-key-tour_banner p,.st-key-tour_banner label,.st-key-tour_banner [data-testid="stMarkdownContainer"]{color:#fff;}
+.st-key-tour_banner .stButton>button,.st-key-tour_banner .stDownloadButton>button{background:#fff;color:var(--kr-ink);border-color:#fff;}
+.st-key-tour_banner .stButton>button:hover{background:#FCE8D5;border-color:var(--kr-accent);color:var(--kr-ink);}
+.st-key-tour_banner .stButton>button[kind="primary"],.st-key-tour_banner .stButton>button[data-testid="stBaseButton-primary"]{background:var(--kr-accent);color:#fff;border-color:var(--kr-accent);font-weight:600;}
+.st-key-tour_banner .stButton>button:disabled{opacity:.45;}
+.st-key-tour_banner [data-testid="stCode"]{border-radius:3px;}
+.kr-tour-eyebrow{font-family:var(--kr-mono);letter-spacing:.18em;font-size:.82rem;font-weight:500;color:#FFB27A;display:flex;align-items:center;gap:.7rem;}
+.kr-tour-eyebrow::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--kr-accent);box-shadow:0 0 0 4px rgba(232,93,4,.28);}
+.kr-tour-eyebrow span{color:#B9C4D8;letter-spacing:.1em;}
+.kr-tour-title{font-family:var(--kr-serif);font-size:1.85rem;font-weight:600;line-height:1.15;margin:.3rem 0 .7rem;color:#fff;letter-spacing:-.01em;}
+.kr-rail{display:flex;gap:5px;margin:.2rem 0 .9rem;}
+.kr-rail-seg{flex:1;height:22px;border-radius:2px;background:rgba(255,255,255,.14);color:#B9C4D8;font-family:var(--kr-mono);font-size:.68rem;
+  display:flex;align-items:center;justify-content:center;}
+.kr-rail-done{background:var(--kr-ok);color:#fff;}
+.kr-rail-current{background:var(--kr-accent);color:#fff;font-weight:600;box-shadow:0 0 0 2px #fff;}
+.kr-tour-goal{color:#DCE3EF;font-size:1rem;line-height:1.55;max-width:80ch;margin-bottom:.8rem;}
+.kr-tour-list{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);border-left:3px solid var(--kr-accent);border-radius:3px;padding:.65rem .95rem;margin-bottom:.8rem;}
+.kr-tour-list-h{font-variant:small-caps;letter-spacing:.12em;font-weight:600;font-size:.82rem;color:#FFB27A;margin-bottom:.3rem;}
+.kr-tour-list ul{list-style:none;margin:0;padding:0;}
+.kr-tour-list li{padding:.12rem 0 .12rem 1.5rem;position:relative;font-size:.95rem;color:#fff;}
+.kr-tour-list li::before{content:"";position:absolute;left:0;top:.38rem;width:.85rem;height:.85rem;border:1.5px solid #FFB27A;border-radius:2px;}
+.kr-tour-cap-h{font-variant:small-caps;letter-spacing:.12em;font-weight:600;font-size:.82rem;color:#FFB27A;margin:.2rem 0 .2rem;}
+.st-key-tour_status{margin:.5rem 0 0;}
+.st-key-tour_status .kr-pill{background:rgba(255,255,255,.08);font-size:.85rem;padding:.2rem .8rem;}
+.st-key-tour_status .kr-pill-ok{color:#7DDBA0;}.st-key-tour_status .kr-pill-warn{color:#FFB27A;}.st-key-tour_status .kr-pill-err{color:#FF9A8F;}
+.st-key-tour_card{background:var(--kr-surface);border:1px solid var(--kr-hair);border-left:4px solid var(--kr-accent);border-radius:4px;padding:1rem 1.3rem;margin:.6rem 0 1.2rem;box-shadow:var(--kr-shadow);}
+@media print{.st-key-tour_banner{display:none!important}}
+"""
+
+# Fokus-Modus: hides sidebar and Streamlit chrome so the content area can be screenshotted cleanly.
+FOCUS_CSS = """
+[data-testid="stSidebar"],[data-testid="stSidebarCollapsedControl"],[data-testid="collapsedControl"],[data-testid="stToolbar"],
+[data-testid="stHeader"],[data-testid="stStatusWidget"],[data-testid="stDecoration"],footer{display:none!important;}
+.block-container{max-width:1500px!important;padding-top:1rem!important;}
+"""
+
+THEME_CSS = _BASE_CSS + _TOUR_CSS + "</style>"
 
 
 def esc(value: object) -> str:
@@ -233,3 +276,54 @@ def brand(name: str, meta: Sequence[tuple[str, str]] = ()) -> None:
 
 def layers(spec: Sequence[tuple[str, Sequence[tuple[str, str]]]]) -> None:
     st.html(layers_html(spec))
+
+
+# --- guided tour builders -------------------------------------------------------------------------------------
+def tour_head_html(counter: str, title: str, eyebrow: str = "") -> str:
+    ey = f" <span>{esc(eyebrow)}</span>" if eyebrow else ""
+    return (f'<div class="kr-tour-eyebrow">{esc(counter)}{ey}</div><div class="kr-tour-title">{esc(title)}</div>')
+
+
+def progress_rail_html(current: int, total: int, done: Iterable[int] = ()) -> str:
+    """Segmented rail; ``current`` is 0-based, ``done`` a set of 0-based indices. Only ints reach the markup."""
+    done_set = {int(i) for i in done}
+    segs = []
+    for i in range(int(total)):
+        cls = "current" if i == int(current) else "done" if i in done_set else "todo"
+        segs.append(f'<div class="kr-rail-seg kr-rail-{cls}">{i + 1}</div>')
+    return f'<div class="kr-rail">{"".join(segs)}</div>'
+
+
+def tour_goal_html(goal: str, checklist: Sequence[str] = ()) -> str:
+    items = "".join(f"<li>{esc(c)}</li>" for c in checklist)
+    box = (f'<div class="kr-tour-list"><div class="kr-tour-list-h">&#128248; Screenshot-Checkliste</div>'
+           f"<ul>{items}</ul></div>") if items else ""
+    return f'<div class="kr-tour-goal">{esc(goal)}</div>{box}'
+
+
+def tour_caption_label_html(text: str) -> str:
+    return f'<div class="kr-tour-cap-h">{esc(text)}</div>'
+
+
+def focus_css_html() -> str:
+    return f"<style>{FOCUS_CSS}</style>"
+
+
+def tour_head(counter: str, title: str, eyebrow: str = "") -> None:
+    st.html(tour_head_html(counter, title, eyebrow))
+
+
+def progress_rail(current: int, total: int, done: Iterable[int] = ()) -> None:
+    st.html(progress_rail_html(current, total, done))
+
+
+def tour_goal(goal: str, checklist: Sequence[str] = ()) -> None:
+    st.html(tour_goal_html(goal, checklist))
+
+
+def tour_caption_label(text: str) -> None:
+    st.html(tour_caption_label_html(text))
+
+
+def focus_mode() -> None:
+    st.html(focus_css_html())

@@ -27,8 +27,8 @@ def render_flow(result: AnswerResult) -> None:
                 st.bar_chart(rows, x="Schritt", y="ms", horizontal=True, height=40 + 32 * len(rows))
 
 
-def render_tech(result: AnswerResult) -> None:
+def render_tech(result: AnswerResult, expanded: bool = False) -> None:
     with st.container(key=f"tech_{result.id}"):
-        with st.expander("Technische Details", expanded=False):
+        with st.expander("Technische Details", expanded=expanded):
             for label, value in flow.tech_facts(result, get_settings().llm_model):
                 st.markdown(f"**{label}:** {md_escape(value)}")

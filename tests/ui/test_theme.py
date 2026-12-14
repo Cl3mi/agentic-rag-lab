@@ -150,3 +150,32 @@ def test_architecture_page_has_graph_table_and_all_layers():
     assert len(at.get("graphviz_chart")) == 1
     from kmu_rag.ui.views import architecture
     assert len(architecture.LAYERS) == 6 and "Agent" in " ".join(m.value for m in at.markdown)
+
+
+# ---- guided tour builders ----------------------------------------------------------------------------------------
+def test_tour_builders_escape_and_whitelist():
+    assert_escaped(theme.tour_head_html(EVIL, EVIL, EVIL))
+    assert_escaped(theme.tour_goal_html(EVIL, [EVIL, EVIL]))
+    assert_escaped(theme.tour_caption_label_html(EVIL))
+    rail = theme.progress_rail_html(2, 5, [0, 1])
+    assert rail.count("kr-rail-seg") == 5 and rail.count("kr-rail-done") == 2 and rail.count("kr-rail-current") == 1
+    assert "kr-rail-todo" in rail
+
+
+def test_tour_css_is_constant_and_has_selectors():
+    for sel in (".st-key-tour_banner", ".st-key-tour_status", ".kr-rail-current", ".kr-tour-list"):
+        assert sel in theme.THEME_CSS
+    assert "stSidebar" in theme.FOCUS_CSS and "stToolbar" in theme.FOCUS_CSS
+    assert theme.THEME_CSS.count("<style>") == 1 and theme.THEME_CSS.endswith("</style>")
+    assert theme.focus_css_html().startswith("<style>") and "<script" not in theme.focus_css_html().lower()
+
+
+def test_tour_renderers_use_st_html(monkeypatch):
+    out = []
+    monkeypatch.setattr(theme.st, "html", lambda body, **kw: out.append(body))
+    theme.tour_head("a", "b", "c")
+    theme.progress_rail(0, 3)
+    theme.tour_goal("g", ["x"])
+    theme.tour_caption_label("l")
+    theme.focus_mode()
+    assert len(out) == 5 and all(out)

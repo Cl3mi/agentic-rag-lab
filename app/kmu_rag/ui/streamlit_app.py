@@ -13,7 +13,7 @@ import streamlit as st  # noqa: E402
 from kmu_rag import config as cfgmod  # noqa: E402
 from kmu_rag.types import ROLES  # noqa: E402
 from kmu_rag.settings import get_settings  # noqa: E402
-from kmu_rag.ui import demo, state, theme  # noqa: E402
+from kmu_rag.ui import demo, nav, state, theme, tour, tour_view  # noqa: E402
 from kmu_rag.ui.views import architecture, chat, evaluation, feedback_view, knowledge  # noqa: E402
 
 st.set_page_config(page_title="KMU-Wissensassistent", page_icon="💡", layout="wide")
@@ -34,16 +34,24 @@ with st.sidebar:
                      help="R0–R4: Retrieval-Ablation · S0: Prototyp (Zwischenbericht) · "
                           "S1: Agenten ohne Reflektor · S2: vollständiges System")
     st.button("Chat leeren", key="clear_chat", on_click=state.reset_chat)
-    demo.render_sidebar()
+    tour_view.render_sidebar_entry()
+    demo.render_sidebar(disabled=tour.is_active(st.session_state))
 
 chat_page = st.Page(chat.render, title="Chat", icon="💬", url_path="chat", default=True)
-page = st.navigation([
-    chat_page,
-    st.Page(knowledge.render, title="Wissensbasis", icon="📚", url_path="wissensbasis"),
-    st.Page(architecture.render, title="Architektur", icon="🧭", url_path="architektur"),
-    st.Page(evaluation.render, title="Evaluation", icon="📊", url_path="evaluation"),
-    st.Page(feedback_view.render, title="Feedback", icon="👍", url_path="feedback"),
-])
+pages = {
+    "chat": chat_page,
+    "knowledge": st.Page(knowledge.render, title="Wissensbasis", icon="📚", url_path="wissensbasis"),
+    "architecture": st.Page(architecture.render, title="Architektur", icon="🧭", url_path="architektur"),
+    "evaluation": st.Page(evaluation.render, title="Evaluation", icon="📊", url_path="evaluation"),
+    "feedback": st.Page(feedback_view.render, title="Feedback", icon="👍", url_path="feedback"),
+}
+nav.register(pages)
+page = st.navigation(list(pages.values()))
+step = tour.current(st.session_state)
+if step is not None and page is not pages[step.page] and tour.needs_switch(st.session_state):
+    st.switch_page(pages[step.page])  # once per step entry: no switch loop if the user navigates away
 if st.session_state.get("queued_question") and page is not chat_page:
     st.switch_page(chat_page)  # a demo button clicked on another page must ask its question in the chat
+banner_status = tour_view.render_banner()
 page.run()
+tour_view.settle(banner_status)

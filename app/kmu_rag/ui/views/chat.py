@@ -7,7 +7,7 @@ import streamlit as st
 
 from kmu_rag.answer import answer
 from kmu_rag.settings import get_settings
-from kmu_rag.ui import demo, theme
+from kmu_rag.ui import demo, theme, tour, tour_view
 from kmu_rag.ui.components import render_answer
 from kmu_rag.ui.state import (ROLE_LABELS, current_preset, friendly_error, indexed_source_count, md_escape,
                               sync_chat_role)
@@ -26,6 +26,9 @@ def render() -> None:
     st.caption(f"Angemeldet als **{ROLE_LABELS[role]}** · Preset **{md_escape(preset.name)}** · "
                "alle Daten bleiben im lokalen Netzwerk")
     messages = st.session_state.setdefault("messages", [])
+    in_tour = tour.is_active(st.session_state)
+    if not messages and not in_tour and not st.session_state.get("queued_question"):
+        tour_view.render_start_card()
     for message in messages:
         with st.chat_message(message["role"]):
             if message["role"] == "user":
@@ -33,7 +36,7 @@ def render() -> None:
             elif "error" in message:
                 st.error(message["error"])
             elif message["result"].role == role:  # defence in depth: never show another role's answer
-                render_answer(message["result"])
+                render_answer(message["result"], expanded=in_tour)
 
     # st.chat_input is None on every run that is not a submit; a demo button queues its question
     # (and role) in session state, taken exactly once here after sync_chat_role() reset the chat.

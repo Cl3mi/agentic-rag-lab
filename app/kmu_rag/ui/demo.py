@@ -54,11 +54,13 @@ def take_queued_question(state: MutableMapping) -> str | None:
     return state.pop("queued_question", None)
 
 
-def render_sidebar() -> None:
+def render_sidebar(disabled: bool = False) -> None:
     with st.sidebar:
         st.divider()
         st.subheader("Demo-Fragen")
-        st.caption("Ein Klick stellt die Frage – mit passender Rolle.")
+        st.caption("Während der Screenshot-Tour deaktiviert." if disabled
+                   else "Ein Klick stellt die Frage – mit passender Rolle.")
         for item in DEMO_QUESTIONS:
             st.button(item.label, key=f"demo_{item.key}", width="stretch",
-                      on_click=queue_question, args=(st.session_state, item), help=item.question)
+                      on_click=queue_question, args=(st.session_state, item), help=item.question,
+                      disabled=disabled)
