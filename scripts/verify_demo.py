@@ -223,7 +223,7 @@ def run_question(page, base: str, q: DemoQuestion, idx: int, args, settle) -> Qu
         res.attempts = attempt
         open_app(page, base, settle)
         before = page.locator(ANSWER).count()
-        page.locator(f".st-key-demo_{q.key} button").click()
+        page.locator(f".st-key-demo_{q.key} button").first.click()
         loc = wait_answer(page, before, args.timeout, settle)
         if loc is None:
             res.checks, res.evidence = {"answer_rendered": False}, {"error": "no answer within timeout"}
@@ -249,7 +249,7 @@ def extra_demo_from_knowledge(page, base: str, args, settle) -> dict[str, bool]:
     nav_to(page, "Wissensbasis", settle)
     on_kb = page.locator('[data-testid="stChatInput"]').count() == 0
     before = page.locator(ANSWER).count()
-    page.locator(".st-key-demo_web button").click()
+    page.locator(".st-key-demo_web button").first.click()
     loc = wait_answer(page, before, args.timeout, settle)
     chat_visible = page.locator('[data-testid="stChatInput"]').count() > 0
     out["demo_button_from_wissensbasis"] = line(
