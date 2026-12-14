@@ -7,7 +7,7 @@ x-app-env: &app-env
   IMAP_HOST: greenmail
   IMAP_PORT: "3143"
   MATTERMOST_URL: http://mattermost:8065
-  MATTERMOST_PUBLIC_URL: http://localhost:8065
+  MATTERMOST_PUBLIC_URL: http://localhost:${MATTERMOST_PORT:-8065}
   SEARXNG_URL: http://searxng:8080
   PHOENIX_COLLECTOR_ENDPOINT: http://phoenix:6006/v1/traces
   ROUNDCUBE_URL: http://localhost:${ROUNDCUBE_PORT:-8082}
@@ -81,18 +81,18 @@ services:
     image: mattermost/mattermost-preview:10.5.2
     restart: unless-stopped
     environment:
-      MM_SERVICESETTINGS_SITEURL: http://localhost:8065
+      MM_SERVICESETTINGS_SITEURL: http://localhost:${MATTERMOST_PORT:-8065}
       MM_SERVICESETTINGS_ENABLEUSERACCESSTOKENS: "true"
       MM_TEAMSETTINGS_ENABLEOPENSERVER: "true"
       MM_RATELIMITSETTINGS_ENABLE: "false"
     ports:
-      - "127.0.0.1:8065:8065"
+      - "127.0.0.1:${MATTERMOST_PORT:-8065}:8065"
 
   searxng:
     image: searxng/searxng@sha256:2c7656ab9a5f6d50783c9345174d126c070de859ac784045b603b90db7effcd0  # tag "latest" as of 2026-12-12 (2026.12.12-24d2ed53d)
     restart: unless-stopped
     environment:
-      SEARXNG_BASE_URL: http://localhost:8080/
+      SEARXNG_BASE_URL: http://localhost:${SEARXNG_PORT:-8080}/
     # explicit resolvers: the host's IPv6 resolver is unreachable from the container (8 s lookups, engine timeouts)
     dns:
       - 1.1.1.1
@@ -100,7 +100,7 @@ services:
     volumes:
       - ./docker/searxng/settings.yml:/etc/searxng/settings.yml:ro
     ports:
-      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:${SEARXNG_PORT:-8080}:8080"
 
   phoenix:
     image: arizephoenix/phoenix:version-8.0.0
@@ -110,7 +110,7 @@ services:
     volumes:
       - phoenix:/mnt/data
     ports:
-      - "127.0.0.1:6006:6006"
+      - "127.0.0.1:${PHOENIX_PORT:-6006}:6006"
 
   app:
     build: .
@@ -125,7 +125,7 @@ services:
       - ./models:/app/models
       - ./sources.yaml:/app/sources.yaml:ro
     ports:
-      - "127.0.0.1:8501:8501"
+      - "127.0.0.1:${APP_PORT:-8501}:8501"
     depends_on:
       ollama-init:
         condition: service_completed_successfully

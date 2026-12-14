@@ -1,0 +1,8 @@
+# docker-compose.mac.yml - use together with docker-compose.yml (see start.sh).
+# Docker Desktop on macOS has no NVIDIA GPU: drop the reservation so Ollama runs on CPU.
+services:
+  ollama:
+    deploy: !reset null
+  mattermost:
+    # mattermost-preview is amd64-only; Docker Desktop emulates it on Apple silicon (slow first boot).
+    platform: linux/amd64
