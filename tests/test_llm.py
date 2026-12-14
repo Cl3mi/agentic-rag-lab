@@ -30,3 +30,9 @@ def test_ollama_chat_has_request_timeout():
     chat = llm.get_chat()
     assert llm.LLM_TIMEOUT_S == 120
     assert chat.client_kwargs == {"timeout": llm.LLM_TIMEOUT_S}
+
+
+def test_ollama_chat_caps_generated_tokens():
+    # a runaway small model must not hold a call open for minutes (httpx timeout is per read only)
+    assert llm.get_chat().num_predict == llm.NUM_PREDICT_TEXT
+    assert llm.get_chat(json_mode=True).num_predict == llm.NUM_PREDICT_JSON

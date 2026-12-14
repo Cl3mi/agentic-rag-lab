@@ -11,6 +11,10 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from kmu_rag.settings import get_settings
 
 LLM_TIMEOUT_S = 120  # request timeout so a hung Ollama cannot block the UI forever
+# httpx's timeout is per read, not a total deadline: a small model that runs away in JSON mode (endless
+# whitespace/tokens) never trips it (seen live: one 605 s rewrite call). Cap the generated tokens instead.
+NUM_PREDICT_JSON = 768
+NUM_PREDICT_TEXT = 1536
 
 _factory: Callable[..., BaseChatModel] | None = None
 
@@ -28,6 +32,7 @@ def get_chat(json_mode: bool = False, model: str | None = None, temperature: flo
     s = get_settings()
     kwargs = {"format": "json"} if json_mode else {}
     return ChatOllama(model=model or s.llm_model, base_url=s.ollama_url, temperature=temperature,
+                      num_predict=NUM_PREDICT_JSON if json_mode else NUM_PREDICT_TEXT,
                       client_kwargs={"timeout": LLM_TIMEOUT_S}, **kwargs)
 
 
