@@ -124,6 +124,7 @@ services:
       - ./var:/app/var
       - ./models:/app/models
       - ./sources.yaml:/app/sources.yaml:ro
+      - ./results/final:/app/results/final:ro   # committed evaluation results for the Evaluation page
     ports:
       - "127.0.0.1:${APP_PORT:-8501}:8501"
     depends_on:

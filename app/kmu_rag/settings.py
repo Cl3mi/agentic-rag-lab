@@ -37,6 +37,7 @@ class Settings:
     phoenix_endpoint: str
     roundcube_url: str
     sync_interval_s: int
+    results_dir: Path
 
 
 @lru_cache(maxsize=1)
@@ -64,4 +65,5 @@ def get_settings() -> Settings:
         phoenix_endpoint=_env("PHOENIX_COLLECTOR_ENDPOINT", ""),
         roundcube_url=_env("ROUNDCUBE_URL", "http://localhost:8082"),
         sync_interval_s=int(_env("SYNC_INTERVAL_S", "300")),
+        results_dir=Path(_env("RESULTS_DIR", "results/final")),
     )

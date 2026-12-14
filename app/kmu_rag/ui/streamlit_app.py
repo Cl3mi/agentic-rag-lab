@@ -14,7 +14,7 @@ from kmu_rag import config as cfgmod  # noqa: E402
 from kmu_rag.types import ROLES  # noqa: E402
 from kmu_rag.settings import get_settings  # noqa: E402
 from kmu_rag.ui import demo, state, theme  # noqa: E402
-from kmu_rag.ui.views import architecture, chat, feedback_view, knowledge  # noqa: E402
+from kmu_rag.ui.views import architecture, chat, evaluation, feedback_view, knowledge  # noqa: E402
 
 st.set_page_config(page_title="KMU-Wissensassistent", page_icon="💡", layout="wide")
 theme.inject_theme()
@@ -41,6 +41,7 @@ page = st.navigation([
     chat_page,
     st.Page(knowledge.render, title="Wissensbasis", icon="📚", url_path="wissensbasis"),
     st.Page(architecture.render, title="Architektur", icon="🧭", url_path="architektur"),
+    st.Page(evaluation.render, title="Evaluation", icon="📊", url_path="evaluation"),
     st.Page(feedback_view.render, title="Feedback", icon="👍", url_path="feedback"),
 ])
 if st.session_state.get("queued_question") and page is not chat_page:
