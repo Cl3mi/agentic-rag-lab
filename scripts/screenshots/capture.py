@@ -34,7 +34,7 @@ ASSET = Path(__file__).parent / "assets" / "Kantine_Speiseplan_KW03.md"
 APP = os.getenv("APP_URL", "http://localhost:8501")
 PHOENIX = os.getenv("PHOENIX_URL", "http://localhost:6006")
 ANSWER_TIMEOUT_S = 300
-UPLOAD_QUESTION = "Was gibt es am Mittwoch in der Kantine und was kostet es?"
+UPLOAD_QUESTION = "Welches Gericht gibt es laut Speiseplan KW 03 am Mittwoch in unserer Firmenkantine und was kostet es?"
 REFUSAL_MARKERS = ("kann ich nicht beantworten", "keine ausreichend", "nicht in der wissensbasis", "keine informationen")
 ROLE_LABELS = {"manager": S["role_manager"], "user": S["role_user"]}
 
@@ -158,32 +158,53 @@ def expert_mode(page: Page) -> None:
     page.locator(S["preset_select"]).first.scroll_into_view_if_needed()
 
 
+def _report_text(page: Page) -> str:
+    return page.locator(S["sync_report"]).inner_text() if page.locator(S["sync_report"]).count() else ""
+
+
+def _wait_for_new_report(page: Page, before: str, timeout: float = 240) -> None:
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        cur = _report_text(page)
+        if cur and cur != before:
+            return
+        time.sleep(1)
+    raise TimeoutError("no new sync report appeared")
+
+
 def upload(page: Page) -> None:
     open_app(page, S["nav_knowledge"])
     set_role(page, "manager")  # only managers see the role selection
+    before = _report_text(page)
     page.locator(S["file_input"]).first.set_input_files(str(ASSET))
     settle(page, 1.0)
     page.locator(S["upload_submit"]).click()
-    settle(page, 2.0)
+    _wait_for_new_report(page, before)
+    settle(page, 1.5)
 
 
 def sync_diff(page: Page) -> None:
+    """Re-upload the same file with one more line: the sync report must show 1 geändert + re-embedded chunks."""
+    import tempfile
+
     open_app(page, S["nav_knowledge"])
     set_role(page, "manager")
-    before = page.locator(S["sync_report"]).inner_text() if page.locator(S["sync_report"]).count() else ""
-    page.locator(S["sync_now"]).click()
-    deadline = time.time() + 180
-    while time.time() < deadline:
-        cur = page.locator(S["sync_report"]).inner_text() if page.locator(S["sync_report"]).count() else ""
-        if cur and cur != before:
-            break
-        time.sleep(1)
-    settle(page, 1.0)
+    with tempfile.TemporaryDirectory() as tmp:
+        changed = Path(tmp) / ASSET.name
+        changed.write_text(ASSET.read_text(encoding="utf-8") + "\n## Freitag, 23. Jänner 2026\n\nGemüselasagne. Preis: 7,20 €.\n", encoding="utf-8")
+        before = _report_text(page)
+        page.locator(S["file_input"]).first.set_input_files(str(changed))
+        settle(page, 1.0)
+        page.locator(S["upload_submit"]).click()
+        _wait_for_new_report(page, before)
+    settle(page, 1.5)
 
 
 def after_sync_answer(page: Page) -> None:
     open_app(page)
-    ask(page, UPLOAD_QUESTION, "user", retries=2)
+    answer = ask(page, UPLOAD_QUESTION, "user", retries=4)
+    if is_refusal(answer):
+        raise AssertionError("the uploaded document was not used to answer (model refused 5 times)")
 
 
 def feedback_given(page: Page) -> None:
