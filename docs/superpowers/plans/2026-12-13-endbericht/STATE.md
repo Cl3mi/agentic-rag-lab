@@ -1,9 +1,10 @@
 # State: Endbericht final system
 
 Plan: `docs/superpowers/plans/2026-12-13-endbericht/00-index.md` (index + contracts; milestone files `01-…` to `09-…` in the same directory)
-Milestone: M4 retrieval — COMPLETE and checkpointed (tasks 1-7 + review-fix round). M3 complete too (spaCy wheels installed in M4). Next: M5 `05-agents.md`.
+Milestone: M5 agents — COMPLETE and checkpointed (tasks 1-9 + live-smoke fixes + review-fix round; the review's Python-sandbox escape probing was NOT completed, see below). M1–M4 complete. Next: M6 `06-ui-and-tracing.md`.
 
 ## Completed task IDs
+- M5 Tasks 1-9 (all) + live-smoke fixes (a0dc583, 2ad2413, 29a7973, 834113c, daf34e5) + review fixes (46c267c, cd46bf2). Commits 1243c00 … daf34e5.
 - M4 Tasks 1-7 (all) + M4 review-fix round (commits 2a61839 … 607d97f).
 - M3 Tasks 1-8 (all, Task 4 partial: spaCy from PyPI only) + M3 review-fix rounds A and B (commits 1fc95b4 … e1e3300).
 - M1 Tasks 1-18 (all) + M1 review-fix round (see git history up to `29c229b`).
@@ -44,6 +45,18 @@ Milestone: M4 retrieval — COMPLETE and checkpointed (tasks 1-7 + review-fix ro
   - BM25 tokenization changed → any earlier R2–R4 numbers must be re-run.
 - **Carry-overs (not fixed):** BM25 IDF/avgdl are computed over all chunks including manager-only (weak rank side channel; per-role indexes would fix it; documented in `get_bm25` docstring). M5 must still honour `legacy_grader` (R0–R4 stop after generate) and M1's empty-retrieval / ungraded-docs carry-overs.
 
+## M5 summary (agents)
+- `uv run pytest -q` = 586 passed, 2 deselected (~30 s).
+- Delivered: sandbox runner (`sandbox/runner.py`: run_python AST allow-list + audit hook + rlimits in a child `python -I`, run_sql read-only + authorizer with a required `allowed_tables`, `resolve_dataset_path`), agents (steps/context/prompts, manager rules+LLM, web search via SearXNG, data analysis with role catalog, retrieval agent + grading, generation with `<KONTEXT>` delimiters and citation check, reflector/rewrite, S0 legacy grader), `graph.py` (`build_graph(config)` lru_cached, role only in state, `data_failed` sticky, routing on `original_question`, max 3 runs then `REFUSAL_DE`), final `answer()`, `DEFAULT_PRESET = "S2"`, `AnswerResult.fallback_from`, `scripts/smoke_agents.py` (live smoke; output in `var/smoke_agents.txt`).
+- Live smoke (llama3.2:3b on ollama-dev :11434; run with `OLLAMA_URL=http://localhost:11434`): user retail question → data route, csv:retail source, answered; manager spend question → data route, csv:spend source, answered; user spend question → refused (no spend source, no spend numbers); weather → web route with 5 SearXNG results, answered; "Geschäftsführer des Mondes" → web, answered; sick-days → internal by rule, reflector rejects (3B reflector is strict) → German refusal after 3 runs, HR PDF in sources.
+- **Things the live run found that unit tests missed (all fixed):** the 3B model names data targets without `.csv`, writes bare expressions instead of `result = ...`, picks `kind: sql` for CSVs, adds stray trailing `}`; the reflector's German rewrite moved sick-days from the HR rule to the LLM router (now routes on `original_question`); SearXNG container DNS was 8 s (IPv6 resolver) → `dns: [1.1.1.1, 8.8.8.8]` for searxng in compose; one LLM call ran 605 s (JSON-mode runaway; httpx timeout is per-read) → `num_predict` cap in `llm.get_chat`.
+- **RBAC/security facts for M6–M9:** data-route targets resolve only inside the role's catalog (`data_analysis.catalog(role)`, stem/`csv:`/`sql:` spellings accepted, kind taken from the dataset); `allowed_tables`/`dfs` come from the role's catalog, never from LLM output; SQL denial text is one generic string (`runner.DENIED_TEXT`, no table-existence oracle); web search sends only `original_question` (never the rewrite, never internal text); reflector `reason` is display-only; all untrusted text in prompts sits in delimited blocks (`prompts.neutralise/block`); all Step strings/data pass `scrub_host_paths`; `technical_error` in the data_analysis step data must not be rendered to end users.
+- **Residual risk to state in the Endbericht:** the Python sandbox is prototype-grade (subprocess + name-based AST allow-list + audit hook + rlimits, same OS user, no seccomp/namespace). The milestone reviewer's static scan found module objects reachable by names the AST filter does not block (e.g. `re.functools`, `np.polynomial.polyutils.operator`); not exploited, and the reviewer's own escape-probing was stopped by a safety classifier, so **no independent adversarial test of the Python sandbox exists**. The role whitelist (catalog) is the real RBAC layer; for any real deployment run the sandbox in a container/seccomp. The data agent only ever passes the role's own CSVs to the child.
+- Review coverage gaps (not done): prompt-injection experiments against router/analyst with poisoned retrieved text beyond the unit tests; M6/M8 contract conformance review; test-gap review.
+- Known model-quality limits (3B): reflector rejects acceptable answers often (→ refusals after 3 runs), manager-spend plan needed a retry; M8 should record these, consider a larger judge/answer model.
+- **Behaviour M6/M8 must know:** step data keys per the plan plus `technical_error` (data_analysis) and `invalid_citations` (generate); `FinetunedModelMissing` propagates from `answer()` (catch in UI); denial text changed to "Zugriff verweigert oder Tabelle unbekannt"; prompt text now has `<KONTEXT>/<ANTWORT>/<DOKUMENT>/<DATENQUELLEN>` blocks (prompt snapshots differ); web retries re-search the same original question; `gave_up` answers still carry the last documents as `sources` (UI may hide them).
+- New-source default is permissive (`sources.yaml` default [manager,user]): operators must add an explicit rule for every new private CSV/table/channel (M9 docs).
+
 ## Environment facts (differ from the plan text)
 - **Ports:** `ollama-dev` (standalone, GPU, llama3.2:3b) stays on :11434 and must keep running. The compose Ollama is on **:11435** (`OLLAMA_PORT`), Roundcube on **:8082** (8081 is taken by `rag-lab-adminer`). All compose ports are bound to `127.0.0.1`. Plan text in `00-index.md` / `09-deliverables.md` still says 11434/8081 (M9 must use 11435/8082).
 - **Two Ollamas on one 6 GB GPU:** `ollama-dev` has the M1 model; the compose Ollama has its own `llama3.2:3b` copy. Run generation against one at a time. App default `OLLAMA_URL` is still `http://localhost:11434` (host) — the compose app uses `http://ollama:11434` internally.
@@ -55,7 +68,7 @@ Milestone: M4 retrieval — COMPLETE and checkpointed (tasks 1-7 + review-fix ro
 - Image tags (all verified to exist): ollama 0.40.17, greenmail/standalone 2.1.2, roundcubemail 1.6.9-apache, mattermost-preview 10.5.2, phoenix version-8.0.0, searxng pinned by digest (tag 2026.12.12-24d2ed53d).
 
 ## What's next
-- M5 (`05-agents.md`): agents (retrieval/SQL/web/etc.), consume `legacy_grader`, empty-retrieval refusal, SQL tool table allow-list (M2 carry-over: `db_path` RBAC bypass; resolve metadata paths by basename vs `settings.data_dir`), catch `FinetunedModelMissing`. Read M1/M2 carry-overs in `00-index.md` and the M4 summary above first.
+- M6 (`06-ui-and-tracing.md`): Streamlit UI (chat, steps view, sources, upload/sync, role switch), Phoenix tracing; UI process is the syncer; catch `FinetunedModelMissing`; don't render `technical_error`/`generate.context` inline; hide sources on `gave_up`; M3 carry-over I8 (embedding under store lock). Read M5 summary above first.
 - Execution method unchanged: one fresh Sonnet implementer per task (read only that task's line range + index), controller verifies commit + tests, milestone-level review (code-reviewer agent), fixes as a separate task, then this checkpoint. Commit trailer: `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`.
 
 ## Decisions / deviations since the plan was written
