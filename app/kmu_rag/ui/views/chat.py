@@ -1,0 +1,47 @@
+"""Chat page: questions go through answer(); every answer shows sources, Entscheidungsweg, feedback."""
+from __future__ import annotations
+
+import logging
+
+import streamlit as st
+
+from kmu_rag.answer import answer
+from kmu_rag.ui.components import render_answer
+from kmu_rag.ui.state import ROLE_LABELS, current_preset, friendly_error, md_escape, sync_chat_role
+
+log = logging.getLogger(__name__)
+
+
+def render() -> None:
+    st.title("💬 Wissensassistent")
+    role = sync_chat_role()  # drops history produced under another role
+    preset = current_preset()
+    st.caption(f"Angemeldet als **{ROLE_LABELS[role]}** · Preset **{md_escape(preset.name)}** · "
+               "alle Daten bleiben im lokalen Netzwerk")
+    messages = st.session_state.setdefault("messages", [])
+    for message in messages:
+        with st.chat_message(message["role"]):
+            if message["role"] == "user":
+                st.text(message["content"])
+            elif "error" in message:
+                st.error(message["error"])
+            elif message["result"].role == role:  # defence in depth: never show another role's answer
+                render_answer(message["result"])
+
+    question = st.chat_input("Frage an die Wissensbasis …", key="chat_input")
+    if not question:
+        return
+    messages.append({"role": "user", "content": question})
+    with st.chat_message("user"):
+        st.text(question)
+    with st.chat_message("assistant"):
+        with st.spinner("Die Agenten arbeiten …"):
+            try:
+                result = answer(question, role=role, config=preset)
+            except Exception as exc:  # FinetunedModelMissing, LLM outage, ...: message only, no traceback
+                log.exception("answer() failed")
+                messages.append({"role": "assistant", "error": friendly_error(exc)})
+                st.rerun()
+                return
+    messages.append({"role": "assistant", "result": result})
+    st.rerun()

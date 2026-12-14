@@ -9,7 +9,8 @@ import streamlit as st
 
 from kmu_rag import feedback
 from kmu_rag.types import AnswerResult, Source, Step
-from kmu_rag.ui.state import md_escape, resolve_file, role_badge, safe_web_url, visible_sources
+from kmu_rag.ui.state import (md_escape, resolve_file, role_badge, safe_web_url, strip_markdown_images,
+                              visible_sources)
 
 TYPE_ICONS = {"pdf": "📄", "text": "📝", "csv": "📊", "sql": "🗄️", "mail": "✉️", "chat": "💬", "web": "🌐"}
 TYPE_LABELS = {"pdf": "Dokument", "text": "Dokument", "csv": "CSV-Daten", "sql": "Datenbank",
@@ -25,7 +26,7 @@ CHECK = {True: "✅", False: "❌"}
 
 def render_answer(result: AnswerResult) -> None:
     with st.container(key=f"answer_{result.id}"):
-        st.markdown(result.answer)
+        st.markdown(strip_markdown_images(result.answer))
         if result.gave_up:
             st.warning("Der Reflektor-Agent konnte nach drei Durchläufen keine ausreichend belegte "
                        "Antwort finden.")

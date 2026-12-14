@@ -16,7 +16,8 @@ from kmu_rag import config as cfgmod
 from kmu_rag.config import FinetunedModelMissing, PipelineConfig, get_preset
 from kmu_rag.ingestion.sync import get_sync_service
 from kmu_rag.settings import get_settings
-from kmu_rag.types import AnswerResult, Source
+from kmu_rag.tracing import setup_tracing
+from kmu_rag.types import ROLES, AnswerResult, Source
 
 log = logging.getLogger(__name__)
 
@@ -33,6 +34,49 @@ def ensure_background_sync():
     service = get_sync_service()
     service.start_background(get_settings().sync_interval_s, run_immediately=True)
     return service
+
+
+@st.cache_resource
+def init_tracing() -> bool:
+    """Set up Phoenix tracing once per server process; a missing/unreachable Phoenix never raises."""
+    try:
+        return setup_tracing()
+    except Exception as exc:  # setup_tracing already swallows errors; belt and braces
+        log.warning("Tracing setup failed: %s", exc)
+        return False
+
+
+def current_role() -> str:
+    """The sidebar's role; anything unknown falls back to the least privileged role."""
+    role = st.session_state.get("role", "user")
+    return role if role in ROLES else "user"
+
+
+def reset_chat() -> None:
+    st.session_state["messages"] = []
+    st.session_state["feedback_given"] = {}
+    st.session_state["chat_role"] = current_role()
+
+
+def sync_chat_role() -> str:
+    """Return the current role and drop the chat if it was produced under another role.
+
+    A manager's answers may contain manager-only content and must never stay visible after the
+    role is switched (also covers switches that happen while another page is shown).
+    """
+    role = current_role()
+    if st.session_state.get("chat_role") != role:
+        reset_chat()
+    return role
+
+
+_MD_IMAGE = re.compile(r"!\[[^\]]*\]\((?:[^()]|\([^)]*\))*\)|!\[[^\]]*\]\[[^\]]*\]|<img\b[^>]*>?",
+                       re.IGNORECASE)
+
+
+def strip_markdown_images(text: str) -> str:
+    """Remove markdown/HTML images from LLM output so rendering never fetches remote URLs."""
+    return _MD_IMAGE.sub("", str(text))
 
 
 def current_preset() -> PipelineConfig:
