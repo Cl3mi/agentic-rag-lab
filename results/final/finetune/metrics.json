@@ -1,0 +1,35 @@
+{
+  "test_pairs": 51,
+  "test_documents": [
+    "file:Marketing_Electric_Inc.pdf",
+    "mail:INBOX/m03-wartung",
+    "mail:Management/m13-schweiz",
+    "mail:Support/m07-firmware",
+    "mail:Vertrieb/m06-alpenhotel"
+  ],
+  "corpus_chunks": 303,
+  "models": {
+    "base": "intfloat/multilingual-e5-base",
+    "finetuned": "models/e5-electric-ft"
+  },
+  "metrics": {
+    "base": {
+      "n": 51,
+      "chunk_recall@1": 0.6471,
+      "chunk_recall@5": 0.8039,
+      "chunk_mrr": 0.7171,
+      "source_recall@1": 0.7843,
+      "source_recall@5": 0.9216,
+      "source_mrr": 0.8415
+    },
+    "finetuned": {
+      "n": 51,
+      "chunk_recall@1": 0.8627,
+      "chunk_recall@5": 1.0,
+      "chunk_mrr": 0.9248,
+      "source_recall@1": 0.9412,
+      "source_recall@5": 1.0,
+      "source_mrr": 0.9706
+    }
+  }
+}

@@ -84,21 +84,25 @@ Milestone: M5 agents — COMPLETE and checkpointed (tasks 1-9 + live-smoke fixes
 - R4 check (`answer(..., 'user', 'R4')`): English sick-days question → "10 Tage", source `file:HRPolicies_ElectricInc.pdf`, `fallback_from=None`; German phrasing refused after 3 runs (3B model behaviour, as in M5/M6).
 - Note for M8: pair generation questions often mixed German/English; test pairs overlap domain with the M8 eval items only through the same corpus — evaluate fine-tuned vs base on M8's own test set to avoid overclaiming.
 
-## M8 — Evaluation (done, checkpointed; web category needs re-run, see below)
+## M8 — Evaluation (done, checkpointed)
 - Suite: 747 passed. Commits 423fdd6…8813323 (tasks), 4f6c0b2 (refusal override). Legacy `app/evaluation/` removed. Targets `make eval`, `eval-smoke`, `eval-report`.
 - Test set: 61 items (pdf 21, mail_chat 10, data 10, web 5, rbac 6, unanswerable 5, sync 4), grounded in the real corpus (reference values recomputed from CSV/SQL/PDF); `Electric_Inc_Time_System.pdf` duplicates Onboarding sections so both count as expected sources.
 - Run: host CLIs with `VAR_DIR=var/host OLLAMA_URL=http://localhost:11435` (generation llama3.2:3b, judge qwen2.5:7b, both in compose Ollama, 3 runs majority). Output `results/final-eval/` (gitignored; M9 snapshots to `results/final/`). 0 errors in all 8 presets.
 - **Judge fix:** a refusal on an answerable item is scored correctness=1 deterministically (`override: refusal_on_answerable`) because the 7B judge gave 5/5 to such rows when context was empty.
 - **Retrieval track (R0–R4, internal+all items):** correct-rate R0 54.1 %, R1 59.0 %, R2 59.0 %, R3 62.3 %, R4 65.6 %; recall@5 0.80/0.79/0.77/0.75/0.82; MRR 0.76/0.79/0.77/0.71/0.74. Best = R4 (= `BEST_RETRIEVAL`, no change). Recall/MRR differences are small and non-monotonic; correct-rate is dominated by the 3B generator/grader refusing (false-refusal 30–42 %).
 - **System track:** correct S0 41.0 %, S1 36.1 %, S2 32.8 %; hallucination 0 / 13.1 / 1.6 %; routing accuracy S1/S2 50.8 %; RBAC leak rate 0 % for all three; correct refusals 100/90.9/100 %; latency median 2.8/4.1/5.2 s, p95 16.1/12.8/29.7 s. **The full agent system (S2) did NOT beat the legacy baseline (S0) with llama3.2:3b** — report this honestly: reflector/grader over-rejection (false-refusal S2 76 %, gave-up 80 %) and 3B router errors (internal questions routed to web) dominate. S2's strengths here: no leaks, correct refusals, data route 50 %, rbac 67 %.
-- **Web category invalid:** SearXNG's upstream engines were rate-limited/CAPTCHA'd (duckduckgo CAPTCHA, google cse suspended) during the run, so web-route rows got 0 results (web 0 % for S1/S2; many wrongly web-routed rows also had 0 sources). This is an environment limit (scraped public engines), not a pipeline measurement. Re-run web rows after engine cooldown if possible, otherwise state it in the Endbericht.
+- **Web category:** in the first system run SearXNG's two enabled engines were CAPTCHA'd/suspended (web 0 %). Fixed by enabling bing/brave/wikipedia/mojeek/startpage in `docker/searxng/settings.yml` (commit after 8813323); all S1/S2 rows routed to web (58) were deleted and regenerated+rejudged (backup `results/final-eval.bak-pre-web-rerun`). Final: web 40 % for S1/S2, S2 correct 36.1 %, S1 39.3 %, S0 41.0 %, S2 median latency 14.4 s (before: 5.2 s because web rows were empty failures), hallucination S1 13.1 % / S2 3.3 %, RBAC leak 0 % all presets, 0 errors.
 - Sync scenario items: S2 before 50 % → after 50 % (small n=4 items; includes homeoffice contradiction mail).
 - Note: `make seed` was needed after a Docker restart (GreenMail lost mail); host indexes rebuilt; `var/host/mattermost_token` copied for host chat sync.
 
-## M9 — Deliverables (Tasks 1–5 done: selectors, capture script, fill_report, German template, RUNBOOK; commits 173abdf…24fcfa9). Task 6 (screenshots, snapshot, filled report) pending.
+## M9 — Deliverables (done, checkpointed)
+- Commits 173abdf…24fcfa9 (selectors, capture, fill_report, template, RUNBOOK) + capture fixes + final snapshot commit. `results/final/` force-added: summary/tables/rows/judgments/run_config, 6 charts, finetune metrics, 19 screenshots (+index.md). `docs/Endbericht_Entwurf.md` generated with 130 tokens, 0 missing, 0 open markers; 5 spot-checked numbers match summary.csv/metrics.json; all images resolve.
+- Screenshots: 19/19 captured live. Capture fixes: Mattermost login uses `#input_loginId`, "View in Browser" interstitial, onboarding tour disabled via admin-token preference API (task-list prefs), default demo creds `Admin-Passw0rd!`; upload/sync scenarios wait for the sync report (11 re-uploads a changed file → "1 geändert"); shots 01/02/13 use the S1 preset in expert mode and proven demo phrasings (`DEMO_Q`) because the 3B reflector of S2 rejects acceptable sick-days/mail answers (reproduced directly: reflector says "deckt nur … ab"). Shots 08/07 intentionally show refusals.
+- Honest headline for the Endbericht: with llama3.2:3b the full agent system (S2 36.1 %) does not beat the single-agent baseline (S0 41.0 %); S2 adds data/web capabilities, zero RBAC leaks on the test set, correct refusals; fine-tuned embedder improves held-out retrieval (n=51, small).
+- Demo upload `Kantine_Speiseplan_KW03.md` deleted again after capture.
 
 ## What's next
-- M9 Task 6.
+- Done with the planned scope. Not pushed; ask before pushing/PR.
 
 ## Decisions / deviations since the plan was written
 - M1: `tests/conftest.py` imports kmu_rag modules via `_optional()`; `fetch_all` returns a 3-tuple; locks; `answer()` error boundary (see `00-index.md` "M1 API additions").

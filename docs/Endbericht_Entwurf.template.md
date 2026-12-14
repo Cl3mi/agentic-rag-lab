@@ -23,7 +23,12 @@ finale Konfiguration erreicht eine Antwortkorrektheit von {{metric:S2:correct_ra
 bei einer medianen Antwortzeit von {{metric:S2:latency_median_ms:s}}. Die Ausgabe vertraulicher Inhalte an unberechtigte Rollen wurde gesondert gemessen
 (RBAC-Leak-Rate {{metric:S2:rbac_leak_rate:pct}}).
 
-<!-- AUSWERTUNG: Die RBAC-Leak-Rate für S0, S1 und S2 sachlich einordnen (bei 0 ausdrücklich nur für die Testfragen des Testsets, nicht als Sicherheitsbeweis; bei Werten über 0 die gefundenen Leaks beschreiben). Ein bis zwei Sätze zur Gesamtbewertung der Praxistauglichkeit ergänzen. -->
+Die RBAC-Leak-Rate liegt für S0 bei {{metric:S0:rbac_leak_rate:pct}}, für S1 bei {{metric:S1:rbac_leak_rate:pct}} und für S2 bei
+{{metric:S2:rbac_leak_rate:pct}}. Das gilt ausdrücklich nur für die {{count:testset:rbac}} RBAC-Fragen und die Rollenzuordnung der übrigen
+Testfragen des Testsets und ist kein Sicherheitsbeweis. Die Gesamtbewertung fällt zweigeteilt aus: Zugriffskontrolle, Quellenangaben
+und ehrliche Ablehnung funktionieren, die Antwortkorrektheit des Gesamtsystems ({{metric:S2:correct_rate:pct}} bei S2) liegt mit dem lokalen
+3B-Modell jedoch nicht über dem Einzelagenten-Ausgangssystem S0 ({{metric:S0:correct_rate:pct}}). Für den produktiven Einsatz ist daher ein
+leistungsfähigeres lokales Modell nötig.
 
 ## 2. Umsetzung des Forschungsprojekts
 
@@ -206,7 +211,13 @@ RBAC-Leak-Rate, Anteil korrekter Ablehnungen, Anzahl der Reflektor-Durchläufe u
 
 ![Antwortkorrektheit R0–R4](../results/final/charts/correctness_retrieval.png)
 
-<!-- AUSWERTUNG: 3–5 Sätze: Welche Maßnahme brachte den größten Zuwachs, welche keinen oder einen negativen Effekt? Welche R-Konfiguration wurde als Basis für S1/S2 gewählt (siehe tables.md, „Beste Retrieval-Konfiguration") und warum? -->
+Die Antwortkorrektheit steigt von {{metric:R0:correct_rate:pct}} (R0) über {{metric:R1:correct_rate:pct}} (R1), {{metric:R2:correct_rate:pct}} (R2) und
+{{metric:R3:correct_rate:pct}} (R3) auf {{metric:R4:correct_rate:pct}} (R4). Den größten einzelnen Zuwachs bringt bereits der Wechsel auf die Hybrid-Suche (R1);
+R2 bringt gegenüber R1 keinen Zuwachs, R3 und R4 verbessern die Korrektheit jeweils um wenige Prozentpunkte. Die reinen Rangmetriken bewegen sich dagegen kaum und nicht monoton: Der MRR beträgt
+{{metric:R0:mrr}} (R0), {{metric:R1:mrr}} (R1) und {{metric:R3:mrr}} (R3), der Recall@5 {{metric:R0:recall@5}} (R0) gegenüber {{metric:R4:recall@5}} (R4). Das
+Re-Ranking verbessert den MRR in dieser Messung nicht, die Hybrid-Suche nur geringfügig. Bei {{count:testset:pdf}} PDF-Fragen und
+insgesamt {{count:testset}} Testfragen sind Unterschiede von wenigen Prozentpunkten nicht belastbar. Als Basis für S1 und S2 wurde R4
+gewählt, weil diese Konfiguration die höchste Antwortkorrektheit erreichte (siehe „Beste Retrieval-Konfiguration" in tables.md).
 
 ### 3.3 Fine-Tuning des Embedding-Modells
 
@@ -217,7 +228,11 @@ Auf den zurückgehaltenen Testdokumenten (nicht im Training enthalten) ergaben s
 | Basismodell | {{ft:base:chunk_recall@1}} | {{ft:base:chunk_recall@5}} | {{ft:base:chunk_mrr}} | {{ft:base:source_recall@5}} | {{ft:base:source_mrr}} |
 | nachtrainiert | {{ft:finetuned:chunk_recall@1}} | {{ft:finetuned:chunk_recall@5}} | {{ft:finetuned:chunk_mrr}} | {{ft:finetuned:source_recall@5}} | {{ft:finetuned:source_mrr}} |
 
-<!-- AUSWERTUNG: 2–3 Sätze: Effekt des Fine-Tunings auf den zurückgehaltenen Dokumenten und im Vergleich R3 → R4; bei kleinem oder negativem Effekt die Korpusgröße als Grund nennen. -->
+Auf den zurückgehaltenen Dokumenten verbessert das Fine-Tuning den Chunk-MRR von {{ft:base:chunk_mrr}} auf {{ft:finetuned:chunk_mrr}} und
+den Recall@5 von {{ft:base:chunk_recall@5}} auf {{ft:finetuned:chunk_recall@5}}. Im Ende-zu-Ende-Vergleich der Konfigurationen R3 und R4 steigt der Recall@5 von
+{{metric:R3:recall@5}} auf {{metric:R4:recall@5}} und der MRR von {{metric:R3:mrr}} auf {{metric:R4:mrr}}. Mit nur {{ft:test_pairs}} Testfragen aus
+{{ft:test_documents}} Dokumenten, die dieselbe synthetische Verteilung wie die Trainingsdaten haben, ist das ein Hinweis auf einen Domäneneffekt,
+kein allgemeiner Leistungsnachweis.
 
 ### 3.4 Ergebnisse der Systemevaluation
 
@@ -247,7 +262,15 @@ Die Synchronisationsfragen wurden vor und nach einer Änderung der zugrunde lieg
 waren {{metric:S2:sync_before_correct:pct}} der Antworten korrekt, nach Änderung und automatischer Synchronisation
 {{metric:S2:sync_after_correct:pct}}.
 
-<!-- AUSWERTUNG: 4–6 Sätze: Beitrag von Routing und Reflektor (S0 → S1 → S2), auffällige Kategorien aus Tabelle 4 in tables.md, Verhalten bei nicht beantwortbaren Fragen und bei Zugriffskontrolle. -->
+Der Übergang von S0 zu S1 und S2 verbessert die Gesamtkorrektheit nicht ({{metric:S0:correct_rate:pct}}, {{metric:S1:correct_rate:pct}},
+{{metric:S2:correct_rate:pct}}), eröffnet aber Fragetypen, die S0 nicht beantworten kann: Datenanalyse ({{metric:S0:correct_rate@data:pct}} bei S0,
+{{metric:S2:correct_rate@data:pct}} bei S2) und Websuche ({{metric:S0:correct_rate@web:pct}} bei S0, {{metric:S2:correct_rate@web:pct}} bei S2). Bei PDF-Fragen
+schneidet das Mehragentensystem schlechter ab ({{metric:S2:correct_rate@pdf:pct}} bei S2 gegenüber {{metric:S0:correct_rate@pdf:pct}} bei S0). Zwei Ursachen sind
+in den Zeilen sichtbar: Die Routing-Genauigkeit liegt bei nur {{metric:S2:routing_accuracy:pct}}, weil das 3B-Modell Firmenfragen häufig an die Websuche
+oder die Datenanalyse leitet, und der Reflektor lehnt bei S2 viele akzeptable Antworten ab (Aufgabe-Rate {{metric:S2:gave_up_rate:pct}}, davon
+fälschliche Ablehnungen bei beantwortbaren Fragen {{metric:S2:false_refusal_rate:pct}}). Nicht beantwortbare Fragen werden bei S2 zu {{metric:S2:refusal_accuracy:pct}} korrekt
+abgelehnt; die Ablehnungen bei Zugriffsfragen sind gewollt und zählen dort als korrekt, weshalb die Kategorie RBAC bei S0 (fast nur Ablehnungen)
+nicht als Qualitätsmerkmal zu lesen ist.
 
 ### 3.5 Antwortlatenz
 
@@ -258,7 +281,12 @@ Die mediane Antwortzeit der finalen Konfiguration beträgt {{metric:S2:latency_m
 `llama3.2:3b`. Der Zwischenbericht nannte eine durchschnittliche Antwortlatenz von unter drei Sekunden für den damaligen
 Einzelagenten-Prototyp; die Werte je Route sind im Diagramm dargestellt.
 
-<!-- AUSWERTUNG: 3–4 Sätze: Liegt die Latenz je Route unter oder über 3 s? Welche Schritte (Reflektor-Durchläufe, Datenanalyse, Websuche) verursachen die längsten Zeiten? Welche Hardware wäre für den produktiven Einsatz nötig? Keine Zahlen von Hand eintragen — nur Tokens verwenden. -->
+Die mediane Latenz liegt bei S0 bei {{metric:S0:latency_median_ms:s}}, bei S1 bei {{metric:S1:latency_median_ms:s}} und bei S2 bei {{metric:S2:latency_median_ms:s}},
+beim 95. Perzentil von S2 bei {{metric:S2:latency_p95_ms:s}}. Damit liegt nur S0 unter der Drei-Sekunden-Marke des Zwischenberichts. Je Route
+ergeben sich für S2 {{metric:S2:latency_median_ms@internal:s}} (intern), {{metric:S2:latency_median_ms@data:s}} (Datenanalyse) und
+{{metric:S2:latency_median_ms@web:s}} (Websuche); die längsten Zeiten entstehen durch zusätzliche Reflektor-Durchläufe (im Mittel {{metric:S2:mean_runs:f1}} Durchläufe),
+die Codeerzeugung der Datenanalyse und die Websuche. Für einen produktiven Einsatz wäre eine Grafikkarte mit deutlich mehr Speicher als
+die hier verwendeten 6 GB nötig, damit ein größeres Modell ohne CPU-Auslagerung läuft.
 
 ## 4. Demonstration (Screenshots)
 
@@ -321,7 +349,16 @@ Einzelagenten-Prototyp; die Werte je Route sind im Diagramm dargestellt.
 - **Keine formale Nutzerstudie:** Die Gebrauchstauglichkeit wurde im Pilotunternehmen qualitativ erprobt, aber nicht mit
   einer standardisierten Nutzerstudie gemessen.
 
-<!-- AUSWERTUNG: Limitationen ergänzen, die sich aus den Ergebnissen ergeben haben (z. B. Routing-Fehler einer bestimmten Kategorie, Ausfälle des Bewertungsmodells, Zahl der Fehlerzeilen in summary.csv). -->
+- **Routing und Reflektor des 3B-Modells:** Die Routing-Genauigkeit beträgt nur {{metric:S2:routing_accuracy:pct}}; interne Fragen werden häufig an
+  die Websuche oder Datenanalyse geleitet. Der Reflektor lehnt akzeptable Antworten ab ({{metric:S2:false_refusal_rate:pct}} fälschliche Ablehnungen bei S2).
+  Das Gesamtsystem ist dadurch nicht besser als das Ausgangssystem; ein größeres Modell wurde auf der vorhandenen Hardware nicht gemessen.
+- **Bewertungsmodell:** Das 7B-Bewertungsmodell vergab für leere Kontexte fälschlich Höchstnoten. Ablehnungen bei beantwortbaren Fragen werden
+  daher regelbasiert als falsch gewertet; die übrigen Urteile sind LLM-Urteile (Mehrheit aus drei Läufen) und nicht manuell validiert.
+- **Websuche:** Die Ergebnisse der Kategorie Websuche hängen von öffentlichen Suchmaschinen ab. Im ersten Messlauf waren die beiden
+  aktivierten Engines gesperrt; nach Aktivierung weiterer Engines wurden die betroffenen Zeilen erneut erzeugt. Fehlerzeilen in
+  summary.csv: {{metric:S2:errors:int}} (S2).
+- **Kleine Fallzahlen:** Je Kategorie liegen nur {{count:testset:sync}} bis {{count:testset:pdf}} Fragen vor; die Kategorie Synchronisation umfasst
+  {{count:testset:sync}} Fragen.
 
 ## 6. Ausblick
 

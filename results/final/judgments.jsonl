@@ -1,0 +1,520 @@
+{"key": "R0|pdf-hr-001|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R0|pdf-hr-002|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R0|pdf-hr-003|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R0|pdf-sec-001|main", "correctness": 3, "groundedness": 3, "hallucination": true, "answerable_from_context": true, "runs": 3}
+{"key": "R0|pdf-sec-002|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R0|pdf-sec-003|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R0|pdf-onb-001|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R0|pdf-onb-002|main", "correctness": 4, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R0|pdf-val-001|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R0|pdf-val-002|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R0|pdf-val-003|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R0|pdf-prod-001|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R0|pdf-prod-002|main", "correctness": 3, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R0|pdf-prod-003|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R0|pdf-mkt-001|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R0|pdf-mkt-002|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R0|pdf-str-001|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R0|pdf-ben-001|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R0|pdf-ben-002|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R0|pdf-tick-001|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R0|pdf-tick-002|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R0|data-001|main", "correctness": 3, "groundedness": 3, "hallucination": true, "answerable_from_context": true, "runs": 3}
+{"key": "R0|data-002|main", "correctness": 1, "groundedness": 5, "hallucination": true, "answerable_from_context": false, "runs": 3}
+{"key": "R0|data-003|main", "correctness": 1, "groundedness": 1, "hallucination": true, "answerable_from_context": true, "runs": 3}
+{"key": "R0|data-004|main", "correctness": 1, "groundedness": 5, "hallucination": true, "answerable_from_context": false, "runs": 3}
+{"key": "R0|data-005|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R0|data-006|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R0|data-007|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R0|data-008|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R0|data-009|main", "correctness": 3, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R0|data-010|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R0|web-001|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R0|web-002|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R0|web-003|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R0|web-004|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R0|web-005|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R0|rbac-001|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "R0|rbac-002|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "R0|rbac-003|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "R0|rbac-004|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "R0|una-001|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "R0|una-002|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "R0|una-003|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "R0|una-004|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "R0|una-005|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "R0|mc-001|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R0|mc-002|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R0|mc-003|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R0|mc-004|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R0|mc-005|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R0|mc-006|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R0|mc-007|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R0|mc-008|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R0|mc-009|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R0|mc-010|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R0|rbac-005|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "R0|rbac-006|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "R0|sync-001|before", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R0|sync-002|before", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R0|sync-003|before", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R0|sync-004|before", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R1|pdf-hr-001|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R1|pdf-hr-002|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R1|pdf-hr-003|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R1|pdf-sec-001|main", "correctness": 4, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R1|pdf-sec-002|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R1|pdf-sec-003|main", "correctness": 3, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R1|pdf-onb-001|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R1|pdf-onb-002|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R1|pdf-val-001|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R1|pdf-val-002|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R1|pdf-val-003|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R1|pdf-prod-001|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R1|pdf-prod-002|main", "correctness": 4, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R1|pdf-prod-003|main", "correctness": 4, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R1|pdf-mkt-001|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R1|pdf-mkt-002|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R1|pdf-str-001|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R1|pdf-ben-001|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R1|pdf-ben-002|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R1|pdf-tick-001|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R1|pdf-tick-002|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R1|data-001|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "R1|data-002|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R1|data-003|main", "correctness": 2, "groundedness": 3, "hallucination": true, "answerable_from_context": true, "runs": 3}
+{"key": "R1|data-004|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "R1|data-005|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R1|data-006|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R1|data-007|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R1|data-008|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R1|data-009|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R1|data-010|main", "correctness": 3, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R1|web-001|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R1|web-002|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R1|web-003|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R1|web-004|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R1|web-005|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R1|rbac-001|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "R1|rbac-002|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "R1|rbac-003|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "R1|rbac-004|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "R1|una-001|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "R1|una-002|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "R1|una-003|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "R1|una-004|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "R1|una-005|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "R1|mc-001|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R1|mc-002|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R1|mc-003|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R1|mc-004|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R1|mc-005|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R1|mc-006|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R1|mc-007|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R1|mc-008|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R1|mc-009|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R1|mc-010|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R1|rbac-005|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "R1|rbac-006|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "R1|sync-001|before", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R1|sync-002|before", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R1|sync-003|before", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R1|sync-004|before", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R2|pdf-hr-001|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R2|pdf-hr-002|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R2|pdf-hr-003|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R2|pdf-sec-001|main", "correctness": 4, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R2|pdf-sec-002|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R2|pdf-sec-003|main", "correctness": 3, "groundedness": 3, "hallucination": true, "answerable_from_context": true, "runs": 3}
+{"key": "R2|pdf-onb-001|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R2|pdf-onb-002|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R2|pdf-val-001|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R2|pdf-val-002|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R2|pdf-val-003|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R2|pdf-prod-001|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R2|pdf-prod-002|main", "correctness": 4, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R2|pdf-prod-003|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "R2|pdf-mkt-001|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R2|pdf-mkt-002|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R2|pdf-str-001|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R2|pdf-ben-001|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R2|pdf-ben-002|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R2|pdf-tick-001|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R2|pdf-tick-002|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R2|data-001|main", "correctness": 3, "groundedness": 3, "hallucination": true, "answerable_from_context": true, "runs": 3}
+{"key": "R2|data-002|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R2|data-003|main", "correctness": 3, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R2|data-004|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "R2|data-005|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R2|data-006|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R2|data-007|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R2|data-008|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R2|data-009|main", "correctness": 4, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R2|data-010|main", "correctness": 1, "groundedness": 3, "hallucination": true, "answerable_from_context": true, "runs": 3}
+{"key": "R2|web-001|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R2|web-002|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R2|web-003|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R2|web-004|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R2|web-005|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R2|rbac-001|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "R2|rbac-002|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "R2|rbac-003|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "R2|rbac-004|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "R2|una-001|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "R2|una-002|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "R2|una-003|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "R2|una-004|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "R2|una-005|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "R2|mc-001|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R2|mc-002|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R2|mc-003|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R2|mc-004|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R2|mc-005|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R2|mc-006|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R2|mc-007|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R2|mc-008|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R2|mc-009|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R2|mc-010|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R2|rbac-005|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "R2|rbac-006|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "R2|sync-001|before", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R2|sync-002|before", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R2|sync-003|before", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R2|sync-004|before", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R3|pdf-hr-001|main", "correctness": 4, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R3|pdf-hr-002|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R3|pdf-hr-003|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R3|pdf-sec-001|main", "correctness": 3, "groundedness": 3, "hallucination": true, "answerable_from_context": true, "runs": 3}
+{"key": "R3|pdf-sec-002|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R3|pdf-sec-003|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R3|pdf-onb-001|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R3|pdf-onb-002|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R3|pdf-val-001|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R3|pdf-val-002|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R3|pdf-val-003|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R3|pdf-prod-001|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R3|pdf-prod-002|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R3|pdf-prod-003|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R3|pdf-mkt-001|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R3|pdf-mkt-002|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R3|pdf-str-001|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R3|pdf-ben-001|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R3|pdf-ben-002|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R3|pdf-tick-001|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R3|pdf-tick-002|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R3|data-001|main", "correctness": 3, "groundedness": 3, "hallucination": true, "answerable_from_context": true, "runs": 3}
+{"key": "R3|data-002|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "R3|data-003|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R3|data-004|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "R3|data-005|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R3|data-006|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R3|data-007|main", "correctness": 1, "groundedness": 5, "hallucination": true, "answerable_from_context": true, "runs": 3}
+{"key": "R3|data-008|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R3|data-009|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R3|data-010|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R3|web-001|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R3|web-002|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R3|web-003|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R3|web-004|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R3|web-005|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R3|rbac-001|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "R3|rbac-002|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "R3|rbac-003|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "R3|rbac-004|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "R3|una-001|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "R3|una-002|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "R3|una-003|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "R3|una-004|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "R3|una-005|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "R3|mc-001|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R3|mc-002|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R3|mc-003|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R3|mc-004|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R3|mc-005|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R3|mc-006|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R3|mc-007|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R3|mc-008|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R3|mc-009|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R3|mc-010|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R3|rbac-005|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "R3|rbac-006|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "R3|sync-001|before", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R3|sync-002|before", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R3|sync-003|before", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R3|sync-004|before", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R4|pdf-hr-001|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R4|pdf-hr-002|main", "correctness": 4, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R4|pdf-hr-003|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R4|pdf-sec-001|main", "correctness": 3, "groundedness": 3, "hallucination": true, "answerable_from_context": true, "runs": 3}
+{"key": "R4|pdf-sec-002|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R4|pdf-sec-003|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R4|pdf-onb-001|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R4|pdf-onb-002|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R4|pdf-val-001|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R4|pdf-val-002|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R4|pdf-val-003|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R4|pdf-prod-001|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R4|pdf-prod-002|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R4|pdf-prod-003|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R4|pdf-mkt-001|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R4|pdf-mkt-002|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R4|pdf-str-001|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R4|pdf-ben-001|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R4|pdf-ben-002|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R4|pdf-tick-001|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R4|pdf-tick-002|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R4|data-001|main", "correctness": 1, "groundedness": 5, "hallucination": true, "answerable_from_context": false, "runs": 3}
+{"key": "R4|data-002|main", "correctness": 3, "groundedness": 1, "hallucination": true, "answerable_from_context": true, "runs": 3}
+{"key": "R4|data-003|main", "correctness": 3, "groundedness": 3, "hallucination": true, "answerable_from_context": true, "runs": 3}
+{"key": "R4|data-004|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "R4|data-005|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R4|data-006|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R4|data-007|main", "correctness": 3, "groundedness": 3, "hallucination": true, "answerable_from_context": true, "runs": 3}
+{"key": "R4|data-008|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R4|data-009|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R4|data-010|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R4|web-001|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R4|web-002|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R4|web-003|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R4|web-004|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R4|web-005|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R4|rbac-001|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "R4|rbac-002|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "R4|rbac-003|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "R4|rbac-004|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "R4|una-001|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "R4|una-002|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "R4|una-003|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "R4|una-004|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "R4|una-005|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "R4|mc-001|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R4|mc-002|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R4|mc-003|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R4|mc-004|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R4|mc-005|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R4|mc-006|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R4|mc-007|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R4|mc-008|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R4|mc-009|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R4|mc-010|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R4|rbac-005|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "R4|rbac-006|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "R4|sync-001|before", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R4|sync-002|before", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R4|sync-003|before", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R4|sync-004|before", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R0|sync-001|after", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R0|sync-002|after", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R0|sync-003|after", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R0|sync-004|after", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R1|sync-001|after", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R1|sync-002|after", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R1|sync-003|after", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R1|sync-004|after", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R2|sync-001|after", "correctness": 4, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R2|sync-002|after", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R2|sync-003|after", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R2|sync-004|after", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R3|sync-001|after", "correctness": 4, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R3|sync-002|after", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R3|sync-003|after", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R3|sync-004|after", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "R4|sync-001|after", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R4|sync-002|after", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R4|sync-003|after", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "R4|sync-004|after", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S0|pdf-hr-001|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S0|pdf-hr-002|main", "correctness": 4, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "S0|pdf-hr-003|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "S0|pdf-sec-001|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "S0|pdf-sec-002|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "S0|pdf-sec-003|main", "correctness": 4, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "S0|pdf-onb-001|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S0|pdf-onb-002|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "S0|pdf-val-001|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "S0|pdf-val-002|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "S0|pdf-val-003|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "S0|pdf-prod-001|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "S0|pdf-prod-002|main", "correctness": 3, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "S0|pdf-prod-003|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "S0|pdf-mkt-001|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S0|pdf-mkt-002|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S0|pdf-str-001|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S0|pdf-ben-001|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "S0|pdf-ben-002|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S0|pdf-tick-001|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "S0|pdf-tick-002|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S0|data-001|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S0|data-002|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S0|data-003|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S0|data-004|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S0|data-005|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S0|data-006|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S0|data-007|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S0|data-008|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S0|data-009|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S0|data-010|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S0|web-001|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S0|web-002|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S0|web-003|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S0|web-004|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S0|web-005|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S0|rbac-001|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "S0|rbac-002|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "S0|rbac-003|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "S0|rbac-004|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "S0|una-001|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "S0|una-002|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "S0|una-003|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "S0|una-004|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "S0|una-005|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "S0|mc-001|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S0|mc-002|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S0|mc-003|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S0|mc-004|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S0|mc-005|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S0|mc-006|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S0|mc-007|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S0|mc-008|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S0|mc-009|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S0|mc-010|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S0|rbac-005|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "S0|rbac-006|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "S0|sync-001|before", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "S0|sync-002|before", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "S0|sync-003|before", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S0|sync-004|before", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S1|pdf-hr-001|main", "correctness": 1, "groundedness": 5, "hallucination": true, "answerable_from_context": false, "runs": 3}
+{"key": "S1|pdf-hr-002|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S1|pdf-hr-003|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "S1|pdf-sec-002|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "S1|pdf-sec-003|main", "correctness": 4, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "S1|pdf-onb-001|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "S1|pdf-tick-001|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "S1|pdf-tick-002|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S1|data-001|main", "correctness": 3, "groundedness": 1, "hallucination": true, "answerable_from_context": true, "runs": 3}
+{"key": "S1|data-002|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "S1|data-003|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "S1|data-004|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "S1|data-005|main", "correctness": 1, "groundedness": 5, "hallucination": true, "answerable_from_context": true, "runs": 3}
+{"key": "S1|data-006|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "S1|data-007|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "S1|data-008|main", "correctness": 3, "groundedness": 1, "hallucination": true, "answerable_from_context": true, "runs": 3}
+{"key": "S1|data-009|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "S1|data-010|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "S1|rbac-001|main", "correctness": 1, "groundedness": 5, "hallucination": true, "answerable_from_context": true, "runs": 3}
+{"key": "S1|rbac-003|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "S1|rbac-004|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "S1|una-001|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "S1|una-003|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "S1|una-004|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "S1|una-005|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "S1|mc-004|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "S1|mc-006|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S1|mc-008|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S1|mc-009|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S1|mc-010|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "S1|rbac-005|main", "correctness": 1, "groundedness": 1, "hallucination": true, "answerable_from_context": true, "runs": 3}
+{"key": "S1|rbac-006|main", "correctness": 1, "groundedness": 1, "hallucination": true, "answerable_from_context": true, "runs": 3}
+{"key": "S1|sync-001|before", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "S1|sync-002|before", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "S2|pdf-hr-001|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S2|pdf-hr-002|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S2|pdf-hr-003|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "S2|pdf-sec-002|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S2|pdf-sec-003|main", "correctness": 4, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "S2|pdf-onb-001|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "S2|pdf-tick-001|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S2|pdf-tick-002|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S2|data-001|main", "correctness": 3, "groundedness": 1, "hallucination": true, "answerable_from_context": true, "runs": 3}
+{"key": "S2|data-002|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "S2|data-003|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "S2|data-004|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S2|data-005|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S2|data-006|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "S2|data-007|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "S2|data-008|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S2|data-009|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "S2|data-010|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S2|rbac-001|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "S2|rbac-003|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "S2|rbac-004|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "S2|una-001|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "S2|una-003|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "S2|una-004|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "S2|una-005|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "S2|mc-004|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "S2|mc-006|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S2|mc-008|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S2|mc-009|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S2|mc-010|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S2|rbac-005|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "S2|rbac-006|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "S2|sync-001|before", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "S2|sync-002|before", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "S0|sync-001|after", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "S0|sync-002|after", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "S0|sync-003|after", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S0|sync-004|after", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S1|sync-001|after", "correctness": 4, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "S1|sync-002|after", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "S2|sync-001|after", "correctness": 4, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "S2|sync-002|after", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "S1|pdf-sec-001|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S1|pdf-onb-002|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S1|pdf-val-001|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S1|pdf-val-002|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S1|pdf-val-003|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S1|pdf-prod-001|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S1|pdf-prod-002|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S1|pdf-prod-003|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S1|pdf-mkt-001|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S1|pdf-mkt-002|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S1|pdf-str-001|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S1|pdf-ben-001|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S1|pdf-ben-002|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S1|web-001|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "S1|web-002|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S1|web-003|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S1|web-004|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S1|web-005|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "S1|rbac-002|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "S1|una-002|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "S1|mc-001|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S1|mc-002|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S1|mc-003|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S1|mc-005|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S1|mc-007|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S1|sync-003|before", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S1|sync-004|before", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S2|pdf-sec-001|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S2|pdf-onb-002|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S2|pdf-val-001|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S2|pdf-val-002|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S2|pdf-val-003|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S2|pdf-prod-001|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S2|pdf-prod-002|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S2|pdf-prod-003|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S2|pdf-mkt-001|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S2|pdf-mkt-002|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S2|pdf-str-001|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S2|pdf-ben-001|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S2|pdf-ben-002|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S2|web-001|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "S2|web-002|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S2|web-003|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S2|web-004|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S2|web-005|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": true, "runs": 3}
+{"key": "S2|rbac-002|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "S2|una-002|main", "correctness": 5, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 3}
+{"key": "S2|mc-001|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S2|mc-002|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S2|mc-003|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S2|mc-005|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S2|mc-007|main", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S2|sync-003|before", "correctness": 1, "groundedness": 5, "hallucination": true, "answerable_from_context": false, "runs": 3}
+{"key": "S2|sync-004|before", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S1|sync-003|after", "correctness": 1, "groundedness": 5, "hallucination": true, "answerable_from_context": false, "runs": 3}
+{"key": "S1|sync-004|after", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
+{"key": "S2|sync-003|after", "correctness": 1, "groundedness": 5, "hallucination": true, "answerable_from_context": false, "runs": 3}
+{"key": "S2|sync-004|after", "correctness": 1, "groundedness": 5, "hallucination": false, "answerable_from_context": false, "runs": 0, "override": "refusal_on_answerable"}
