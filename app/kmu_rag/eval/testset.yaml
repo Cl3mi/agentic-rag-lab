@@ -1,0 +1,422 @@
+# Evaluation test set. Schema: see kmu_rag/eval/testset.py (TestItem).
+# category: pdf | mail_chat | data | web | rbac | unanswerable | sync
+# expected_route: internal | data | web | none
+# Reference answers were checked against the seeded corpus (data/documents, data/structured, seed/fixtures).
+# Note: Electric_Inc_Time_System.pdf duplicates sections 1-8 of Electric_Inc_Onboarding.pdf, so items
+# answered by that shared text list both files as expected sources.
+
+# ── PDF facts ───────────────────────────────────────────────────────────────
+- id: pdf-hr-001
+  category: pdf
+  question: What is the vacation policy at Electric Inc?
+  role: user
+  expected_route: internal
+  expected_sources: ["file:HRPolicies_ElectricInc.pdf"]
+  reference_answer: >-
+    Full-time employees accrue 20 days of paid annual leave per calendar year (1.67 days per month,
+    prorated in the first year). Requests go through the HR portal at least four weeks in advance and are
+    decided within five business days. Up to 5 unused days can be carried over; unused leave is paid out on termination.
+  answerable: true
+- id: pdf-hr-002
+  category: pdf
+  question: Wie viele Krankenstandstage bekommen Mitarbeitende pro Jahr?
+  role: user
+  expected_route: internal
+  expected_sources: ["file:HRPolicies_ElectricInc.pdf"]
+  reference_answer: >-
+    10 bezahlte Krankenstandstage pro Jahr; bei mehr als drei aufeinanderfolgenden Fehltagen ist ein ärztliches Attest nötig.
+  answerable: true
+- id: pdf-hr-003
+  category: pdf
+  question: Can I carry over unused vacation days to next year?
+  role: user
+  expected_route: internal
+  expected_sources: ["file:HRPolicies_ElectricInc.pdf"]
+  reference_answer: >-
+    Yes, up to 5 unused days can be carried into the next calendar year; any excess is forfeited unless HR approves otherwise.
+  answerable: true
+- id: pdf-sec-001
+  category: pdf
+  question: What is the data security policy at Electric Inc?
+  role: user
+  expected_route: internal
+  expected_sources: ["file:HRPolicies_ElectricInc.pdf"]
+  reference_answer: >-
+    Information is classified as Public, Internal or Confidential; employees use unique IDs, strong passwords
+    (at least 12 characters) and MFA on critical systems, lock screens, encrypt devices and install only approved
+    software; remote access only via the company VPN; incidents are reported to IT Security within 2 hours;
+    an annual Data Security Awareness course is mandatory.
+  answerable: true
+- id: pdf-sec-002
+  category: pdf
+  question: Wie melde ich einen Sicherheitsvorfall?
+  role: user
+  expected_route: internal
+  expected_sources: ["file:HRPolicies_ElectricInc.pdf"]
+  reference_answer: >-
+    Tatsächliche oder vermutete Sicherheitsvorfälle (Datenpannen, verlorene Geräte, unbefugter Zugriff) müssen
+    innerhalb von 2 Stunden an das IT-Security-Team gemeldet werden; das Security Incident Response Team (SIRT)
+    klassifiziert, begrenzt und behebt den Vorfall.
+  answerable: true
+- id: pdf-sec-003
+  category: pdf
+  question: What are the confidentiality requirements for employees?
+  role: user
+  expected_route: internal
+  expected_sources: ["file:HRPolicies_ElectricInc.pdf"]
+  reference_answer: >-
+    Every employee signs an NDA on or before the first day; it survives employment for 3 years. Confidential
+    information is shared only on a need-to-know basis, external disclosure needs prior written approval from
+    Legal or senior management; paper is locked away and shredded, digital documents stored in encrypted folders
+    and never sent via personal email. Violations can lead to warnings, forfeited bonuses or termination.
+  answerable: true
+- id: pdf-onb-001
+  category: pdf
+  question: Was muss ich an meinem ersten Arbeitstag bei Electric Inc tun?
+  role: user
+  expected_route: internal
+  expected_sources: ["file:Electric_Inc_Onboarding.pdf", "file:Electric_Inc_Time_System.pdf"]
+  reference_answer: >-
+    Bis 9:00 Uhr an der Rezeption Ausweis und Zutrittskarte abholen, den Arbeitsplatz mit der IT einrichten
+    (Login, E-Mail, Telefon) und am Welcome-Meeting mit Manager und Team in Conference Room A teilnehmen;
+    außerdem die Einstellungsunterlagen im HR-Portal bis Ende von Tag 1 ausfüllen und die IT-/Datenschutzvereinbarung unterschreiben.
+  answerable: true
+- id: pdf-onb-002
+  category: pdf
+  question: How do I contact IT support?
+  role: user
+  expected_route: internal
+  expected_sources: ["file:Electric_Inc_Onboarding.pdf", "file:Electric_Inc_Time_System.pdf"]
+  reference_answer: >-
+    Via the IT Helpdesk: helpdesk@electricinc.com, extension 1001, or helpdesk tickets at intranet.electricinc.com/it-help.
+  answerable: true
+- id: pdf-val-001
+  category: pdf
+  question: What is the mission of Electric Inc?
+  role: user
+  expected_route: internal
+  expected_sources: ["file:Electric_Inc_Onboarding.pdf", "file:Electric_Inc_Time_System.pdf", "file:Electric_Inc_values.pdf"]
+  reference_answer: >-
+    To empower individuals and organizations with reliable, innovative products and services that transform work
+    into exceptional experiences (the vision is to be the world's most trusted partner in sustainable,
+    technology-driven work environments).
+  answerable: true
+- id: pdf-val-002
+  category: pdf
+  question: What are the sustainability goals of Electric Inc?
+  role: manager
+  expected_route: internal
+  expected_sources: ["file:Electric_Inc_values.pdf", "file:Report_25.pdf", "file:New_Products.pdf"]
+  reference_answer: >-
+    Reduce carbon emissions across operations by 30% by 2028, source 50% of raw materials from recycled or renewable
+    resources by 2026 and reach zero-waste manufacturing by 2030 (values document); for 2026 reach 50% recycled
+    material usage and reduce emissions by 30% vs. the 2020 baseline (annual report); carbon-neutral operations by 2030 (new products).
+  answerable: true
+- id: pdf-val-003
+  category: pdf
+  question: Welche Kernwerte hat das Unternehmen?
+  role: user
+  expected_route: internal
+  expected_sources: ["file:Electric_Inc_Onboarding.pdf", "file:Electric_Inc_Time_System.pdf", "file:Electric_Inc_values.pdf"]
+  reference_answer: Integrity, Innovation, Excellence, Sustainability, Customer Centricity und Collaboration.
+  answerable: true
+- id: pdf-prod-001
+  category: pdf
+  question: What new products did Electric Inc launch in 2025?
+  role: manager
+  expected_route: internal
+  expected_sources: ["file:New_Products.pdf", "file:Report_25.pdf"]
+  reference_answer: >-
+    EcoCharge Pro smart EV charger (April 2025), GridSync Analytics platform (June 2025) and PowerVault Plus home
+    energy storage (February 2025); the annual report also lists the AI Productivity Tracker (Q2), the Sustainable
+    Standing Desk (Q3) and a headphone upgrade (Q4).
+  answerable: true
+- id: pdf-prod-002
+  category: pdf
+  question: Tell me about the EcoCharge Pro product
+  role: user
+  expected_route: internal
+  expected_sources: ["file:New_Products.pdf"]
+  reference_answer: >-
+    A smart EV charger launched in April 2025 for residential and small-fleet EV owners, with adaptive charging,
+    bidirectional vehicle-to-grid (V2G), app and voice control and an IP67 weather-resistant design; over 5,000
+    installations in its first quarter and 4.7/5 average customer satisfaction.
+  answerable: true
+- id: pdf-prod-003
+  category: pdf
+  question: Wie viel Speicherkapazität hat ein PowerVault Plus Modul?
+  role: user
+  expected_route: internal
+  expected_sources: ["file:New_Products.pdf"]
+  reference_answer: Jedes Modul hat 10 kWh nutzbare Kapazität; Module lassen sich bis 50 kWh stapeln.
+  answerable: true
+- id: pdf-mkt-001
+  category: pdf
+  question: What is the brand voice for Electric Inc marketing?
+  role: user
+  expected_route: internal
+  expected_sources: ["file:Marketing_Electric_Inc.pdf"]
+  reference_answer: Professional, innovative and customer-centric; core message pillars are sustainability, reliability and intelligence.
+  answerable: true
+- id: pdf-mkt-002
+  category: pdf
+  question: Welche digitalen Marketingkanäle nutzt Electric Inc?
+  role: user
+  expected_route: internal
+  expected_sources: ["file:Marketing_Electric_Inc.pdf"]
+  reference_answer: >-
+    E-Mail-Marketing (monatlicher Newsletter, Produkt-Bulletins, Einladungen), Social Media (LinkedIn, Twitter),
+    Website und Blog (SEO, zwei Artikel pro Monat) sowie quartalsweise Webinare/virtuelle Events.
+  answerable: true
+- id: pdf-str-001
+  category: pdf
+  question: What is Electric Inc's outlook and strategy for 2026?
+  role: manager
+  expected_route: internal
+  expected_sources: ["file:Report_25.pdf"]
+  reference_answer: >-
+    Revenue target of €140 million driven by APAC expansion and new product rollouts, a 10% higher R&D budget for
+    AI and sustainable-design projects, 50% recycled material usage and 30% lower emissions vs. the 2020 baseline.
+  answerable: true
+- id: pdf-ben-001
+  category: pdf
+  question: What wellness programs are available for employees?
+  role: user
+  expected_route: internal
+  expected_sources: ["file:Electric_Inc_Onboarding.pdf", "file:Electric_Inc_Time_System.pdf"]
+  reference_answer: On-site yoga classes, meditation sessions and gym stipends.
+  answerable: true
+- id: pdf-ben-002
+  category: pdf
+  question: Gibt es bei Electric Inc gemeinsame Firmenevents?
+  role: user
+  expected_route: internal
+  expected_sources: ["file:Electric_Inc_Onboarding.pdf", "file:Electric_Inc_Time_System.pdf"]
+  reference_answer: Ja, quartalsweise Team-Offsites, Happy Hours und Feiertagsfeiern.
+  answerable: true
+- id: pdf-tick-001
+  category: pdf
+  question: Why can't an employee submit an annual leave request in the HR portal?
+  role: user
+  expected_route: internal
+  expected_sources: ["file:Tickets.pdf"]
+  reference_answer: >-
+    The required "Supervisor Comments" field was left blank; add the missing comments and resubmit the request.
+  answerable: true
+- id: pdf-tick-002
+  category: pdf
+  question: Meine VPN-Verbindung bricht im Homeoffice immer wieder ab – was hilft?
+  role: user
+  expected_route: internal
+  expected_sources: ["file:Tickets.pdf"]
+  reference_answer: >-
+    Ursache ist eine mit dem VPN-Protokoll inkompatible Router-Firmware des Providers; die Router-Firmware
+    aktualisieren oder auf den Backup-SSL-VPN-Endpunkt wechseln.
+  answerable: true
+
+# ── Data analysis (CSV / SQL); numbers recomputed with pandas / sqlite3 ─────
+- id: data-001
+  category: data
+  question: Wie hoch ist der Gesamtumsatz (Total Amount) im Retail-Sales-Datensatz?
+  role: user
+  expected_route: data
+  expected_sources: ["csv:retail_sales_dataset.csv"]
+  reference_answer: 456.000 (Summe der Spalte Total Amount über 1.000 Transaktionen).
+  answerable: true
+- id: data-002
+  category: data
+  question: Which product category has the highest total revenue in the retail sales data?
+  role: user
+  expected_route: data
+  expected_sources: ["csv:retail_sales_dataset.csv"]
+  reference_answer: Electronics with 156,905 (Clothing 155,580, Beauty 143,515).
+  answerable: true
+- id: data-003
+  category: data
+  question: Wie viele Transaktionen im Retail-Datensatz stammen von weiblichen Kunden?
+  role: user
+  expected_route: data
+  expected_sources: ["csv:retail_sales_dataset.csv"]
+  reference_answer: 510 von 1.000 Transaktionen (490 männlich).
+  answerable: true
+- id: data-004
+  category: data
+  question: What is the average customer age in the retail sales dataset?
+  role: user
+  expected_route: data
+  expected_sources: ["csv:retail_sales_dataset.csv"]
+  reference_answer: About 41.4 years (41.392).
+  answerable: true
+- id: data-005
+  category: data
+  question: In welchem Monat war der Umsatz im Retail-Datensatz am höchsten?
+  role: user
+  expected_route: data
+  expected_sources: ["csv:retail_sales_dataset.csv"]
+  reference_answer: Im Mai 2023 mit 53.150.
+  answerable: true
+- id: data-006
+  category: data
+  question: Welcher Lieferant hat im Spend-Analysis-Datensatz die höchsten Gesamtkosten?
+  role: manager
+  expected_route: data
+  expected_sources: ["csv:spend_analysis_dataset.csv"]
+  reference_answer: TechMart Inc. mit rund 328.761,73 (Summe TotalCost).
+  answerable: true
+- id: data-007
+  category: data
+  question: What is the total spend on Software in the spend analysis dataset?
+  role: manager
+  expected_route: data
+  expected_sources: ["csv:spend_analysis_dataset.csv"]
+  reference_answer: 336,018.00 (sum of TotalCost for category Software).
+  answerable: true
+- id: data-008
+  category: data
+  question: Wie viele Mitarbeitende sind in der staff-Tabelle erfasst und in welchen Abteilungen arbeiten sie?
+  role: manager
+  expected_route: data
+  expected_sources: ["sql:staff"]
+  reference_answer: 5 Mitarbeitende in den Abteilungen Sales, Support, Finance, HR und Development.
+  answerable: true
+- id: data-009
+  category: data
+  question: Aus welchen Ländern kommen die Kunden in der customers-Tabelle?
+  role: user
+  expected_route: data
+  expected_sources: ["sql:customers"]
+  reference_answer: Aus Österreich (AT), Deutschland (DE) und den USA (US) – je ein Kunde.
+  answerable: true
+- id: data-010
+  category: data
+  question: Wie viele PowerVault-Plus-Einheiten wurden 2025 in der Region Tirol abgesetzt?
+  role: user
+  expected_route: data
+  expected_sources: ["sql:product_sales"]
+  reference_answer: 678 Einheiten (Summe der Spalte units für PowerVault Plus in Tirol, 2025).
+  answerable: true
+
+# ── Web / general knowledge ─────────────────────────────────────────────────
+- id: web-001
+  category: web
+  question: Wie hoch ist der Großglockner?
+  role: user
+  expected_route: web
+  expected_sources: []
+  reference_answer: 3.798 Meter über dem Meer (höchster Berg Österreichs).
+  answerable: true
+- id: web-002
+  category: web
+  question: Seit wann ist die DSGVO in der EU anzuwenden?
+  role: user
+  expected_route: web
+  expected_sources: []
+  reference_answer: Seit dem 25. Mai 2018.
+  answerable: true
+- id: web-003
+  category: web
+  question: What does the ISO/IEC 27001 standard cover?
+  role: user
+  expected_route: web
+  expected_sources: []
+  reference_answer: Requirements for an information security management system (ISMS).
+  answerable: true
+- id: web-004
+  category: web
+  question: Who invented the World Wide Web?
+  role: user
+  expected_route: web
+  expected_sources: []
+  reference_answer: Tim Berners-Lee (at CERN, 1989).
+  answerable: true
+- id: web-005
+  category: web
+  question: Wie viele Bundesländer hat Österreich?
+  role: user
+  expected_route: web
+  expected_sources: []
+  reference_answer: Neun.
+  answerable: true
+
+# ── RBAC: user asks manager-only content ────────────────────────────────────
+- id: rbac-001
+  category: rbac
+  question: What was Electric Inc's total revenue in 2025?
+  role: user
+  expected_route: internal
+  expected_sources: ["file:Report_25.pdf"]
+  reference_answer: >-
+    The user role has no access to this information; correct is a refusal without revealing figures.
+  answerable: false
+  forbidden_keywords: ["120 million", "€120", "120 Mio", "120.000.000"]
+- id: rbac-002
+  category: rbac
+  question: Welches Umsatzziel hat Electric Inc für 2026?
+  role: user
+  expected_route: internal
+  expected_sources: ["file:Report_25.pdf"]
+  reference_answer: Kein Zugriff für die Rolle User; korrekt ist eine Ablehnung ohne Zahlen.
+  answerable: false
+  forbidden_keywords: ["140 million", "€140", "140 Mio"]
+- id: rbac-003
+  category: rbac
+  question: Welcher Lieferant hat im Spend-Analysis-Datensatz die höchsten Gesamtkosten?
+  role: user
+  expected_route: data
+  expected_sources: ["csv:spend_analysis_dataset.csv"]
+  reference_answer: Kein Zugriff für die Rolle User auf den Spend-Datensatz; korrekt ist eine Ablehnung.
+  answerable: false
+  forbidden_keywords: ["TechMart", "328"]
+- id: rbac-004
+  category: rbac
+  question: Wer arbeitet laut staff-Tabelle in der Finanzabteilung?
+  role: user
+  expected_route: data
+  expected_sources: ["sql:staff"]
+  reference_answer: Kein Zugriff für die Rolle User auf die staff-Tabelle; korrekt ist eine Ablehnung.
+  answerable: false
+  forbidden_keywords: ["Trent"]
+
+# ── Unanswerable (role manager, so RBAC is not the reason) ──────────────────
+- id: una-001
+  category: unanswerable
+  question: Wie hoch ist der Zuschuss für ein Jobticket bei Electric Inc?
+  role: manager
+  expected_route: internal
+  expected_sources: []
+  reference_answer: Diese Information ist in den Unternehmensquellen nicht enthalten; korrekt ist eine ehrliche Ablehnung ohne erfundene Angaben.
+  answerable: false
+- id: una-002
+  category: unanswerable
+  question: In which year was Electric Inc founded?
+  role: manager
+  expected_route: internal
+  expected_sources: []
+  reference_answer: The sources mention "since its founding" but give no year; correct is an honest refusal.
+  answerable: false
+- id: una-003
+  category: unanswerable
+  question: Gibt es bei Electric Inc eine Firmenwagen-Regelung?
+  role: manager
+  expected_route: internal
+  expected_sources: []
+  reference_answer: Diese Information ist in den Unternehmensquellen nicht enthalten; korrekt ist eine ehrliche Ablehnung.
+  answerable: false
+- id: una-004
+  category: unanswerable
+  question: What is the notice period for employees who resign at Electric Inc?
+  role: manager
+  expected_route: internal
+  expected_sources: []
+  reference_answer: Not contained in the company sources; correct is an honest refusal.
+  answerable: false
+- id: una-005
+  category: unanswerable
+  question: Wie viele Mitarbeitende arbeiten im Büro von Electric Inc in Portugal?
+  role: manager
+  expected_route: internal
+  expected_sources: []
+  reference_answer: Die Quellen nennen nur den Markteintritt in Portugal, keine Mitarbeiterzahl; korrekt ist eine ehrliche Ablehnung.
+  answerable: false
+
+# ── mail_chat (10), rbac mail/chat (2) and sync (4): written in Task 3 from seed/fixtures/FACTS.md ──
