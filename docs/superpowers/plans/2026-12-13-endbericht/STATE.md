@@ -67,9 +67,16 @@ Milestone: M5 agents — COMPLETE and checkpointed (tasks 1-9 + live-smoke fixes
 - Disk: Docker root is `/home/docker` (≈23 GB free at the time, 93 % used) — watch it before pulling more images/models.
 - Image tags (all verified to exist): ollama 0.40.17, greenmail/standalone 2.1.2, roundcubemail 1.6.9-apache, mattermost-preview 10.5.2, phoenix version-8.0.0, searxng pinned by digest (tag 2026.12.12-24d2ed53d).
 
+## M6 — UI + tracing (done, checkpointed)
+- `uv run pytest -q` = 690 passed, 2 deselected. Commits 3c9d769 … 3d61e11 (tasks), c50390d/25d18c7 (E2E + link label), bc4469d (review fixes). Nothing pushed.
+- Delivered: Streamlit multipage UI (`kmu_rag/ui/`: chat, Wissensbasis, Feedback), role switch in sidebar (clears chat + sync reports), expert mode (preset select, S0 legacy path), source cards (download, 'Original öffnen ↗' for mail/chat, web links), Entscheidungsweg, feedback JSONL (`var/feedback.jsonl`, rows carry role+answer, 0600), Phoenix tracing (localhost allowlist, LangSmith forced off), Docker CMD switched to new UI, legacy `agent_ui.py`/`chat_history.json` removed (backup `~/mci-rag-backups/`).
+- **Live proof:** `uv run python scripts/verify_ui.py` against the running stack: **68 PASS / 0 FAIL** (chat+citations+download, RBAC user vs manager, role-switch clears chat, data+web routes, mail/chat links, feedback, upload+sync+delete, Phoenix traces, expert mode S0). Screenshots in `results/m6-e2e/` (gitignored).
+- Review fixes: non-managers see only a generic sync line; `save_upload`/`delete_upload` take `role` (non-manager cannot overwrite/delete existing uploads); feedback append repairs missing newline, drops malformed rows; tracing disabled at `kmu_rag.answer` import.
+- **Facts for M8/M9:** Wissensbasis has NO authentication (role = sidebar radio; state in Endbericht). Playwright selectors verified live (keyed `st-key-*` containers). Phoenix has no auth and stores manager-only content in traces (loopback only). `[text](url)` links in LLM answers still render clickable (no auto-fetch). 3B router often sends company questions to web route; scripted questions are phrased to route correctly; step 1 usually needs 2 attempts (reflector strictness). Roundcube :8082, Mattermost :8065, Phoenix :6006.
+- Plan Task 7 manual E2E used `scripts/verify_ui.py` (Playwright, chromium headless shell 1223 fallback).
+
 ## What's next
-- M6 (`06-ui-and-tracing.md`): Streamlit UI (chat, steps view, sources, upload/sync, role switch), Phoenix tracing; UI process is the syncer; catch `FinetunedModelMissing`; don't render `technical_error`/`generate.context` inline; hide sources on `gave_up`; M3 carry-over I8 (embedding under store lock). Read M5 summary above first.
-- Execution method unchanged: one fresh Sonnet implementer per task (read only that task's line range + index), controller verifies commit + tests, milestone-level review (code-reviewer agent), fixes as a separate task, then this checkpoint. Commit trailer: `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`.
+- M7 (`07-finetune.md`, Tasks 1–6): GPU fine-tune on 6 GB GPU (ollama-dev holds ~2.5 GB; use cached MNRL if OOM). Then M8, M9. Same execution method.
 
 ## Decisions / deviations since the plan was written
 - M1: `tests/conftest.py` imports kmu_rag modules via `_optional()`; `fetch_all` returns a 3-tuple; locks; `answer()` error boundary (see `00-index.md` "M1 API additions").
