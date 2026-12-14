@@ -157,3 +157,16 @@ def test_live_table_missing_values_show_en_dash_not_none():
     html = ev.live_table_style(df).to_html()
     assert "None" not in html and "nan" not in html.lower().replace("nan%", "")
     assert "–" in html and "0.50" in html
+
+
+def test_live_display_table_shows_en_dash_not_none():
+    import numpy as np
+    import pandas as pd
+
+    from kmu_rag.ui.views import evaluation as ev
+
+    df = pd.DataFrame({"Kategorie": ["pdf", "web"], "Recall@5": [1.0, np.nan], "Latenz (s)": [2.5, np.nan]})
+    out = ev.live_display_table(df)
+    assert list(out["Recall@5"]) == ["1.00", "–"] and list(out["Latenz (s)"]) == ["2.5", "–"]
+    assert "None" not in out.to_csv() and "nan" not in out.to_csv().lower()
+    assert df["Recall@5"].isna().sum() == 1  # the input stays numeric

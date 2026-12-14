@@ -285,6 +285,16 @@ def live_table_style(df: pd.DataFrame):
     return df.style.format({"Recall@5": "{:.2f}", "Latenz (s)": "{:.1f}"}, na_rep="–")
 
 
+def live_display_table(df: pd.DataFrame) -> pd.DataFrame:
+    """Display copy of the live table: st.dataframe ignores a Styler's na_rep and shows 'None' for NaN, so the
+    two numeric columns are formatted to strings here ('–' for missing values)."""
+    out = df.copy()
+    for col, fmt in (("Recall@5", "{:.2f}"), ("Latenz (s)", "{:.1f}")):
+        if col in out.columns:
+            out[col] = df[col].map(lambda v, f=fmt: "–" if pd.isna(v) else f.format(v))
+    return out
+
+
 def _show_live(result: dict) -> None:
     rows, s = result["rows"], result["summary"]
     theme.kpi_row([("Fragen", s["n"], f"{s['errors']} Fehler · Preset {result['preset']}"),
@@ -293,7 +303,7 @@ def _show_live(result: dict) -> None:
                    ("Ablehnung", _pct(s["refusal_correct_rate"]), "korrekt abgelehnt / beantwortet"),
                    ("RBAC-Leaks", _pct(s["rbac_leak_rate"]), "nur rbac-Fragen"),
                    ("Latenz", _sec(s["latency_p50_ms"]), f"p95 {_sec(s['latency_p95_ms'])}")])
-    st.dataframe(live_table_style(_live_row_table(rows)), width="stretch", hide_index=True)
+    st.dataframe(live_display_table(_live_row_table(rows)), width="stretch", hide_index=True)
     cat_rows = [{"Kategorie": c, "Kennzahl": label, "Wert": b[key]} for c, b in s["by_category"].items()
                 for key, label in (("route_accuracy", "Routing"), ("recall@5", "Recall@5"),
                                    ("refusal_correct_rate", "Ablehnung korrekt"))]
