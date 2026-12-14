@@ -1,0 +1,121 @@
+"""Design system: constant CSS, escaped dynamic HTML, stable class names."""
+import re
+
+import pytest
+
+from kmu_rag.ui import theme
+
+EVIL = '<script>alert("x")</script>\'"&'
+
+
+def assert_escaped(html: str) -> None:
+    assert "<script" not in html and "alert(\"x\")" not in html
+    assert "&lt;script&gt;" in html
+
+
+def test_css_has_palette_fonts_and_import_with_fallbacks():
+    css = theme.THEME_CSS
+    for token in ("#FAF7F2", "#FFFFFF", "#14213D", "#5C6B80", "#E3DDD2", "#E85D04", "#0F766E",
+                  "#1D4E89", "#7A3E9D", "#C2410C", "#B42318", "#2F7D4F"):
+        assert token.lower() in css.lower(), token
+    assert "@import url(" in css and "fonts.googleapis.com" in css
+    assert "Fraunces" in css and "Georgia" in css and "IBM Plex Sans" in css and "IBM Plex Mono" in css
+    assert "ui-monospace" in css and "system-ui" in css  # offline fallbacks
+    assert "@media print" in css and "prefers-reduced-motion" in css
+
+
+def test_css_has_stable_class_names():
+    for cls in ("kr-hero", "kr-eyebrow", "kr-chip", "kr-kpis", "kr-kpi", "kr-route", "kr-pill", "kr-section"):
+        assert f".{cls}" in theme.THEME_CSS
+
+
+def test_inject_theme_emits_one_style_block(monkeypatch):
+    out = []
+    monkeypatch.setattr(theme.st, "html", lambda body, **kw: out.append(body))
+    theme.inject_theme()
+    assert len(out) == 1 and out[0].startswith("<style>") and out[0].endswith("</style>")
+    assert "<script" not in out[0].lower()
+
+
+def test_hero_escapes_everything():
+    html = theme.hero_html(EVIL, EVIL, EVIL, chips=[EVIL, (EVIL, EVIL)])
+    assert_escaped(html)
+    assert html.count("kr-chip\"") == 2 or html.count("class=\"kr-chip") == 2
+
+
+def test_hero_without_chips_has_no_chip_row():
+    assert "kr-chip" not in theme.hero_html("a", "b", "c")
+
+
+def test_kpi_row_escapes_and_renders_each_item():
+    html = theme.kpi_row_html([(EVIL, EVIL, EVIL), ("Latenz", 1.5, "")])
+    assert_escaped(html)
+    assert html.count('class="kr-kpi"') == 2 and "1.5" in html
+
+
+def test_kpi_row_empty():
+    assert theme.kpi_row_html([]) == ""
+
+
+@pytest.mark.parametrize("route", ["internal", "data", "web", "none"])
+def test_route_chip_known_routes(route):
+    html = theme.route_chip_html(route)
+    assert f"kr-route-{route}" in html
+
+
+def test_route_chip_unknown_route_is_neutral_and_escaped():
+    html = theme.route_chip_html(EVIL)
+    assert_escaped(html)
+    assert "kr-route-none" in html
+    assert not re.search(r'class="[^"]*<', html)
+
+
+def test_status_pill_kind_is_whitelisted_and_text_escaped():
+    html = theme.status_pill_html(EVIL, EVIL)
+    assert_escaped(html)
+    assert "kr-pill-muted" in html
+    assert "kr-pill-ok" in theme.status_pill_html("ok", "ok")
+
+
+def test_section_title_escapes():
+    assert_escaped(theme.section_title_html(EVIL))
+
+
+def test_source_meta_escapes_id_and_whitelists_type():
+    html = theme.source_meta_html(EVIL, EVIL)
+    assert_escaped(html)
+    assert "kr-t-other" in html
+    assert "kr-t-internal" in theme.source_meta_html("mail:HR/1", "mail")
+
+
+def test_renderers_pass_html_to_st_html(monkeypatch):
+    out = []
+    monkeypatch.setattr(theme.st, "html", lambda body, **kw: out.append(body))
+    theme.hero("e", "t", "s")
+    theme.kpi_row([("a", "b", "c")])
+    theme.route_chip("web")
+    theme.status_pill("x", "ok")
+    theme.section_title("x")
+    theme.source_meta("a", "pdf")
+    assert len(out) == 6 and all(isinstance(o, str) and o for o in out)
+
+
+def test_brand_and_layers_escape():
+    assert_escaped(theme.brand_html(EVIL, [(EVIL, EVIL)]))
+    assert_escaped(theme.layers_html([(EVIL, [(EVIL, EVIL), (EVIL, "")]), ("b", [("c", "d")])]))
+
+
+def test_module_never_uses_unsafe_allow_html():
+    src = open(theme.__file__, encoding="utf-8").read()
+    assert "unsafe_allow_html=True" not in src
+
+
+def test_no_other_ui_module_uses_unsafe_allow_html_or_st_html():
+    import pathlib
+    root = pathlib.Path(theme.__file__).parent
+    for path in root.rglob("*.py"):
+        if path.name == "theme.py":
+            continue
+        text = path.read_text(encoding="utf-8")
+        assert "unsafe_allow_html=True" not in text, path
+        assert "st.html(" not in text, path

@@ -110,10 +110,12 @@ default_ollama_mem() {
   esac
 }
 
-# detect_gpu: prints "nvidia" only if an NVIDIA GPU is visible AND Docker has the nvidia runtime, else "cpu"
+# detect_gpu: prints "nvidia" only if an NVIDIA GPU is visible AND Docker can hand it to containers, else "cpu".
+# Docker exposes the GPU either as an "nvidia" runtime (classic nvidia-container-runtime) or as a CDI device
+# "nvidia.com/gpu=..." (current nvidia-container-toolkit); both show up in plain `docker info` output.
 detect_gpu() {
   if command -v nvidia-smi >/dev/null 2>&1 && nvidia-smi -L >/dev/null 2>&1 \
-     && docker info --format '{{json .Runtimes}}' 2>/dev/null | grep -q nvidia; then
+     && docker info 2>/dev/null | grep -qi nvidia; then
     echo nvidia
   else
     echo cpu

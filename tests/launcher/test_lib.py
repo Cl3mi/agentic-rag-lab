@@ -123,6 +123,14 @@ DOCKER_NV = {"docker": 'echo \'{"nvidia":{"path":"nvidia-container-runtime"},"ru
 DOCKER_NO_NV = {"docker": 'echo \'{"runc":{"path":"runc"}}\''}
 
 
+DOCKER_CDI = {"docker": 'printf "Server:\\n Runtimes: runc io.containerd.runc.v2\\n CDI spec directories:\\n  /etc/cdi\\n  cdi: nvidia.com/gpu=all\\n"'}
+
+
+def test_detect_gpu_nvidia_via_cdi_device(tmp_path):
+    # current nvidia-container-toolkit setups have no "nvidia" runtime, only CDI devices
+    assert run(tmp_path, "detect_gpu", {**NV_OK, **DOCKER_CDI}).stdout.strip() == "nvidia"
+
+
 def test_detect_gpu_nvidia(tmp_path):
     assert run(tmp_path, "detect_gpu", {**NV_OK, **DOCKER_NV}).stdout.strip() == "nvidia"
 

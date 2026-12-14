@@ -57,7 +57,7 @@ else
   MODE=$(detect_gpu)
   if [ "$FORCE_MODE" = "gpu" ] && [ "$MODE" != "nvidia" ]; then
     if command -v nvidia-smi >/dev/null 2>&1 && nvidia-smi -L >/dev/null 2>&1; then
-      err "--gpu: Docker kennt die NVIDIA-Runtime nicht. Bitte nvidia-container-toolkit installieren (nvidia-ctk runtime configure --runtime=docker) und Docker neu starten, oder ./start.sh --cpu nutzen."
+      err "--gpu: Docker stellt die GPU nicht bereit (weder nvidia-Runtime noch CDI-Gerät "nvidia.com/gpu"). Bitte nvidia-container-toolkit installieren (nvidia-ctk runtime configure --runtime=docker) und Docker neu starten, oder ./start.sh --cpu nutzen."
     else
       err "--gpu: keine nutzbare NVIDIA-GPU gefunden (nvidia-smi -L schlaegt fehl). Treiber pruefen oder ./start.sh --cpu nutzen."
     fi
