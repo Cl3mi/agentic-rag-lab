@@ -67,9 +67,16 @@ def load_values(results: Path, testset: Path) -> dict[str, float]:
                     values[f"metric:{row['preset']}:{row['metric']}"] = float(row["value"])
     ft = results / "finetune" / "metrics.json"
     if ft.exists():
-        for model, metrics in json.loads(ft.read_text())["metrics"].items():
+        data = json.loads(ft.read_text())
+        for model, metrics in data["metrics"].items():
             for name, v in metrics.items():
                 values[f"ft:{model}:{name}"] = float(v)
+        for name in ("test_pairs", "test_documents", "corpus_chunks"):  # run-level counts: {{ft:test_pairs:int}}
+            v = data.get(name)
+            if isinstance(v, (list, tuple)):  # e.g. test_documents is the list of held-out documents
+                v = len(v)
+            if isinstance(v, (int, float)):
+                values[f"ft:{name}"] = float(v)
     items = yaml.safe_load(testset.read_text(encoding="utf-8")) or []
     values["count:testset"] = len(items)
     for cat, n in Counter(i["category"] for i in items).items():

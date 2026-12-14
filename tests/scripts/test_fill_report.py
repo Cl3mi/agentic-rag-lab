@@ -32,13 +32,14 @@ def test_fill_replaces_tokens_and_reports_missing():
 def test_load_values(tmp_path):
     (tmp_path / "summary.csv").write_text("preset,metric,value\nS2,correct_rate,0.8\nR0,routing_accuracy,\n")
     (tmp_path / "finetune").mkdir()
-    (tmp_path / "finetune" / "metrics.json").write_text(json.dumps({"metrics": {"base": {"source_mrr": 0.5}}}))
+    (tmp_path / "finetune" / "metrics.json").write_text(json.dumps({"test_pairs": 51, "test_documents": ["a", "b"], "metrics": {"base": {"source_mrr": 0.5}}}))
     testset = tmp_path / "t.yaml"
     testset.write_text("- {id: a, category: pdf}\n- {id: b, category: web}\n- {id: c, category: pdf}\n")
     v = fr.load_values(tmp_path, testset)
     assert v["metric:S2:correct_rate"] == 0.8
     assert "metric:R0:routing_accuracy" not in v  # empty → missing → error if referenced
     assert v["ft:base:source_mrr"] == 0.5
+    assert v["ft:test_pairs"] == 51 and v["ft:test_documents"] == 2
     assert v["count:testset"] == 3 and v["count:testset:pdf"] == 2
 
 
