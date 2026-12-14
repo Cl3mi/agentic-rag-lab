@@ -83,7 +83,7 @@ brauchen, werden dann ausgeblendet. S1/S2 laufen ohne dieses Modell mit dem Basi
 - Nach der Antwort **Agenten-Ablauf** offen lassen (ist Standard) und bei Bedarf **Technische Details** aufklappen.
 - Seite **Architektur** für das Gesamtbild.
 - Gute Motive: "Dokument (PDF)" (einfache interne Route), "Datenanalyse (CSV)" (Route Datenanalyse, Code im
-  Entscheidungsweg), "Websuche" (Route Web), "Nicht beantwortbar" (Ablehnung ohne Quellen; für den Pfad über den Reflektor bis zum Abbruch im Expertenmodus S2 wählen),
+  Entscheidungsweg), "Websuche" (Route Web), "Nicht beantwortbar" (läuft automatisch auf S2: der Reflektor prüft bis zu dreimal und bricht dann mit einer Ablehnung ab, das dauert auf der CPU einige Minuten),
   "Manager-Daten" (Rolle Manager).
 - Phoenix (Port 6006) zeigt die Spans je Agentenschritt.
 

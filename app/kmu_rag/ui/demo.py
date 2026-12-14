@@ -6,6 +6,8 @@ from typing import MutableMapping
 
 import streamlit as st
 
+from kmu_rag import config as cfgmod
+
 
 @dataclass(frozen=True)
 class DemoQuestion:
@@ -14,6 +16,7 @@ class DemoQuestion:
     role: str
     question: str
     expected_route: str
+    preset: str | None = None  # None = the configured default preset
 
 
 DEMO_QUESTIONS = [
@@ -29,13 +32,21 @@ DEMO_QUESTIONS = [
                  "Welcher Lieferant hat im Spend-Analysis-Datensatz die höchsten Gesamtkosten?", "data"),
     DemoQuestion("web", "🌐 Websuche", "user", "Wie hoch ist der Großglockner?", "web"),
     DemoQuestion("refusal", "🚫 Nicht beantwortbar", "manager",
-                 "Gibt es bei Electric Inc eine Firmenwagen-Regelung?", "none"),
+                 "Gibt es bei Electric Inc eine Firmenwagen-Regelung?", "none", preset="S2"),
 ]
 
 
-def queue_question(state: MutableMapping, item: DemoQuestion) -> None:
-    """Button callback: switch role and queue the question for the chat page's next run."""
+def queue_question(state: MutableMapping, item: DemoQuestion, default_preset: str | None = None) -> None:
+    """Button callback: switch role and preset, queue the question for the chat page's next run.
+
+    Questions without their own preset run on the default preset (expert mode off), so a preceding
+    S2-only question never leaves later questions on S2.
+    """
+    default = default_preset or cfgmod.DEFAULT_PRESET
+    preset = item.preset or default
     state["role"] = item.role
+    state["preset"] = preset
+    state["expert_mode"] = preset != default
     state["queued_question"] = item.question
 
 
