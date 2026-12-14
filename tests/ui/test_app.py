@@ -432,7 +432,9 @@ def test_answer_shows_badges_flow_and_tech_panel(isolated):
     assert ":orange-badge[E-Mail · 1]" in markdown
     dots = [g.proto.spec for g in at.get("graphviz_chart")]
     assert any('"manager"' in d and "penwidth=2]" in d for d in dots)
-    assert "**Preset:** S2" in markdown and "**Modell:**" in markdown
+    # tech facts are now one st.html definition grid (intentional): labels keep their "Modell:"/"Preset:" text
+    html = " ".join(str(g.proto.body) for g in at.get("html"))
+    assert "Preset:" in html and "Modell:" in html and ">S2<" in html and "kr-facts" in html
 
 
 def test_demo_button_asks_question_once_with_its_role(isolated):

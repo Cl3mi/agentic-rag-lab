@@ -60,7 +60,8 @@ code,pre,kbd{font-family:var(--kr-mono)!important;}
 [data-testid="stMetricValue"]{font-family:var(--kr-mono);}
 [data-testid="stExpander"]{background:var(--kr-surface);border:1px solid var(--kr-hair)!important;border-radius:4px;box-shadow:var(--kr-shadow);}
 [data-testid="stChatMessage"]{background:transparent;}
-[class*="st-key-answer_"]{background:var(--kr-surface);border:1px solid var(--kr-hair);border-left:4px solid var(--kr-accent);
+[class*="st-key-answer_"],[class*="st-key-answer_"] *{min-width:0;}
+[class*="st-key-answer_"]{width:100%;box-sizing:border-box;background:var(--kr-surface);border:1px solid var(--kr-hair);border-left:4px solid var(--kr-accent);
   border-radius:4px;padding:1.1rem 1.3rem;box-shadow:var(--kr-shadow);}
 [class*="st-key-source_"]{background:var(--kr-surface);border:1px solid var(--kr-hair)!important;border-left:4px solid var(--kr-muted)!important;border-radius:3px;}
 [class*="st-key-source_"]:has(.kr-t-internal){border-left-color:var(--kr-internal)!important;}
@@ -97,6 +98,10 @@ code,pre,kbd{font-family:var(--kr-mono)!important;}
 .kr-src code{background:transparent;color:var(--kr-ink);font-size:.78rem;padding:0;}
 .kr-t-internal,.kr-t-data,.kr-t-web,.kr-t-other{font-variant:small-caps;letter-spacing:.08em;font-weight:600;}
 .kr-t-internal{color:var(--kr-internal)}.kr-t-data{color:var(--kr-data)}.kr-t-web{color:var(--kr-web)}
+.kr-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:.35rem .9rem;margin:0;min-width:0;}
+.kr-fact{display:flex;flex-direction:column;border-top:1px solid var(--kr-hair);padding:.3rem 0 .15rem;min-width:0;}
+.kr-fact-l{font-variant:small-caps;letter-spacing:.08em;font-size:.74rem;font-weight:600;color:var(--kr-muted);}
+.kr-fact-v{font-family:var(--kr-mono);font-size:.82rem;color:var(--kr-ink);overflow-wrap:anywhere;}
 .kr-brand{border:1px solid var(--kr-hair);border-left:4px solid var(--kr-accent);background:var(--kr-surface);padding:.7rem .9rem;border-radius:3px;margin-bottom:.8rem;box-shadow:var(--kr-shadow);}
 .kr-brand-name{font-family:var(--kr-serif);font-weight:600;font-size:1.1rem;}
 .kr-brand-meta{font-family:var(--kr-mono);font-size:.74rem;color:var(--kr-muted);line-height:1.6;}
@@ -240,6 +245,13 @@ def source_meta_html(source_id: object, source_type: object) -> str:
     return f'<div class="kr-src"><span class="kr-t-{cls}">{kind}</span><code>{esc(source_id)}</code></div>'
 
 
+def fact_grid_html(pairs: Sequence[tuple[str, object]]) -> str:
+    """Compact definition grid; cells are newline-separated so the page text reads 'Preset:\nS2'."""
+    cells = [f'<div class="kr-fact">\n<span class="kr-fact-l">{esc(k)}:</span>\n<span class="kr-fact-v">{esc(v)}</span>\n</div>'
+             for k, v in pairs]
+    return f'<div class="kr-facts">\n{chr(10).join(cells)}\n</div>' if cells else ""
+
+
 def brand_html(name: str, meta: Sequence[tuple[str, str]] = ()) -> str:
     rows = "".join(f"<div>{esc(k)} · {esc(v)}</div>" for k, v in meta)
     return f'<div class="kr-brand"><div class="kr-brand-name">{esc(name)}</div><div class="kr-brand-meta">{rows}</div></div>'
@@ -293,6 +305,12 @@ def section_title(text: object) -> None:
 
 def source_meta(source_id: object, source_type: object) -> None:
     st.html(source_meta_html(source_id, source_type))
+
+
+def fact_grid(pairs: Sequence[tuple[str, object]]) -> None:
+    html = fact_grid_html(pairs)
+    if html:
+        st.html(html)
 
 
 def brand(name: str, meta: Sequence[tuple[str, str]] = ()) -> None:

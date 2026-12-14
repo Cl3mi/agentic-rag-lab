@@ -219,3 +219,24 @@ def test_layers_can_be_compact_and_wrap():
     assert "kr-layers-rail" in theme.layers_html([("a", [("b", "c")])], compact=True)
     assert "kr-layers-rail" not in theme.layers_html([("a", [("b", "c")])])
     assert "overflow-wrap:anywhere" in theme.THEME_CSS and "minmax(0,1fr)" in theme.THEME_CSS
+
+
+def test_fact_grid_escapes_and_keeps_label_value_text():
+    html = theme.fact_grid_html([("Modell", "qwen2.5:7b"), (EVIL, EVIL)])
+    assert_escaped(html)
+    assert "Modell:" in html and "qwen2.5:7b" in html
+    assert html.count('class="kr-fact"') == 2
+    assert "\n" in html  # cells separated by newlines so text_content() keeps "Preset: x" parseable
+
+
+def test_fact_grid_empty_and_css():
+    assert theme.fact_grid_html([]) == ""
+    for cls in (".kr-facts", ".kr-fact"):
+        assert cls in theme.THEME_CSS
+    assert "auto-fit" in theme.THEME_CSS
+
+
+def test_answer_blocks_have_no_hardcoded_width_in_focus_mode():
+    css = theme.THEME_CSS
+    assert 'st-key-answer_' in css and "min-width:0" in css
+    assert "max-width:none" in theme.FOCUS_CSS

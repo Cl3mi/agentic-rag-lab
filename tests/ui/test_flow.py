@@ -81,3 +81,28 @@ def test_tech_facts_reports_model_preset_rbac_and_fallback():
     assert "Basis-Embedding" in facts["Embedding"]
     assert "LLM" in facts["Routing-Methode"]
     assert "Manager" in facts["Zugriff (RBAC)"] and "1 nur Manager" in facts["Zugriff (RBAC)"]
+
+
+def test_dot_is_legible_in_a_screenshot():
+    dot = flow.to_dot(result([S("route"), S("retrieve")]))
+    assert "fontsize=16" in dot and "fontsize=12" in dot  # node / edge label size
+    assert "nodesep=" in dot and "ranksep=" in dot
+    assert "fontsize=11" not in dot and "fontsize=9" not in dot  # old tiny sizes are gone
+
+
+def test_timeline_chart_rows_use_route_colour_of_agent_in_execution_order():
+    from kmu_rag.ui.palette import ACCENT, ROUTE_COLORS
+    r = result([S("route", 5), S("data_analysis", 40), S("reflect", 3), S("weird", 1)])
+    rows = flow.timeline_chart_rows(r)
+    assert [x["Schritt"] for x in rows] == ["1. Manager-Agent", "2. Data-Analysis-Agent", "3. Reflektor-Agent", "4. weird"]
+    assert [x["ms"] for x in rows] == [5, 40, 3, 1]
+    assert rows[0]["Farbe"] == ROUTE_COLORS["internal"] and rows[1]["Farbe"] == ROUTE_COLORS["data"]
+    assert rows[2]["Farbe"] == ACCENT and rows[3]["Farbe"] == "#14213D"  # unknown step: ink
+
+
+def test_step_label_text_drops_repeated_leading_label():
+    assert flow.dedupe_detail("Manager-Agent", "Manager-Agent (Regel): intern") == "(Regel): intern"
+    assert flow.dedupe_detail("Manager-Agent", "Manager-Agent") == ""
+    assert flow.dedupe_detail("Manager-Agent", "Manager-Agent: intern") == "intern"
+    assert flow.dedupe_detail("Manager-Agent", "5 Treffer") == "5 Treffer"
+    assert flow.dedupe_detail("Abbruch", "Abbruchgrund") == "Abbruchgrund"  # only whole-word repeats

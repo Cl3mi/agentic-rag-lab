@@ -12,7 +12,7 @@ import streamlit as st
 from kmu_rag import feedback
 from kmu_rag.types import AnswerResult, Source, Step
 from kmu_rag.ui import theme
-from kmu_rag.ui.flow import STEP_LABELS
+from kmu_rag.ui.flow import STEP_LABELS, dedupe_detail
 from kmu_rag.ui.flow_view import render_badges, render_flow, render_tech
 from kmu_rag.ui.state import (md_escape, resolve_file, role_badge, safe_web_url, strip_markdown_images,
                               visible_sources)
@@ -82,8 +82,9 @@ def render_sources(result: AnswerResult) -> None:
 
 
 def _step_line(i: int, step: Step) -> str:
-    label = STEP_LABELS.get(step.name, md_escape(step.name))
-    line = f"**{i}. {label}** – {md_escape(step.detail)} _({int(step.ms)} ms)_"
+    label = STEP_LABELS.get(step.name, step.name)
+    detail = dedupe_detail(label, step.detail)
+    line = f"**{i}. {md_escape(label)}**" + (f" – {md_escape(detail)}" if detail else "") + f" _({int(step.ms)} ms)_"
     if step.name == "reflect":
         d = step.data
         line += (f"  \n  belegt {CHECK[bool(d.get('grounded'))]} · relevant {CHECK[bool(d.get('relevant'))]}"

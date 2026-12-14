@@ -87,9 +87,9 @@ def flow_nodes(result: AnswerResult) -> list[FlowNode]:
 def to_dot(result: AnswerResult) -> str:
     seq = _sequence(result)
     taken = set(zip(seq, seq[1:]))
-    lines = ["digraph agents {", '  rankdir=LR; bgcolor="transparent";',
-             f'  node [shape=box, style="rounded,filled", fontname="{_FONT}", fontsize=11, margin="0.16,0.08"];',
-             f'  edge [fontname="{_FONT}", fontsize=9, fontcolor="#5C6B80"];']
+    lines = ["digraph agents {", '  rankdir=LR; bgcolor="transparent"; nodesep=0.22; ranksep=0.42; pad=0.1;',
+             f'  node [shape=box, style="rounded,filled", fontname="{_FONT}", fontsize=16, margin="0.2,0.12"];',
+             f'  edge [fontname="{_FONT}", fontsize=12, fontcolor="#5C6B80", arrowsize=0.9];']
     for node in flow_nodes(result):
         if node.visited:
             suffix = f"\\n{node.ms} ms" if node.ms else ""
@@ -122,6 +122,24 @@ def source_badges(result: AnswerResult) -> list[Badge]:
 def timeline_rows(result: AnswerResult) -> list[dict]:
     return [{"Schritt": f"{i}. {STEP_LABELS.get(s.name, s.name)}", "ms": int(s.ms)}
             for i, s in enumerate(result.steps, start=1)]
+
+
+def timeline_chart_rows(result: AnswerResult) -> list[dict]:
+    """Execution-ordered rows for the timeline chart; ``Farbe`` is the agent colour of the step (ink if unknown)."""
+    rows = []
+    for row, step in zip(timeline_rows(result), result.steps):
+        rows.append({**row, "Farbe": _NODE_COLOR.get(_STEP_NODE.get(step.name, ""), INK)})
+    return rows
+
+
+def dedupe_detail(label: str, detail: str) -> str:
+    """Drop a leading repetition of the step label from its detail ('Manager-Agent (Regel): x' -> '(Regel): x')."""
+    if detail == label:
+        return ""
+    rest = detail[len(label):]
+    if detail.startswith(label) and rest[:1] in (" ", ":"):
+        return rest.lstrip(" ").removeprefix(":").lstrip(" ")
+    return detail
 
 
 def tech_facts(result: AnswerResult, llm_model: str) -> list[tuple[str, str]]:

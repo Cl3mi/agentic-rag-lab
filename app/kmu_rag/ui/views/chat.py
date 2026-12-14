@@ -22,7 +22,7 @@ def render() -> None:
     theme.hero("Agentenbasiertes RAG · KMU-Wissensassistent", "Fragen an die Wissensbasis",
                "Mehrere Agenten wählen Quelle, prüfen Belege und begründen jede Antwort.",
                chips=[("Modell", get_settings().llm_model), ("Preset", preset.name),
-                      ("Rolle", ROLE_LABELS[role]), ("Quellen", "–" if sources is None else sources)])
+                      ("Rolle", ROLE_LABELS[role]), ("Index", "–" if sources is None else f"{sources} Quellen")])
     st.caption(f"Angemeldet als **{ROLE_LABELS[role]}** · Preset **{md_escape(preset.name)}** · "
                "alle Daten bleiben im lokalen Netzwerk")
     messages = st.session_state.setdefault("messages", [])
