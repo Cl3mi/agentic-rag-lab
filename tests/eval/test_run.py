@@ -89,3 +89,21 @@ def test_finetuned_missing_marks_row_instead_of_crashing(tmp_path, monkeypatch):
     assert rec["key"] == "R4|pdf-1|main" and rec["error_kind"] == "finetuned_missing"
     assert load_keys(rows) == {"R4|pdf-1|main"}
     assert load_done_keys(rows) == set()  # retried once the model exists
+
+
+def test_run_judge_scores_refusal_on_answerable_item_without_llm(tmp_path, monkeypatch):
+    import json
+    from kmu_rag.eval import run as run_mod
+
+    def boom(*a, **k):
+        raise AssertionError("judge must not be called for a refusal on an answerable item")
+
+    monkeypatch.setattr(run_mod, "judge", boom)
+    rows = tmp_path / "rows.jsonl"
+    rows.write_text(json.dumps({"key": "S2|x|main", "question": "q", "reference_answer": "r", "context": "",
+                                "answer": "Es liegen keine ausreichenden Daten vor", "refused": True,
+                                "answerable": True}) + "\n", encoding="utf-8")
+    out = tmp_path / "judgments.jsonl"
+    run_mod.run_judge(rows, out)
+    rec = json.loads(out.read_text().splitlines()[0])
+    assert rec["correctness"] == 1 and rec["override"] == "refusal_on_answerable"

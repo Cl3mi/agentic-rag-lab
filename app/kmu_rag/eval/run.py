@@ -187,8 +187,14 @@ def run_judge(rows_path: Path, judgments_path: Path, model: str | None = None) -
         rows = [json.loads(line) for line in f if line.strip()]
     todo = [r for r in rows if not r.get("error") and r["key"] not in done]
     for i, r in enumerate(todo, start=1):
-        v = judge(r["question"], r["reference_answer"], r["context"], r["answer"], model=model)
-        record = {"key": r["key"], **(v.__dict__ if v else {"error": "no valid verdict"})}
+        if r.get("refused") and r.get("answerable"):
+            # a refusal on an answerable item is wrong by definition; the 7B judge scored such rows 5/5
+            # when the context was empty, so this is decided deterministically instead of by the LLM
+            record = {"key": r["key"], "correctness": 1, "groundedness": 5, "hallucination": False,
+                      "answerable_from_context": False, "runs": 0, "override": "refusal_on_answerable"}
+        else:
+            v = judge(r["question"], r["reference_answer"], r["context"], r["answer"], model=model)
+            record = {"key": r["key"], **(v.__dict__ if v else {"error": "no valid verdict"})}
         _append(judgments_path, record)
         print(f"judge [{i}/{len(todo)}] {r['key']}: {record}")
 
