@@ -22,7 +22,10 @@ def test_every_token_is_well_formed_and_known():
         if kind == "metric":
             preset, metric = rest
             assert preset in {"R0", "R1", "R2", "R3", "R4", "S0", "S1", "S2"}, key
-            assert f'"{metric}"' in REPORT_SRC or metric.startswith("latency_"), key
+            base, _, category = metric.partition("@")  # per-category metrics are built as f"{name}@{category}"
+            per_category = category in {"pdf", "mail_chat", "data", "web", "rbac", "unanswerable", "sync", "internal"}
+            assert (f'"{metric}"' in REPORT_SRC or metric.startswith("latency_")
+                    or (per_category and (f'"{base}"' in REPORT_SRC or base.startswith("latency_")))), key
         elif kind == "ft":
             assert rest[-1] in FT_KEYS, key
         else:
