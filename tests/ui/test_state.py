@@ -132,3 +132,20 @@ def test_render_answer_apptest():
     assert [c.value for c in at.code] == ["result = 1", "result = 1"]
     assert "<script>" not in dump.replace("\\<script\\>", "")
     assert "<script>x</script>" not in dump
+
+
+def test_available_presets_hides_finetuned_retrieval_presets_without_model(monkeypatch, tmp_path):
+    monkeypatch.setenv("EMBED_MODEL_FINETUNED", str(tmp_path / "missing"))
+    get_settings.cache_clear()
+    names = state.available_presets()
+    assert "R4" not in names and "R3" in names and "S2" in names and "S0" in names
+    assert DEFAULT_PRESET in names
+    get_settings.cache_clear()
+
+
+def test_available_presets_keeps_all_when_model_exists(monkeypatch, tmp_path):
+    (tmp_path / "ft").mkdir()
+    monkeypatch.setenv("EMBED_MODEL_FINETUNED", str(tmp_path / "ft"))
+    get_settings.cache_clear()
+    assert "R4" in state.available_presets()
+    get_settings.cache_clear()

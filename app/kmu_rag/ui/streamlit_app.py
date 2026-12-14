@@ -11,7 +11,6 @@ if str(_APP_DIR) not in sys.path:
 import streamlit as st  # noqa: E402
 
 from kmu_rag import config as cfgmod  # noqa: E402
-from kmu_rag.config import PRESETS  # noqa: E402
 from kmu_rag.types import ROLES  # noqa: E402
 from kmu_rag.ui import demo, state  # noqa: E402
 from kmu_rag.ui.views import architecture, chat, feedback_view, knowledge  # noqa: E402
@@ -25,7 +24,7 @@ with st.sidebar:
              on_change=state.reset_chat, help="Bestimmt, auf welche Dokumente die Agenten zugreifen dürfen.")
     st.toggle("Expertenmodus", key="expert_mode", help="Erlaubt die Auswahl einer Pipeline-Konfiguration.")
     if st.session_state.get("expert_mode"):
-        names = list(PRESETS)
+        names = state.available_presets()
         st.selectbox("Pipeline-Preset", names, index=names.index(cfgmod.DEFAULT_PRESET), key="preset",
                      help="R0–R4: Retrieval-Ablation · S0: Prototyp (Zwischenbericht) · "
                           "S1: Agenten ohne Reflektor · S2: vollständiges System")

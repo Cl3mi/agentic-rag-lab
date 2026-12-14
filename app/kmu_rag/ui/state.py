@@ -81,6 +81,14 @@ def strip_markdown_images(text: str) -> str:
     return _MD_IMAGE.sub("", str(text))
 
 
+def available_presets() -> list[str]:
+    """Preset names usable on this machine: retrieval-only presets that need the fine-tuned model are
+    hidden when it is not installed (agent presets S1/S2 fall back to base embeddings by design)."""
+    have = Path(get_settings().embed_model_finetuned).exists()
+    return [name for name, cfg in cfgmod.PRESETS.items()
+            if have or cfg.embedding != "finetuned" or cfg.agents]
+
+
 def current_preset() -> PipelineConfig:
     """Selected preset in expert mode, else the default; unknown names fall back to the default."""
     if st.session_state.get("expert_mode"):
