@@ -34,8 +34,9 @@ def test_mac_override_drops_gpu_and_pins_mattermost_amd64():
 
 def test_ports_are_parameterised():
     cfg = config("docker-compose.yml", "docker-compose.mac.yml",
-                 env={"APP_PORT": "18501", "MATTERMOST_PORT": "18065", "SEARXNG_PORT": "18080", "PHOENIX_PORT": "16006"})
+                 env={"APP_PORT": "18501", "MATTERMOST_PORT": "18065", "SEARXNG_PORT": "18080", "GREENMAIL_SMTP_PORT": "13025", "GREENMAIL_IMAP_PORT": "13143", "PHOENIX_PORT": "16006"})
     published = {s: [p["published"] for p in v.get("ports", [])] for s, v in cfg["services"].items()}
     assert "18501" in published["app"] and "18065" in published["mattermost"]
+    assert "13025" in published["greenmail"] and "13143" in published["greenmail"]
     assert "18080" in published["searxng"] and "16006" in published["phoenix"]
     assert cfg["services"]["app"]["environment"]["MATTERMOST_PUBLIC_URL"].endswith(":18065")

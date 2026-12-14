@@ -108,7 +108,7 @@ docker compose -f docker-compose.yml -f docker-compose.mac.yml logs -f app
 |---|---|
 | "Docker nicht erreichbar" | Docker Desktop starten und warten, bis es läuft |
 | Zu wenig RAM | Docker Desktop > Settings > Resources > Memory auf mindestens 12 GB |
-| Port belegt | Anderen Port wählen, z. B. `APP_PORT=8601 ./start.sh`. Variablen: `APP_PORT`, `MATTERMOST_PORT`, `SEARXNG_PORT`, `PHOENIX_PORT`, `ROUNDCUBE_PORT`, `OLLAMA_PORT` |
+| Port belegt | Anderen Port wählen, z. B. `APP_PORT=8601 ./start.sh`. Variablen: `APP_PORT`, `MATTERMOST_PORT`, `SEARXNG_PORT`, `PHOENIX_PORT`, `ROUNDCUBE_PORT`, `OLLAMA_PORT`, `GREENMAIL_SMTP_PORT`, `GREENMAIL_IMAP_PORT` |
 | Mattermost startet langsam | Auf Apple Silicon wird es emuliert; der erste Start kann mehrere Minuten dauern, einfach warten |
 | Modell-Download abgebrochen | `./start.sh` erneut ausführen |
 | Mail-/Chat-Fragen ohne Treffer | `./start.sh` erneut ausführen (Seed ist idempotent, danach wird neu synchronisiert) |
