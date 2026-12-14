@@ -13,6 +13,11 @@ services:
   app:
     cpus: ${APP_CPUS:-2}
     mem_limit: ${APP_MEM_LIMIT:-4g}
+    environment:
+      # torch/BLAS default to one thread per host core; more threads than the CPU quota only queue up
+      OMP_NUM_THREADS: ${APP_CPUS:-2}
+      MKL_NUM_THREADS: ${APP_CPUS:-2}
+      TOKENIZERS_PARALLELISM: "false"
   mattermost:
     # mattermost-preview is amd64-only; Docker Desktop emulates it on Apple silicon (slow first boot).
     platform: linux/amd64

@@ -56,3 +56,10 @@ def test_mac_override_caps_cpu_and_memory_and_serialises_ollama():
 def test_base_file_has_no_resource_caps():
     cfg = config("docker-compose.yml")
     assert "mem_limit" not in cfg["services"]["ollama"] and "cpus" not in cfg["services"]["ollama"]
+
+
+def test_mac_override_limits_app_threads_to_cpu_cap():
+    cfg = config("docker-compose.yml", "docker-compose.mac.yml", env={"APP_CPUS": "3"})
+    env = cfg["services"]["app"]["environment"]
+    assert env["OMP_NUM_THREADS"] == "3" and env["MKL_NUM_THREADS"] == "3"
+    assert env["OLLAMA_URL"].startswith("http://ollama")  # base environment is merged, not replaced
