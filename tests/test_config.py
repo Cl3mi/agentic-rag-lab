@@ -115,3 +115,13 @@ def test_ensure_embedding_available_ok_when_model_exists(finetuned_model):
     from kmu_rag.ingestion import embeddings
     embeddings.set_embedder_factory(None)
     cfgmod.ensure_embedding_available(get_preset("R4"))
+
+
+def test_default_preset_from_env_value():
+    from kmu_rag.config import _default_preset
+
+    assert _default_preset(None) == "S2"
+    assert _default_preset("") == "S2"
+    assert _default_preset("S1") == "S1"
+    assert _default_preset(" R3 ") == "R3"
+    assert _default_preset("nope") == "S2"

@@ -7,6 +7,7 @@ built on the best retrieval preset (track 2).
 from __future__ import annotations
 
 import logging
+import os
 import threading
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -77,7 +78,19 @@ def _system_preset(name: str, reflector: bool) -> PipelineConfig:
 PRESETS["S1"] = _system_preset("S1", reflector=False)
 PRESETS["S2"] = _system_preset("S2", reflector=True)
 
-DEFAULT_PRESET: str = "S2"
+def _default_preset(env_value: str | None) -> str:
+    """Preset used when none is selected: ``DEFAULT_PRESET`` from the environment (e.g. the public demo
+    sets S1), else the full system S2. An unknown name falls back to S2 instead of breaking start-up."""
+    name = (env_value or "").strip()
+    if not name:
+        return "S2"
+    if name not in PRESETS:
+        log.warning("Unknown DEFAULT_PRESET %r (known: %s); using S2", name, ", ".join(PRESETS))
+        return "S2"
+    return name
+
+
+DEFAULT_PRESET: str = _default_preset(os.environ.get("DEFAULT_PRESET"))
 
 
 _FALLBACK_WARNED: set[str] = set()
