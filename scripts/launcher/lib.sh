@@ -90,3 +90,22 @@ wait_for_url() {
   done
   printf '\n' >&2
 }
+
+# default_cpus <ncpu>: half of the Docker VM's cores for Ollama (at least 2, never more than ncpu)
+default_cpus() {
+  local n=$1 half
+  case "$n" in ''|*[!0-9]*|0) echo 2; return 0;; esac
+  half=$((n / 2))
+  [ "$half" -lt 2 ] && half=2
+  [ "$half" -gt "$n" ] && half=$n
+  echo "$half"
+}
+
+# default_ollama_mem <model>: memory cap for the Ollama container (weights + KV cache + headroom)
+default_ollama_mem() {
+  case "$1" in
+    *70b*|*72b*|*34b*|*32b*|*27b*) echo 40g;;
+    *14b*|*13b*|*12b*|*9b*|*8b*|*7b*) echo 8g;;
+    *) echo 4g;;
+  esac
+}

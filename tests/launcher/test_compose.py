@@ -40,3 +40,19 @@ def test_ports_are_parameterised():
     assert "13025" in published["greenmail"] and "13143" in published["greenmail"]
     assert "18080" in published["searxng"] and "16006" in published["phoenix"]
     assert cfg["services"]["app"]["environment"]["MATTERMOST_PUBLIC_URL"].endswith(":18065")
+
+
+def test_mac_override_caps_cpu_and_memory_and_serialises_ollama():
+    cfg = config("docker-compose.yml", "docker-compose.mac.yml",
+                 env={"OLLAMA_CPUS": "3", "OLLAMA_MEM_LIMIT": "6g", "APP_MEM_LIMIT": "3g"})
+    ollama = cfg["services"]["ollama"]
+    assert float(ollama["cpus"]) == 3.0 and int(ollama["mem_limit"]) == 6 * 1024**3
+    assert ollama["environment"]["OLLAMA_NUM_PARALLEL"] == "1"
+    assert ollama["environment"]["OLLAMA_MAX_LOADED_MODELS"] == "1"
+    assert int(cfg["services"]["app"]["mem_limit"]) == 3 * 1024**3
+    assert cfg["services"]["mattermost"]["mem_limit"]
+
+
+def test_base_file_has_no_resource_caps():
+    cfg = config("docker-compose.yml")
+    assert "mem_limit" not in cfg["services"]["ollama"] and "cpus" not in cfg["services"]["ollama"]

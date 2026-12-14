@@ -86,6 +86,17 @@ if [ "$RESET" -eq 1 ]; then
   run rm -rf "$ROOT/var"
 fi
 
+# Resource caps (see docker-compose.mac.yml): never let the demo take the whole machine.
+if [ "$DRY" -eq 1 ]; then
+  EFFECTIVE_MODEL=${MODEL:-$DEFAULT_MODEL}; NCPU=
+else
+  EFFECTIVE_MODEL=$(sed -n 's/^LLM_MODEL=//p' .env | tail -n1); NCPU=$(docker info --format '{{.NCPU}}' 2>/dev/null)
+fi
+OLLAMA_CPUS=${OLLAMA_CPUS:-$(default_cpus "$NCPU")}
+OLLAMA_MEM_LIMIT=${OLLAMA_MEM_LIMIT:-$(default_ollama_mem "${EFFECTIVE_MODEL:-$DEFAULT_MODEL}")}
+export OLLAMA_CPUS OLLAMA_MEM_LIMIT
+echo "Ressourcen-Limits: Ollama ${OLLAMA_CPUS} CPU / ${OLLAMA_MEM_LIMIT} RAM (anpassbar: OLLAMA_CPUS, OLLAMA_MEM_LIMIT)"
+
 step "3/6 Container bauen und starten (erster Start: Images + Modell laden, 10-30 Min.)"
 run mkdir -p var data/uploads
 dc up -d --build || { err "docker compose up fehlgeschlagen. Logs: docker compose logs --tail=50"; exit 1; }

@@ -28,6 +28,12 @@ Der erste Start dauert 10-30 Minuten (siehe unten), `./start.sh` öffnet den Bro
 `./start.sh` prüft diese Punkte (Docker erreichbar, 12 GB RAM, 15 GB Platz, freie Ports) und nennt bei einem
 Fehler Ursache und Abhilfe.
 
+**Ressourcen:** `./start.sh` begrenzt den Stack, damit der Rechner bedienbar bleibt: Ollama bekommt die Hälfte der
+CPU-Kerne der Docker-VM (mindestens 2) und je nach Modell 4 GB (3B) oder 8 GB (7B) RAM, die App 2 CPUs / 4 GB,
+Mattermost 3 GB; Ollama bearbeitet immer nur eine Anfrage und hält nur ein Modell geladen. Anpassbar über
+`OLLAMA_CPUS`, `OLLAMA_MEM_LIMIT`, `APP_CPUS`, `APP_MEM_LIMIT`, `MATTERMOST_MEM_LIMIT`. Der erste Index-Lauf ist
+trotzdem CPU-intensiv; Docker Desktop sollte nicht mehr als etwa 3/4 des Macs zugewiesen bekommen.
+
 ## Was beim ersten Start passiert
 
 1. `.env` wird aus `example.env` erzeugt (nur wenn sie fehlt, nie überschrieben).

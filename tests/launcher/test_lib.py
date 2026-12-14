@@ -104,3 +104,15 @@ def test_wait_for_url_times_out_with_hint(tmp_path):
 def test_wait_for_url_succeeds(tmp_path):
     r = run(tmp_path, 'wait_for_url "Test" http://x 5', {"curl": "exit 0"})
     assert r.returncode == 0
+
+
+@pytest.mark.parametrize("ncpu,expected", [("10", "5"), ("8", "4"), ("6", "3"), ("4", "2"), ("2", "2"), ("1", "1"), ("", "2"), ("x", "2")])
+def test_default_cpus(tmp_path, ncpu, expected):
+    r = run(tmp_path, f'default_cpus "{ncpu}"')
+    assert r.stdout.strip() == expected
+
+
+@pytest.mark.parametrize("model,expected", [("qwen2.5:7b", "8g"), ("llama3.2:3b", "4g"), ("llama3.1:8b", "8g"),
+                                             ("qwen2.5:14b", "8g"), ("llama3.3:70b", "40g"), ("phi3", "4g")])
+def test_default_ollama_mem(tmp_path, model, expected):
+    assert run(tmp_path, f'default_ollama_mem "{model}"').stdout.strip() == expected
