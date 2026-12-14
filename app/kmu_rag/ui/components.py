@@ -50,7 +50,9 @@ def _render_source_card(result: AnswerResult, source: Source) -> None:
             st.caption(md_escape(" · ".join(tags[:8])))
         url = safe_web_url(source.url)
         if url:
-            st.markdown(f"[{md_escape(url)}]({url})")
+            # Mail/chat originals open in Roundcube/Mattermost; web results show their own address.
+            label = "Original öffnen ↗" if source.type in ("mail", "chat") else md_escape(url)
+            st.markdown(f"[{label}]({url})")
         elif not source.url and result.role in source.access_roles:
             path = resolve_file(source.source_id)
             if path is not None:

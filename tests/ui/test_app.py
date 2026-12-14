@@ -330,3 +330,11 @@ def test_sync_failure_shows_generic_error(kb, monkeypatch):
     at.button(key="sync_now").click().run()
     assert not at.exception
     assert len(at.error) == 1 and "/home" not in at.error[0].value
+
+
+def test_mail_and_chat_sources_link_with_original_oeffnen_label(isolated):
+    at = app()
+    at.chat_input[0].set_value("Krankmeldung?").run()
+    assert not at.exception
+    links = [m.value for m in at.markdown if "localhost:8081" in m.value]
+    assert links == ["[Original öffnen ↗](http://localhost:8081/?_task=mail)"]
