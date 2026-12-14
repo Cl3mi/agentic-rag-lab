@@ -28,6 +28,7 @@ services:
   ollama:
     image: ollama/ollama:0.40.17
     restart: unless-stopped
+    dns: [1.1.1.1, 8.8.8.8]  # host IPv6 resolver is unreachable from containers (slow lookups, failed pulls)
     ports:
       - "127.0.0.1:${OLLAMA_PORT:-11435}:11434"
     volumes:
@@ -45,7 +46,9 @@ services:
     depends_on: [ollama]
     environment:
       OLLAMA_HOST: http://ollama:11434
-    entrypoint: ["sh", "-c", "until ollama list >/dev/null 2>&1; do sleep 1; done; ollama pull ${LLM_MODEL:-llama3.2:3b}"]
+    dns: [1.1.1.1, 8.8.8.8]
+    # pull only when the model is missing, so a restart works offline
+    entrypoint: ["sh", "-c", "until ollama list >/dev/null 2>&1; do sleep 1; done; ollama list | grep -q \"${LLM_MODEL:-llama3.2:3b}\" || ollama pull ${LLM_MODEL:-llama3.2:3b}"]
     restart: "no"
 
   greenmail:
