@@ -60,3 +60,7 @@ eval-smoke:
 
 eval-report:
 	uv run python -m kmu_rag.eval.report $(EVAL_OUT)
+
+.PHONY: screenshots
+screenshots:
+	PYTHONPATH=app:. uv run python -m scripts.screenshots.capture
