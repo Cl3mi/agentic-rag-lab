@@ -130,6 +130,8 @@ services:
         condition: service_started
       mattermost:
         condition: service_started
+      phoenix:
+        condition: service_started
 
   seed:
     build: .
