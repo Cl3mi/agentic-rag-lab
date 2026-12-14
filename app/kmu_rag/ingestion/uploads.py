@@ -36,12 +36,13 @@ def _file_for_source_id(source_id: str) -> str:
     return source_id.split(":", 1)[1]
 
 
-def save_upload(name: str, data: bytes, roles: list[str]) -> SourceItem:
+def save_upload(name: str, data: bytes, roles: list[str], role: str = "user") -> SourceItem:
     """Validate, parse and store an upload; returns the SourceItem with its *effective* roles.
 
     The chosen roles can only narrow what sources.yaml allows (see AccessPolicy.roles_for), so
     `item.access_roles` may be narrower than `roles`. Re-uploading an existing upload name
-    overwrites it; `item.metadata["replaced"]` tells the UI whether that happened.
+    overwrites it, but only for ``role == "manager"`` (anything else, including the default, is
+    treated as a non-manager and gets a ValueError); `item.metadata["replaced"]` tells the UI.
     Nothing is persisted if the file cannot be parsed. The override is written before the file
     becomes visible, so a concurrent sync never sees a file without its roles.
     """
@@ -83,6 +84,8 @@ def save_upload(name: str, data: bytes, roles: list[str]) -> SourceItem:
             if target.is_dir():
                 raise ValueError(f"{clean} ist ein Verzeichnis und kann nicht überschrieben werden.")
             replaced = target.exists()
+            if replaced and role != "manager":
+                raise ValueError(f"Eine Quelle mit dem Namen {clean} existiert bereits.")
             overrides, _ = read_overrides()
             previous = overrides.get(source_id)
             overrides[source_id] = chosen
@@ -134,8 +137,13 @@ def list_uploads() -> list[dict]:
     return result
 
 
-def delete_upload(name: str) -> bool:
-    """Remove an upload and its override. Returns False if there was nothing to delete."""
+def delete_upload(name: str, role: str = "user") -> bool:
+    """Remove an upload and its override. Returns False if there was nothing to delete.
+
+    Only ``role == "manager"`` may delete; any other value (default included) raises PermissionError.
+    """
+    if role != "manager":
+        raise PermissionError("Nur Manager:innen dürfen Uploads löschen.")
     clean = _clean_name(name)
     path = get_settings().data_dir / "uploads" / clean
     with UPLOADS_LOCK:

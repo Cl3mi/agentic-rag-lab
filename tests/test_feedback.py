@@ -40,8 +40,9 @@ def test_invalid_rating():
 
 def test_load_skips_corrupt_lines(tmp_var):
     tmp_var.mkdir(parents=True, exist_ok=True)
-    (tmp_var / "feedback.jsonl").write_text('{"rating": "up", "route": "web"}\nnot json\n\n', encoding="utf-8")
-    assert feedback.load() == [{"rating": "up", "route": "web"}]
+    (tmp_var / "feedback.jsonl").write_text('{"rating": "up", "role": "user", "route": "web"}\nnot json\n\n',
+                                                 encoding="utf-8")
+    assert feedback.load() == [{"rating": "up", "role": "user", "route": "web"}]
 
 
 def test_load_missing_file():
@@ -96,10 +97,10 @@ def test_non_string_comment_rejected():
 def test_load_skips_partial_and_non_object_lines_with_warning(tmp_var, caplog):
     tmp_var.mkdir(parents=True, exist_ok=True)
     (tmp_var / "feedback.jsonl").write_bytes(
-        b'{"rating": "up"}\n[1, 2]\n{"rating": "do\n\xff\xfe broken\n{"rating": "down"}\n')
+        b'{"rating": "up", "role": "user"}\n[1, 2]\n{"rating": "do\n\xff\xfe broken\n{"rating": "down", "role": "user"}\n')
     with caplog.at_level("WARNING"):
         rows = feedback.load()
-    assert rows == [{"rating": "up"}, {"rating": "down"}]
+    assert rows == [{"rating": "up", "role": "user"}, {"rating": "down", "role": "user"}]
     assert "feedback" in caplog.text.lower()
 
 
@@ -126,3 +127,37 @@ def test_var_dir_honoured(tmp_path, monkeypatch):
     get_settings.cache_clear()
     feedback.record(make_result(), "up")
     assert (other / "feedback.jsonl").exists()
+
+
+def test_record_after_missing_trailing_newline(tmp_var):
+    path = tmp_var / "feedback.jsonl"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(b'{"rating": "up", "role": "user"}')  # crash left no newline
+    feedback.record(make_result(), "down")
+    rows = feedback.load()
+    assert [r["rating"] for r in rows] == ["up", "down"]
+
+
+def test_feedback_file_created_with_private_mode(tmp_var):
+    import stat
+    feedback.record(make_result(), "up")
+    assert stat.S_IMODE((tmp_var / "feedback.jsonl").stat().st_mode) == 0o600
+
+
+def test_load_drops_malformed_rows(tmp_var):
+    path = tmp_var / "feedback.jsonl"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    lines = ['{"rating": "up", "role": "user", "route": "internal"}',
+             '{"rating": "meh", "role": "user"}',
+             '{"rating": "up", "role": 5}',
+             '{"rating": "down"}',
+             '{"rating": ["up"], "role": "user"}']
+    path.write_text("\n".join(lines) + "\n")
+    assert len(feedback.load()) == 1
+
+
+def test_stats_coerces_malformed_route():
+    rows = [{"rating": "up", "role": "user", "route": ""}, {"rating": "down", "role": "user", "route": None},
+            {"rating": "up", "role": "user"}]
+    s = feedback.stats(rows)
+    assert s["by_route"] == {"unbekannt": {"up": 2, "down": 1}}

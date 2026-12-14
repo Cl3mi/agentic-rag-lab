@@ -56,11 +56,13 @@ def _render_reports(role: str) -> None:
         if not reports:
             return
         st.markdown(f"**Ergebnis der Synchronisation ({st.session_state['sync_at']:%H:%M:%S})**")
+        if role != "manager":
+            # counts cover the whole index (incl. manager-only sources), so only a generic line
+            st.markdown("Synchronisation abgeschlossen.")
+            return
         for r in reports:
             st.markdown(f"Index `{md_escape(r.index_key)}`: **{len(r.added)}** neu · **{len(r.updated)}** "
                         f"geändert · **{len(r.removed)}** entfernt · {r.chunks} Abschnitte · {r.ms} ms")
-            if role != "manager":
-                continue  # source ids of manager-only sources must not leak through the diff lists
             for label, ids in (("➕ neu", r.added), ("✏️ geändert", r.updated), ("➖ entfernt", r.removed)):
                 if ids:
                     st.caption(f"{label}: " + md_escape(", ".join(ids[:15]) + (" …" if len(ids) > 15 else "")))
@@ -76,12 +78,14 @@ def _sources_table(index_key: str, role: str) -> pd.DataFrame:
     grouped: dict[str, dict] = defaultdict(lambda: {"Abschnitte": 0})
     for doc in get_store(index_key).all_docs():
         md = doc.metadata
-        sid = md["source_id"]
+        sid = md.get("source_id")
+        if not sid:
+            continue
         roles = md.get("access_roles", [])
         if role not in roles or not policy.allows(role, sid, uploaded=sid in uploaded):
             continue
         row = grouped[sid]
-        row.update({"Typ": f"{TYPE_ICONS.get(md['source_type'], '')} {TYPE_LABELS.get(md['source_type'], '')}",
+        row.update({"Typ": f"{TYPE_ICONS.get(md.get('source_type'), '')} {TYPE_LABELS.get(md.get('source_type'), '')}",
                     "Titel": md.get("title", ""), "Zugriff": role_badge(roles), "Quelle": sid})
         row["Abschnitte"] += 1
     columns = ["Typ", "Titel", "Zugriff", "Abschnitte", "Quelle"]
@@ -102,12 +106,14 @@ def _render_upload(role: str) -> None:
     if st.button("Hochladen & indexieren", key="upload_submit", type="primary",
                  disabled=file is None or not roles):
         try:
-            item = save_upload(file.name, file.getvalue(), roles)
+            item = save_upload(file.name, file.getvalue(), roles, role=role)
         except ValueError as exc:  # German, user-facing validation messages from M3
             st.error(md_escape(exc))
             return
         _run_sync()
         st.success(f"„{md_escape(item.title)}“ wurde hochgeladen und automatisch indexiert.")
+        if role == "manager" and item.metadata.get("replaced"):
+            st.info("Hinweis: Ein bestehender Upload mit diesem Namen wurde ersetzt.")
 
 
 def _render_delete(role: str) -> None:
@@ -120,8 +126,8 @@ def _render_delete(role: str) -> None:
         name = st.selectbox("Upload", [u["name"] for u in uploads], key="delete_upload")
         if st.button("Löschen", key="delete_submit"):
             try:
-                delete_upload(name)
-            except ValueError as exc:
+                delete_upload(name, role=role)
+            except (ValueError, PermissionError) as exc:
                 st.error(md_escape(exc))
                 return
             _run_sync()

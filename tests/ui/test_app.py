@@ -208,7 +208,7 @@ def test_feedback_page_manager_sees_full_rows(isolated, tmp_path):
     assert len(at.dataframe) == 1
     df = at.dataframe[0].value
     assert "GEHEIM-UMSATZ" in set(df["answer"])
-    assert [m.value for m in at.metric] == ["3", "1", "2", "33%"]
+    assert [m.value for m in at.metric] == ["2", "1", "1", "50%"]  # the role-less row is dropped by load()
 
 
 def test_feedback_page_user_gets_aggregates_of_own_role_only(isolated, tmp_path):
@@ -283,9 +283,11 @@ def test_user_upload_is_visible_to_both_roles_and_syncs(kb, tmp_path):
     assert kb.runs == 1
     overrides = json.loads((tmp_path / "var" / "uploads.json").read_text())
     assert overrides == {"file:notiz.txt": ["manager", "user"]}
-    assert "fixed-base" in " ".join(m.value for m in at.markdown)  # report shown
+    assert "Synchronisation abgeschlossen" in " ".join(m.value for m in at.markdown)  # generic report shown
     # user never sees the diff id lists of the sync (could name manager-only sources)
     assert "file:neu.txt" not in texts(at)
+    # ... nor the counts over the whole index
+    assert "Synchronisation abgeschlossen" in texts(at)
 
 
 def test_manager_can_restrict_upload(kb, tmp_path):
@@ -338,3 +340,85 @@ def test_mail_and_chat_sources_link_with_original_oeffnen_label(isolated):
     assert not at.exception
     links = [m.value for m in at.markdown if "localhost:8081" in m.value]
     assert links == ["[Original öffnen ↗](http://localhost:8081/?_task=mail)"]
+
+
+def _report_text(at):
+    return " ".join(m.value for m in at.markdown)
+
+
+def test_sync_report_counts_hidden_from_user_shown_to_manager(kb):
+    at = kb_app("user")
+    at.button(key="sync_now").click().run()
+    t = _report_text(at)
+    assert "Synchronisation abgeschlossen" in t
+    assert "neu" not in t.replace("Synchronisation", "") and "Abschnitte" not in t.split("Indexierte")[0]
+    at = kb_app("manager")
+    at.button(key="sync_now").click().run()
+    assert "**1** neu" in _report_text(at) and "3 Abschnitte" in _report_text(at)
+
+
+def _knowledge_with_role_sync_script():
+    from kmu_rag.ui import state
+    from kmu_rag.ui.views import knowledge
+    state.sync_chat_role()
+    knowledge.render()
+
+
+def test_role_switch_clears_sync_report(kb):
+    at = AppTest.from_function(_knowledge_with_role_sync_script, default_timeout=30)
+    at.session_state["role"] = "manager"
+    at.run()
+    at.button(key="sync_now").click().run()
+    assert "**1** neu" in _report_text(at)
+    at.session_state["role"] = "user"
+    at.run()
+    assert "sync_reports" not in at.session_state and "sync_at" not in at.session_state
+    assert "**1** neu" not in _report_text(at)
+
+
+def test_user_cannot_overwrite_manager_upload_via_ui(kb, tmp_path):
+    from kmu_rag.ingestion.uploads import save_upload
+    save_upload("intern.txt", b"geheim", ["manager"], role="manager")
+    at = kb_app("user")
+    at.file_uploader(key="upload").upload("intern.txt", b"x", "text/plain").run()
+    at.button(key="upload_submit").click().run()
+    assert not at.exception and len(at.error) == 1 and "existiert bereits" in at.error[0].value
+    assert (tmp_path / "data" / "uploads" / "intern.txt").read_bytes() == b"geheim"
+    assert kb.runs == 0
+
+
+def test_manager_sees_replaced_notice(kb, tmp_path):
+    from kmu_rag.ingestion.uploads import save_upload
+    save_upload("a.txt", b"eins", ["user"], role="manager")
+    at = kb_app("manager")
+    at.file_uploader(key="upload").upload("a.txt", b"zwei", "text/plain").run()
+    at.button(key="upload_submit").click().run()
+    assert not at.exception and not at.error
+    assert "ersetzt" in " ".join(w.value for w in [*at.warning, *at.info, *at.success])
+
+
+def test_sources_table_tolerates_missing_metadata(monkeypatch, kb):
+    from kmu_rag.ui.views import knowledge
+    bad = Document(page_content="x", metadata={"access_roles": ["manager", "user"]})
+    monkeypatch.setattr(knowledge, "get_store", lambda key: FakeStore([bad]))
+    assert len(knowledge._sources_table("fixed-base", "manager")) == 0
+
+
+def _feedback_button_script():
+    import streamlit as st
+    from kmu_rag.ui.components import render_feedback
+    from kmu_rag.config import get_preset
+    from tests.ui.test_app import fake_result
+    render_feedback(fake_result("Frage?", "user", get_preset("S2")))
+
+
+def test_feedback_write_failure_shows_german_error(isolated, monkeypatch):
+    def boom(*a, **k):
+        raise OSError("disk full /secret")
+    monkeypatch.setattr("kmu_rag.feedback.record", boom)
+    at = AppTest.from_function(_feedback_button_script, default_timeout=30)
+    at.run()
+    assert not at.exception, at.exception
+    at.button[0].click().run()
+    assert not at.exception
+    assert len(at.error) == 1 and "/secret" not in at.error[0].value and "Feedback" in at.error[0].value

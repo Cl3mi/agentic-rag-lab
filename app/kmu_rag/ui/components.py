@@ -5,6 +5,8 @@ No ``unsafe_allow_html`` anywhere: all text from documents/LLM/web/feedback is e
 """
 from __future__ import annotations
 
+import logging
+
 import streamlit as st
 
 from kmu_rag import feedback
@@ -21,6 +23,7 @@ STEP_LABELS = {"route": "Manager-Agent", "retrieve": "Internal-Retrieval-Agent",
                "data_analysis": "Data-Analysis-Agent", "web_search": "Web-Search-Agent",
                "generate": "Antwortgenerierung", "reflect": "Reflektor-Agent", "rewrite": "Umformulierung",
                "give_up": "Abbruch", "legacy_grade": "Prüfung (Prototyp)"}
+log = logging.getLogger(__name__)
 CHECK = {True: "✅", False: "❌"}
 
 
@@ -107,6 +110,11 @@ def render_feedback(result: AnswerResult) -> None:
                                          placeholder="Kommentar zur Antwort (optional)")
         for col, rating, label in ((up_col, "up", "👍"), (down_col, "down", "👎")):
             if col.button(label, key=f"fb_{rating}_{result.id}", use_container_width=True):
-                feedback.record(result, rating, comment)
+                try:
+                    feedback.record(result, rating, comment)
+                except (OSError, ValueError):
+                    log.warning("feedback could not be saved", exc_info=True)
+                    st.error("Das Feedback konnte nicht gespeichert werden. Bitte später erneut versuchen.")
+                    return
                 given[result.id] = rating
                 st.rerun()

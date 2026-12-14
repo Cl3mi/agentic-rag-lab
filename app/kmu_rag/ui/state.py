@@ -56,6 +56,8 @@ def reset_chat() -> None:
     st.session_state["messages"] = []
     st.session_state["feedback_given"] = {}
     st.session_state["chat_role"] = current_role()
+    for key in ("sync_reports", "sync_at"):  # the sync report may describe manager-only sources
+        st.session_state.pop(key, None)
 
 
 def sync_chat_role() -> str:

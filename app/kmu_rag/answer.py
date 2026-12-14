@@ -13,7 +13,10 @@ from langchain_core.documents import Document
 from kmu_rag.agents.graph import build_graph, initial_state, recursion_limit
 from kmu_rag.config import (DEFAULT_PRESET, FinetunedModelMissing, PipelineConfig,
                             ensure_embedding_available, get_preset)
+from kmu_rag.tracing import _disable_external_tracing
 from kmu_rag.types import ROLES, AnswerResult, Source, Step
+
+_disable_external_tracing()  # before any LangChain/LangGraph call can run, regardless of entry point
 
 log = logging.getLogger(__name__)
 UNAVAILABLE_MESSAGE = "Der Assistent ist momentan nicht erreichbar. Bitte später erneut versuchen."

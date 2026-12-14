@@ -47,10 +47,10 @@ def test_rejects_bad_input():
 def test_delete_upload_removes_file_and_override():
     s = get_settings()
     save_upload("notiz.txt", b"Hallo", ["user"])
-    assert delete_upload("notiz.txt") is True
+    assert delete_upload("notiz.txt", role="manager") is True
     assert not (s.data_dir / "uploads" / "notiz.txt").exists()
     assert json.loads((s.var_dir / "uploads.json").read_text()) == {}
-    assert delete_upload("notiz.txt") is False
+    assert delete_upload("notiz.txt", role="manager") is False
 
 
 def test_upload_then_sync_indexes_it_with_roles():
@@ -207,7 +207,7 @@ def test_unparseable_docx_is_value_error():
 @pytest.mark.parametrize("name", ["..", "", ".", "a\0b.txt", "dir/..", "x/"])
 def test_delete_upload_bad_names_do_not_raise_raw_errors(name):
     try:
-        assert delete_upload(name) is False
+        assert delete_upload(name, role="manager") is False
     except ValueError as exc:
         assert "Dateiname" in str(exc)
 
@@ -215,7 +215,7 @@ def test_delete_upload_bad_names_do_not_raise_raw_errors(name):
 def test_delete_upload_directory_is_not_removed():
     s = get_settings()
     (s.data_dir / "uploads" / "x.pdf").mkdir()
-    assert delete_upload("x.pdf") is False
+    assert delete_upload("x.pdf", role="manager") is False
     assert (s.data_dir / "uploads" / "x.pdf").is_dir()
 
 
@@ -233,7 +233,40 @@ def test_save_upload_onto_directory_or_symlink_is_refused(tmp_path):
 
 
 def test_reupload_overwrites_and_reports_replaced():
-    first = save_upload("a.txt", b"one", ["user"])
-    second = save_upload("a.txt", b"two", ["manager"])
+    first = save_upload("a.txt", b"one", ["user"], role="manager")
+    second = save_upload("a.txt", b"two", ["manager"], role="manager")
     assert first.metadata["replaced"] is False and second.metadata["replaced"] is True
     assert second.text == "two" and second.access_roles == ["manager"]
+
+
+# ---- M6 review: overwrite / delete authorisation ----
+
+@pytest.mark.parametrize("actor", ["user", None, "admin", "Manager"])
+def test_non_manager_cannot_overwrite_existing_upload(actor):
+    s = get_settings()
+    save_upload("intern.txt", b"geheim", ["manager"], role="manager")
+    kwargs = {} if actor is None else {"role": actor}
+    with pytest.raises(ValueError, match="intern.txt existiert bereits"):
+        save_upload("intern.txt", b"ueberschrieben", ["user"], **kwargs)
+    assert (s.data_dir / "uploads" / "intern.txt").read_bytes() == b"geheim"
+    assert json.loads((s.var_dir / "uploads.json").read_text()) == {"file:intern.txt": ["manager"]}
+
+
+def test_manager_may_overwrite_existing_upload():
+    save_upload("a.txt", b"one", ["manager"], role="manager")
+    item = save_upload("a.txt", b"two", ["user"], role="manager")
+    assert item.metadata["replaced"] is True and item.access_roles == ["user"]
+
+
+def test_new_upload_by_user_is_allowed():
+    assert save_upload("neu.txt", b"x", ["user"], role="user").metadata["replaced"] is False
+
+
+@pytest.mark.parametrize("actor", ["user", None, "admin"])
+def test_delete_requires_manager(actor):
+    s = get_settings()
+    save_upload("weg.txt", b"x", ["user"])
+    kwargs = {} if actor is None else {"role": actor}
+    with pytest.raises(PermissionError):
+        delete_upload("weg.txt", **kwargs)
+    assert (s.data_dir / "uploads" / "weg.txt").exists()

@@ -131,3 +131,23 @@ def test_import_has_no_side_effects(monkeypatch):
     monkeypatch.delenv("PHOENIX_COLLECTOR_ENDPOINT", raising=False)
     get_settings.cache_clear()
     assert tracing.setup_tracing() is False
+
+
+def test_disable_covers_all_external_vars(monkeypatch):
+    for var in ("LANGSMITH_TRACING", "LANGCHAIN_TRACING_V2", "LANGCHAIN_TRACING"):
+        monkeypatch.setenv(var, "true")
+    monkeypatch.setenv("LANGSMITH_ENDPOINT", "https://api.smith.langchain.com")
+    tracing._disable_external_tracing()
+    assert os.environ["LANGSMITH_TRACING"] == "false"
+    assert os.environ["LANGCHAIN_TRACING_V2"] == "false"
+    assert os.environ["LANGCHAIN_TRACING"] == "false"
+    assert "LANGSMITH_ENDPOINT" not in os.environ
+
+
+def test_answer_import_disables_external_tracing(monkeypatch):
+    import importlib
+
+    import kmu_rag.answer as answer
+    monkeypatch.setenv("LANGCHAIN_TRACING", "true")
+    importlib.reload(answer)
+    assert os.environ["LANGCHAIN_TRACING"] == "false"

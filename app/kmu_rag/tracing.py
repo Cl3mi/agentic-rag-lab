@@ -27,7 +27,8 @@ from kmu_rag.settings import get_settings
 log = logging.getLogger(__name__)
 PROJECT_NAME = "kmu-rag"
 ALLOWED_HOSTS = frozenset({"localhost", "127.0.0.1", "phoenix"})
-_EXTERNAL_TRACING_VARS = ("LANGSMITH_TRACING", "LANGCHAIN_TRACING_V2")
+_EXTERNAL_TRACING_VARS = ("LANGSMITH_TRACING", "LANGCHAIN_TRACING_V2", "LANGCHAIN_TRACING")
+_EXTERNAL_ENDPOINT_VARS = ("LANGSMITH_ENDPOINT", "LANGCHAIN_ENDPOINT")
 _TRUTHY = {"1", "true", "yes", "on"}
 _done = False
 _lock = threading.Lock()
@@ -60,6 +61,8 @@ def _disable_external_tracing() -> None:
     if enabled or any(v in os.environ for v in _EXTERNAL_TRACING_VARS):
         for var in _EXTERNAL_TRACING_VARS:
             os.environ[var] = "false"
+    for var in _EXTERNAL_ENDPOINT_VARS:  # never leave a cloud endpoint configured
+        os.environ.pop(var, None)
 
 
 def _instrument(endpoint: str) -> None:

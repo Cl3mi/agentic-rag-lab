@@ -61,8 +61,11 @@ def record(result: AnswerResult, rating: Literal["up", "down"], comment: str = "
     # One O_APPEND write per line: atomic across processes for local files; the lock
     # additionally serialises threads (and handles short writes).
     with _lock:
-        fd = os.open(path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o644)
+        fd = os.open(path, os.O_RDWR | os.O_APPEND | os.O_CREAT, 0o600)
         try:
+            size = os.fstat(fd).st_size
+            if size and os.pread(fd, 1, size - 1) != b"\n":  # a crashed write left a partial line
+                data = b"\n" + data
             view = memoryview(data)
             while view:
                 view = view[os.write(fd, view):]
@@ -85,7 +88,8 @@ def load() -> list[dict]:
         except json.JSONDecodeError:
             skipped += 1
             continue
-        if isinstance(row, dict):
+        if (isinstance(row, dict) and row.get("rating") in ("up", "down")
+                and isinstance(row.get("role"), str)):
             rows.append(row)
         else:
             skipped += 1
@@ -99,7 +103,7 @@ def stats(rows: list[dict]) -> dict:
     down = sum(r.get("rating") == "down" for r in rows)
     by_route: dict[str, dict[str, int]] = {}
     for r in rows:
-        bucket = by_route.setdefault(r.get("route", "unbekannt"), {"up": 0, "down": 0})
+        bucket = by_route.setdefault(str(r.get("route") or "unbekannt"), {"up": 0, "down": 0})
         if r.get("rating") in bucket:
             bucket[r["rating"]] += 1
     total = len(rows)
