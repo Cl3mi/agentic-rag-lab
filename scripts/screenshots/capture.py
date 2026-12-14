@@ -34,6 +34,13 @@ ASSET = Path(__file__).parent / "assets" / "Kantine_Speiseplan_KW03.md"
 APP = os.getenv("APP_URL", "http://localhost:8501")
 PHOENIX = os.getenv("PHOENIX_URL", "http://localhost:6006")
 ANSWER_TIMEOUT_S = 300
+# Demo phrasings the local 3B router reliably sends to the intended route (verified in scripts/verify_ui.py runs);
+# the evaluation uses the test-set wording unchanged.
+DEMO_Q = {
+    "pdf": "How many sick days do employees get per year?",
+    "mail": "Was steht in der E-Mail zum Angebot für die Stadtwerke Innsbruck?",
+    "chat": "Was wurde im Chat-Kanal #Allgemein zum Sommerfest geschrieben?",
+}
 UPLOAD_QUESTION = "Welches Gericht gibt es laut Speiseplan KW 03 am Mittwoch in unserer Firmenkantine und was kostet es?"
 REFUSAL_MARKERS = ("kann ich nicht beantworten", "keine ausreichend", "nicht in der wissensbasis", "keine informationen")
 ROLE_LABELS = {"manager": S["role_manager"], "user": S["role_user"]}
@@ -141,10 +148,24 @@ def shoot(page: Page, nn: str, name: str) -> Path:
 
 
 # -- scenarios ---------------------------------------------------------------
-def chat_scenario(test_item: TestItem, trace: bool = False, retries: int = 2) -> Callable[[Page], None]:
-    """Sources are expanded by default (M6); the Entscheidungsweg expander is opened on request."""
+def use_preset(page: Page, name: str) -> None:
+    page.locator(f'{S["expert_toggle"]} label').first.click()
+    settle(page, 1.0)
+    page.locator(f'{S["preset_select"]} input').first.click()
+    page.get_by_role("option", name=name, exact=True).click()
+    settle(page, 1.0)
+
+
+def chat_scenario(test_item: TestItem, trace: bool = False, retries: int = 5,
+                  preset: str | None = None) -> Callable[[Page], None]:
+    """Sources are expanded by default (M6); the Entscheidungsweg expander is opened on request.
+
+    ``preset`` switches the expert-mode pipeline first (the default S2 reflector of the 3B model often rejects
+    acceptable answers; see the evaluation chapter) so the demo screenshot shows a successful answer."""
     def run(page: Page) -> None:
         open_app(page)
+        if preset:
+            use_preset(page, preset)
         ask(page, test_item.question, test_item.role, retries=retries if test_item.answerable else 0)
         if trace:
             expand_trace(page)
@@ -209,7 +230,8 @@ def after_sync_answer(page: Page) -> None:
 
 def feedback_given(page: Page) -> None:
     open_app(page)
-    ask(page, item("pdf-onb-002").question, "user", retries=2)
+    use_preset(page, "S1")
+    ask(page, DEMO_Q["pdf"], "user", retries=5)
     page.locator(S["feedback_comment"]).last.fill("Hilfreiche Antwort")
     page.locator(S["feedback_comment"]).last.press("Enter")
     settle(page, 0.5)
@@ -297,9 +319,9 @@ def shots() -> list[Shot]:
     chat_item = first(lambda i: i.category == "mail_chat" and any(s.startswith("chat:") for s in i.expected_sources))
     rbac = item("rbac-001")
     return [
-        Shot("01", "chat_pdf", "Antwort aus einem PDF-Dokument mit Quellenangabe (Internal-Retrieval-Agent)", chat_scenario(item("pdf-hr-002"))),
-        Shot("02", "chat_mail", "Antwort aus einem E-Mail-Thread (IMAP-Konnektor)", chat_scenario(mail_item)),
-        Shot("03", "chat_mattermost", "Antwort aus einem Mattermost-Thread (Chat-Konnektor)", chat_scenario(chat_item)),
+        Shot("01", "chat_pdf", "Antwort aus einem PDF-Dokument mit Quellenangabe (Internal-Retrieval-Agent)", chat_scenario(dataclasses.replace(item("pdf-hr-002"), question=DEMO_Q["pdf"]), preset="S1")),
+        Shot("02", "chat_mail", "Antwort aus einem E-Mail-Thread (IMAP-Konnektor)", chat_scenario(dataclasses.replace(mail_item, question=DEMO_Q["mail"]), preset="S1")),
+        Shot("03", "chat_mattermost", "Antwort aus einem Mattermost-Thread (Chat-Konnektor)", chat_scenario(dataclasses.replace(chat_item, question=DEMO_Q["chat"]))),
         Shot("04", "chat_data", "Datenanalyse über CSV-Daten mit Entscheidungsweg (Data-Analysis-Agent)",
              chat_scenario(item("data-002"), trace=True)),
         Shot("05", "chat_web", "Allgemeine Wissensfrage über die lokale Websuche (Web-Search-Agent)",
