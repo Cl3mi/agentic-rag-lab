@@ -35,3 +35,11 @@ ACTION ?= apply
 NAME ?= all
 scenario:
 	uv run python -m seed.scenarios $(ACTION) $(NAME)
+
+.PHONY: finetune
+finetune:
+	uv run python -m kmu_rag.finetune.generate_pairs
+	docker compose exec ollama ollama stop llama3.2:3b || true
+	uv run python -m kmu_rag.finetune.train
+	uv run python -m kmu_rag.finetune.evaluate
+	uv run python -m kmu_rag.ingestion.sync --index structure-finetuned
