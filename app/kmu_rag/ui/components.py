@@ -11,6 +11,7 @@ import streamlit as st
 
 from kmu_rag import feedback
 from kmu_rag.types import AnswerResult, Source, Step
+from kmu_rag.ui import theme
 from kmu_rag.ui.flow import STEP_LABELS
 from kmu_rag.ui.flow_view import render_badges, render_flow, render_tech
 from kmu_rag.ui.state import (md_escape, resolve_file, role_badge, safe_web_url, strip_markdown_images,
@@ -19,14 +20,16 @@ from kmu_rag.ui.state import (md_escape, resolve_file, role_badge, safe_web_url,
 TYPE_ICONS = {"pdf": "📄", "text": "📝", "csv": "📊", "sql": "🗄️", "mail": "✉️", "chat": "💬", "web": "🌐"}
 TYPE_LABELS = {"pdf": "Dokument", "text": "Dokument", "csv": "CSV-Daten", "sql": "Datenbank",
                "mail": "E-Mail", "chat": "Chat", "web": "Web"}
-ROUTE_LABELS = {"internal": "Interne Wissensbasis", "data": "Datenanalyse", "web": "Websuche",
-                "none": "keine"}
+ROUTE_LABELS = theme.ROUTE_LABELS
 log = logging.getLogger(__name__)
 CHECK = {True: "✅", False: "❌"}
 
 
 def render_answer(result: AnswerResult) -> None:
     with st.container(key=f"answer_{result.id}"):
+        theme.route_chip(result.route)
+        theme.kpi_row([("Latenz", f"{result.latency_ms / 1000:.1f} s", ""), ("Schritte", len(result.steps), ""),
+                       ("Läufe", result.runs, "Reflektor"), ("Quellen", len(visible_sources(result)), "")])
         st.markdown(strip_markdown_images(result.answer))
         if result.gave_up:
             st.warning("Der Reflektor-Agent konnte nach drei Durchläufen keine ausreichend belegte "
@@ -47,6 +50,7 @@ def render_answer(result: AnswerResult) -> None:
 def _render_source_card(result: AnswerResult, source: Source) -> None:
     with st.container(border=True, key=f"source_{result.id}_{source.index}"):
         icon = TYPE_ICONS.get(source.type, "📄")
+        theme.source_meta(source.source_id, source.type)
         st.markdown(f"**[{source.index}] {icon} {md_escape(source.title)}**  \n"
                     f"{TYPE_LABELS.get(source.type, md_escape(source.type))} · {role_badge(source.access_roles)}"
                     + (f" · Score {source.score:.3f}" if source.score is not None else ""))

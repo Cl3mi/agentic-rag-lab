@@ -15,11 +15,10 @@ from collections.abc import Iterable, Sequence
 import streamlit as st
 from streamlit.runtime.scriptrunner import get_script_run_ctx
 
-# ---- palette (single source of truth; flow.py/architecture.py import from here) --------------------
-PAPER, SURFACE, INK, MUTED, HAIRLINE = "#FAF7F2", "#FFFFFF", "#14213D", "#5C6B80", "#E3DDD2"
-ACCENT, TEAL = "#E85D04", "#0F766E"
-ROUTE_COLORS = {"internal": "#1D4E89", "data": "#7A3E9D", "web": "#C2410C", "none": "#B42318"}
-OK_COLOR = "#2F7D4F"
+# ---- palette: tokens live in palette.py (Streamlit-free); re-exported here ----------------------------
+from kmu_rag.ui.palette import (ACCENT, HAIRLINE, INK, MUTED, OK_COLOR, PAPER, ROUTE_COLORS, SURFACE,  # noqa: E402,F401
+                                TEAL)
+
 ROUTE_LABELS = {"internal": "Interne Wissensbasis", "data": "Datenanalyse", "web": "Websuche", "none": "keine"}
 # source type -> stripe class suffix (whitelist)
 TYPE_KINDS = {"pdf": "internal", "text": "internal", "mail": "internal", "chat": "internal",

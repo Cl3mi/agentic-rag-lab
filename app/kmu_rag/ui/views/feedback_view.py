@@ -13,8 +13,9 @@ import pandas as pd
 import streamlit as st
 
 from kmu_rag import feedback
+from kmu_rag.ui import theme
 from kmu_rag.ui.components import ROUTE_LABELS
-from kmu_rag.ui.state import current_role
+from kmu_rag.ui.state import ROLE_LABELS, current_role
 
 
 def visible_rows(rows: list[dict], role: str) -> list[dict]:
@@ -25,8 +26,9 @@ def visible_rows(rows: list[dict], role: str) -> list[dict]:
 
 
 def render() -> None:
-    st.title("👍 Feedback")
     role = current_role()
+    theme.hero("Qualitätssicherung", "Feedback zu Antworten",
+               "Bewertungen der Nutzer:innen, aufgeschlüsselt nach Route.", chips=[("Rolle", ROLE_LABELS[role])])
     rows = visible_rows(feedback.load(), role)
     s = feedback.stats(rows)
     if role != "manager":

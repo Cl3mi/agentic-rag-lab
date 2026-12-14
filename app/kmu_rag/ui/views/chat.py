@@ -6,17 +6,23 @@ import logging
 import streamlit as st
 
 from kmu_rag.answer import answer
-from kmu_rag.ui import demo
+from kmu_rag.settings import get_settings
+from kmu_rag.ui import demo, theme
 from kmu_rag.ui.components import render_answer
-from kmu_rag.ui.state import ROLE_LABELS, current_preset, friendly_error, md_escape, sync_chat_role
+from kmu_rag.ui.state import (ROLE_LABELS, current_preset, friendly_error, indexed_source_count, md_escape,
+                              sync_chat_role)
 
 log = logging.getLogger(__name__)
 
 
 def render() -> None:
-    st.title("💬 Wissensassistent")
     role = sync_chat_role()  # drops history produced under another role
     preset = current_preset()
+    sources = indexed_source_count(preset.index_key(), role)
+    theme.hero("Agentenbasiertes RAG · KMU-Wissensassistent", "Fragen an die Wissensbasis",
+               "Mehrere Agenten wählen Quelle, prüfen Belege und begründen jede Antwort.",
+               chips=[("Modell", get_settings().llm_model), ("Preset", preset.name),
+                      ("Rolle", ROLE_LABELS[role]), ("Quellen", "–" if sources is None else sources)])
     st.caption(f"Angemeldet als **{ROLE_LABELS[role]}** · Preset **{md_escape(preset.name)}** · "
                "alle Daten bleiben im lokalen Netzwerk")
     messages = st.session_state.setdefault("messages", [])

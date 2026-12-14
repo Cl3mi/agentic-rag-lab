@@ -119,3 +119,34 @@ def test_no_other_ui_module_uses_unsafe_allow_html_or_st_html():
         text = path.read_text(encoding="utf-8")
         assert "unsafe_allow_html=True" not in text, path
         assert "st.html(" not in text, path
+
+
+# ---- render checks: every page renders under AppTest without exceptions ------------------------------
+from streamlit.testing.v1 import AppTest  # noqa: E402
+
+
+def _page_script(module: str) -> str:
+    return f"from kmu_rag.ui import theme\ntheme.inject_theme()\nfrom kmu_rag.ui.views import {module}\n{module}.render()\n"
+
+
+@pytest.mark.parametrize("module", ["architecture", "feedback_view", "knowledge", "chat"])
+def test_every_page_renders_without_exception(module, tmp_path, monkeypatch):
+    from kmu_rag.settings import get_settings
+    monkeypatch.setenv("VAR_DIR", str(tmp_path / "var"))
+    get_settings.cache_clear()
+    monkeypatch.setattr("kmu_rag.ui.views.knowledge.get_store", lambda key: type("S", (), {"all_docs": lambda self: []})())
+    try:
+        at = AppTest.from_string(_page_script(module), default_timeout=30)
+        at.run()
+        assert not at.exception, at.exception
+    finally:
+        get_settings.cache_clear()
+
+
+def test_architecture_page_has_graph_table_and_all_layers():
+    at = AppTest.from_string(_page_script("architecture"), default_timeout=30)
+    at.run()
+    assert not at.exception
+    assert len(at.get("graphviz_chart")) == 1
+    from kmu_rag.ui.views import architecture
+    assert len(architecture.LAYERS) == 6 and "Agent" in " ".join(m.value for m in at.markdown)

@@ -89,6 +89,21 @@ def available_presets() -> list[str]:
             if have or cfg.embedding != "finetuned" or cfg.agents]
 
 
+def indexed_source_count(index_key: str, role: str) -> int | None:
+    """Distinct sources of the already-loaded index that ``role`` may see; None while the index is not
+    loaded yet (a hero chip must never trigger an embedding-model load)."""
+    from kmu_rag.ingestion import store as store_mod
+    store = store_mod._STORES.get(index_key)
+    if store is None:
+        return None
+    try:
+        return len({d.metadata.get("source_id") for d in store.all_docs()
+                    if d.metadata.get("source_id") and role in d.metadata.get("access_roles", [])})
+    except Exception:  # a half-written index must not break the page header
+        log.warning("could not count indexed sources", exc_info=True)
+        return None
+
+
 def current_preset() -> PipelineConfig:
     """Selected preset in expert mode, else the default; unknown names fall back to the default."""
     if st.session_state.get("expert_mode"):

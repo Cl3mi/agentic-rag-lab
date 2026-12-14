@@ -8,6 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from kmu_rag.types import AnswerResult
+from kmu_rag.ui.palette import ACCENT, FONT as _FONT, INK, OK_COLOR, ROUTE_COLORS
 
 STEP_LABELS = {"route": "Manager-Agent", "retrieve": "Internal-Retrieval-Agent", "grade": "Relevanzprüfung",
                "data_analysis": "Data-Analysis-Agent", "web_search": "Web-Search-Agent",
@@ -20,15 +21,19 @@ _STEP_NODE = {"route": "manager", "retrieve": "retrieval", "grade": "grader", "l
               "rewrite": "reflector", "give_up": "giveup"}
 
 # (id, label, fill colour of a visited node)
-_NODES = [("manager", "Manager-Agent\\n(Router)", "#cfe2ff"),
-          ("retrieval", "Internal-Retrieval\\n(Hybrid + Rerank)", "#d1e7dd"),
-          ("grader", "Relevanz-\\nprüfung", "#d1e7dd"),
-          ("data", "Data-Analysis\\n(pandas, Sandbox)", "#e2d9f3"),
-          ("web", "Web-Search\\n(SearXNG)", "#ffe5d0"),
-          ("generator", "Generator\\n(LLM)", "#cfe2ff"),
-          ("reflector", "Reflektor\\n(max. 3 Läufe)", "#fff3cd"),
-          ("answer", "Antwort", "#d1e7dd"),
-          ("giveup", "Abbruch\\n(Refusal)", "#f8d7da")]
+_NODES = [("manager", "Manager-Agent\\n(Router)", "#DDE7F3"),
+          ("retrieval", "Internal-Retrieval\\n(Hybrid + Rerank)", "#DDE7F3"),
+          ("grader", "Relevanz-\\nprüfung", "#E4EFE8"),
+          ("data", "Data-Analysis\\n(pandas, Sandbox)", "#EBDFF2"),
+          ("web", "Web-Search\\n(SearXNG)", "#F8E3D6"),
+          ("generator", "Generator\\n(LLM)", "#E7EBF2"),
+          ("reflector", "Reflektor\\n(max. 3 Läufe)", "#FCE8D5"),
+          ("answer", "Antwort", "#DCEBE1"),
+          ("giveup", "Abbruch\\n(Refusal)", "#F6DCD9")]
+# visited-node outline per agent: route palette (internal blue, data plum, web rust), ok green, refusal red
+_NODE_COLOR = {"manager": ROUTE_COLORS["internal"], "retrieval": ROUTE_COLORS["internal"],
+               "grader": ROUTE_COLORS["internal"], "data": ROUTE_COLORS["data"], "web": ROUTE_COLORS["web"],
+               "generator": INK, "reflector": ACCENT, "answer": OK_COLOR, "giveup": ROUTE_COLORS["none"]}
 _EDGES = [("manager", "retrieval"), ("manager", "data"), ("manager", "web"), ("retrieval", "grader"),
           ("grader", "generator"), ("data", "generator"), ("web", "generator"), ("generator", "reflector"),
           ("generator", "answer"), ("reflector", "answer"), ("reflector", "retrieval"), ("reflector", "giveup")]
@@ -83,21 +88,21 @@ def to_dot(result: AnswerResult) -> str:
     seq = _sequence(result)
     taken = set(zip(seq, seq[1:]))
     lines = ["digraph agents {", '  rankdir=LR; bgcolor="transparent";',
-             '  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11];',
-             '  edge [fontname="Helvetica", fontsize=9];']
+             f'  node [shape=box, style="rounded,filled", fontname="{_FONT}", fontsize=11, margin="0.16,0.08"];',
+             f'  edge [fontname="{_FONT}", fontsize=9, fontcolor="#5C6B80"];']
     for node in flow_nodes(result):
         if node.visited:
             suffix = f"\\n{node.ms} ms" if node.ms else ""
-            lines.append(f'  "{node.id}" [label="{node.label}{suffix}", fillcolor="{node.fill}", color="#212529", penwidth=2];')
+            lines.append(f'  "{node.id}" [label="{node.label}{suffix}", fillcolor="{node.fill}", color="{_NODE_COLOR[node.id]}", fontcolor="{INK}", penwidth=2];')
         else:
-            lines.append(f'  "{node.id}" [label="{node.label}", fillcolor="#f8f9fa", color="#adb5bd", '
-                         'fontcolor="#868e96", style="rounded,filled,dashed"];')
+            lines.append(f'  "{node.id}" [label="{node.label}", fillcolor="#F4F0E8", color="#C9C1B2", '
+                         'fontcolor="#8A93A3", style="rounded,filled,dashed"];')
     for a, b in _EDGES:
         label = ' label="Umformulierung"' if (a, b) == ("reflector", "retrieval") else ""
         if (a, b) in taken:
-            lines.append(f'  "{a}" -> "{b}" [color="#0d6efd", penwidth=2.5{label}];')
+            lines.append(f'  "{a}" -> "{b}" [color="{ACCENT}", penwidth=2.5{label}];')
         else:
-            lines.append(f'  "{a}" -> "{b}" [color="#ced4da", penwidth=1, style=dashed{label}];')
+            lines.append(f'  "{a}" -> "{b}" [color="#D6CFC2", penwidth=1, style=dashed{label}];')
     lines.append("}")
     return "\n".join(lines)
 

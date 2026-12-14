@@ -12,14 +12,19 @@ import streamlit as st  # noqa: E402
 
 from kmu_rag import config as cfgmod  # noqa: E402
 from kmu_rag.types import ROLES  # noqa: E402
-from kmu_rag.ui import demo, state  # noqa: E402
+from kmu_rag.settings import get_settings  # noqa: E402
+from kmu_rag.ui import demo, state, theme  # noqa: E402
 from kmu_rag.ui.views import architecture, chat, feedback_view, knowledge  # noqa: E402
 
 st.set_page_config(page_title="KMU-Wissensassistent", page_icon="💡", layout="wide")
+theme.inject_theme()
 state.init_tracing()
 state.ensure_background_sync()
 
 with st.sidebar:
+    theme.brand("KMU-Wissensassistent", [
+        ("Modus", "Experte" if st.session_state.get("expert_mode") else "Standard"),
+        ("Modell", get_settings().llm_model), ("Daten", "lokal")])
     st.radio("Rolle", list(ROLES)[::-1], format_func=lambda r: state.ROLE_LABELS[r], key="role",
              on_change=state.reset_chat, help="Bestimmt, auf welche Dokumente die Agenten zugreifen dürfen.")
     st.toggle("Expertenmodus", key="expert_mode", help="Erlaubt die Auswahl einer Pipeline-Konfiguration.")

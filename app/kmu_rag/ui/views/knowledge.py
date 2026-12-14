@@ -28,6 +28,7 @@ from kmu_rag.ingestion.sync import get_sync_service
 from kmu_rag.ingestion.uploads import delete_upload, list_uploads, save_upload
 from kmu_rag.settings import get_settings
 from kmu_rag.types import ROLES
+from kmu_rag.ui import theme
 from kmu_rag.ui.components import TYPE_ICONS, TYPE_LABELS
 from kmu_rag.ui.state import ROLE_LABELS, current_preset, current_role, md_escape, role_badge
 
@@ -136,9 +137,11 @@ def _render_delete(role: str) -> None:
 
 
 def render() -> None:
-    st.title("📚 Wissensbasis")
     role = current_role()
     index_key = current_preset().index_key()
+    theme.hero("Wissensbasis", "Quellen, Zugriff und Synchronisation",
+               "Dokumente, Tabellen, E-Mails und Chats werden rollenbasiert indexiert.",
+               chips=[("Rolle", ROLE_LABELS[role]), ("Index", index_key)])
     upload_col, sync_col = st.columns(2, gap="large")
 
     with upload_col:
