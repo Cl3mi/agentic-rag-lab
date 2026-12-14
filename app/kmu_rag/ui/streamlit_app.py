@@ -31,10 +31,13 @@ with st.sidebar:
     st.button("Chat leeren", key="clear_chat", on_click=state.reset_chat)
     demo.render_sidebar()
 
+chat_page = st.Page(chat.render, title="Chat", icon="💬", url_path="chat", default=True)
 page = st.navigation([
-    st.Page(chat.render, title="Chat", icon="💬", url_path="chat", default=True),
+    chat_page,
     st.Page(knowledge.render, title="Wissensbasis", icon="📚", url_path="wissensbasis"),
     st.Page(architecture.render, title="Architektur", icon="🧭", url_path="architektur"),
     st.Page(feedback_view.render, title="Feedback", icon="👍", url_path="feedback"),
 ])
+if st.session_state.get("queued_question") and page is not chat_page:
+    st.switch_page(chat_page)  # a demo button clicked on another page must ask its question in the chat
 page.run()
