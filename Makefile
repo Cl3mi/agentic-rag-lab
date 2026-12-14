@@ -43,3 +43,20 @@ finetune:
 	uv run python -m kmu_rag.finetune.train
 	uv run python -m kmu_rag.finetune.evaluate
 	uv run python -m kmu_rag.ingestion.sync --index structure-finetuned
+
+ifndef EVAL_OUT
+EVAL_OUT := results/$(shell date +%Y%m%d-%H%M)
+endif
+
+.PHONY: eval eval-report eval-smoke
+eval:
+	uv run python -m kmu_rag.eval.validate_testset
+	docker compose exec ollama ollama pull qwen2.5:7b
+	uv run python -m kmu_rag.eval.run --presets R0,R1,R2,R3,R4 --out $(EVAL_OUT)
+	uv run python -m kmu_rag.eval.run --presets S0,S1,S2 --out $(EVAL_OUT)
+
+eval-smoke:
+	uv run python -m kmu_rag.eval.run --presets R0,S2 --limit 1 --out results/smoke
+
+eval-report:
+	uv run python -m kmu_rag.eval.report $(EVAL_OUT)
