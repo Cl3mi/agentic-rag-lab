@@ -63,7 +63,8 @@ zwischengespeichert; der Seed wird nicht wiederholt.
 
 **Weiteres:** Rolle wechseln (Mitarbeiter:in / Manager:in) in der Seitenleiste; die Seite **Architektur**
 zeigt das Gesamtdiagramm und die Agenten. **Expertenmodus** (Schalter) erlaubt die Wahl eines Presets: R0-R3
-(Retrieval-Ablation), S0 (Prototyp), S1 (Agenten ohne Reflektor), S2 (vollständiges System, Standard). R4 braucht
+(Retrieval-Ablation), S0 (Prototyp), S1 (Agenten ohne Reflektor, **Standard der Demo**, gesetzt über `DEFAULT_PRESET=S1` in `.env`), S2 (vollständiges System
+mit Reflektor). R4 braucht
 das feinabgestimmte Embedding-Modell `models/e5-electric-ft`, das nicht mitgeliefert wird; Presets, die es
 brauchen, werden dann ausgeblendet. S1/S2 laufen ohne dieses Modell mit dem Basis-Embedding
 (`multilingual-e5-base`).
@@ -82,7 +83,7 @@ brauchen, werden dann ausgeblendet. S1/S2 laufen ohne dieses Modell mit dem Basi
 - Nach der Antwort **Agenten-Ablauf** offen lassen (ist Standard) und bei Bedarf **Technische Details** aufklappen.
 - Seite **Architektur** für das Gesamtbild.
 - Gute Motive: "Dokument (PDF)" (einfache interne Route), "Datenanalyse (CSV)" (Route Datenanalyse, Code im
-  Entscheidungsweg), "Websuche" (Route Web), "Nicht beantwortbar" (Pfad über den Reflektor bis zum Abbruch),
+  Entscheidungsweg), "Websuche" (Route Web), "Nicht beantwortbar" (Ablehnung ohne Quellen; für den Pfad über den Reflektor bis zum Abbruch im Expertenmodus S2 wählen),
   "Manager-Daten" (Rolle Manager).
 - Phoenix (Port 6006) zeigt die Spans je Agentenschritt.
 
@@ -123,6 +124,7 @@ beschreibt den Entwicklungsrechner (Linux mit NVIDIA-GPU, `make`-Ziele), nicht d
 - Die Demo-Passwörter stehen in `example.env` und sind öffentlich. Phoenix hat keine Authentifizierung.
   Dienste sind nur an `127.0.0.1` gebunden; setze den Stack nicht ungeschützt ins Netz.
 - Die Code-Sandbox der Datenanalyse ist Prototyp-Niveau, kein gehärteter Sicherheitsrahmen.
+- **Demo-Preset S1:** Mit `llama3.2:3b` lehnte der Reflektor von S2 in der Browser-Prüfung (`docs/DEMO_VERIFICATION.md`) korrekte Antworten auf die PDF-, Mail- und Web-Demofragen dreimal in Folge ab; S1 beantwortete sie. Deshalb ist S1 der Demo-Standard. S2 bleibt im Expertenmodus wählbar.
 - **Genauigkeit:** Mit kleinen lokalen Modellen (3B-7B) ist das Agentensystem nicht genauer als die Baseline.
   In `results/final/summary.csv` (65 Fragen): Prototyp S0 `correct_rate` 0,410, volles System S2 0,361;
   die reine Retrieval-Pipeline R4 erreicht 0,656. Diese Zahlen wurden mit dem feinabgestimmten Embedding-Modell
