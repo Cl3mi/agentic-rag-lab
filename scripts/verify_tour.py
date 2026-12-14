@@ -178,14 +178,30 @@ def shot_height(content_height: int, minimum: int = 1000, maximum: int = MAX_SHO
     return max(minimum, min(int(content_height) + 48, maximum))
 
 
+_SCROLL_PROBE = """() => {
+  // Streamlit scrolls inside one of its containers, which differs per page (chat vs. static pages): take the
+  // tallest element that scrolls vertically, reset every scroller to the top and report that height.
+  let best = document.documentElement.scrollHeight;
+  for (const el of document.querySelectorAll('*')) {
+    const oy = getComputedStyle(el).overflowY;
+    if ((oy === 'auto' || oy === 'scroll') && el.scrollHeight > el.clientHeight + 4) {
+      best = Math.max(best, el.scrollHeight);
+      el.scrollTop = 0;
+    }
+  }
+  window.scrollTo(0, 0);
+  return best;
+}"""
+
+
 def capture(page, path: Path) -> None:
-    """Full-content screenshot: grow the viewport to the main container's scroll height, shoot, restore."""
+    """Full-content screenshot: grow the viewport to the tallest scroll container, scroll to top, shoot, restore."""
     try:
-        height = page.evaluate(
-            "() => { const m = document.querySelector('[data-testid=\"stMain\"]') || document.querySelector('section.main');"
-            " return m ? m.scrollHeight : document.documentElement.scrollHeight; }")
+        height = page.evaluate(_SCROLL_PROBE)
         page.set_viewport_size({"width": BASE_VIEWPORT["width"], "height": shot_height(height)})
-        page.wait_for_timeout(700)
+        page.wait_for_timeout(900)
+        page.evaluate(_SCROLL_PROBE)  # the resize can re-scroll chat pages to the bottom
+        page.wait_for_timeout(300)
         page.screenshot(path=str(path))
     finally:
         page.set_viewport_size(BASE_VIEWPORT)
