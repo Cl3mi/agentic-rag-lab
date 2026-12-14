@@ -109,3 +109,32 @@ default_ollama_mem() {
     *) echo 4g;;
   esac
 }
+
+# detect_gpu: prints "nvidia" only if an NVIDIA GPU is visible AND Docker has the nvidia runtime, else "cpu"
+detect_gpu() {
+  if command -v nvidia-smi >/dev/null 2>&1 && nvidia-smi -L >/dev/null 2>&1 \
+     && docker info --format '{{json .Runtimes}}' 2>/dev/null | grep -q nvidia; then
+    echo nvidia
+  else
+    echo cpu
+  fi
+}
+
+# gpu_vram_mb: total VRAM of GPU 0 in MiB (empty if unavailable)
+gpu_vram_mb() {
+  local v
+  v=$(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits 2>/dev/null | head -n1 | tr -d '[:space:]')
+  case "$v" in ''|*[!0-9]*) return 0;; esac
+  echo "$v"
+}
+
+# default_model_for <mode> <vram_mb>: cpu -> 7B; nvidia with >= 8000 MiB -> 7B, else the 3B model
+default_model_for() {
+  local mode=$1 vram=$2
+  case "$vram" in ''|*[!0-9]*) vram=0;; esac
+  if [ "$mode" = "nvidia" ] && [ "$vram" -lt 8000 ]; then
+    echo "llama3.2:3b"
+  else
+    echo "qwen2.5:7b"
+  fi
+}

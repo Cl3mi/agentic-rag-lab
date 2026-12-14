@@ -116,3 +116,45 @@ def test_default_cpus(tmp_path, ncpu, expected):
                                              ("qwen2.5:14b", "8g"), ("llama3.3:70b", "40g"), ("phi3", "4g")])
 def test_default_ollama_mem(tmp_path, model, expected):
     assert run(tmp_path, f'default_ollama_mem "{model}"').stdout.strip() == expected
+
+
+NV_OK = {"nvidia-smi": 'case "$1" in -L) echo "GPU 0: NVIDIA GeForce GTX 1660 SUPER (UUID: x)";; --query-gpu=memory.total) echo 6144;; esac'}
+DOCKER_NV = {"docker": 'echo \'{"nvidia":{"path":"nvidia-container-runtime"},"runc":{"path":"runc"}}\''}
+DOCKER_NO_NV = {"docker": 'echo \'{"runc":{"path":"runc"}}\''}
+
+
+def test_detect_gpu_nvidia(tmp_path):
+    assert run(tmp_path, "detect_gpu", {**NV_OK, **DOCKER_NV}).stdout.strip() == "nvidia"
+
+
+def test_detect_gpu_cpu_without_nvidia_smi(tmp_path):
+    assert run(tmp_path, "detect_gpu", {"nvidia-smi": "exit 9", **DOCKER_NV}).stdout.strip() == "cpu"
+
+
+def test_detect_gpu_cpu_without_docker_runtime(tmp_path):
+    assert run(tmp_path, "detect_gpu", {**NV_OK, **DOCKER_NO_NV}).stdout.strip() == "cpu"
+
+
+def test_detect_gpu_cpu_when_docker_fails(tmp_path):
+    assert run(tmp_path, "detect_gpu", {**NV_OK, "docker": "exit 1"}).stdout.strip() == "cpu"
+
+
+def test_gpu_vram_mb(tmp_path):
+    assert run(tmp_path, "gpu_vram_mb", NV_OK).stdout.strip() == "6144"
+
+
+def test_gpu_vram_mb_empty_when_unavailable(tmp_path):
+    assert run(tmp_path, "gpu_vram_mb", {"nvidia-smi": "exit 9"}).stdout.strip() == ""
+
+
+def test_gpu_vram_mb_takes_first_gpu_only(tmp_path):
+    r = run(tmp_path, "gpu_vram_mb", {"nvidia-smi": 'printf "8192\\n24576\\n"'})
+    assert r.stdout.strip() == "8192"
+
+
+@pytest.mark.parametrize("mode,vram,expected", [
+    ("cpu", "", "qwen2.5:7b"), ("cpu", "4000", "qwen2.5:7b"),
+    ("nvidia", "8000", "qwen2.5:7b"), ("nvidia", "24576", "qwen2.5:7b"),
+    ("nvidia", "6144", "llama3.2:3b"), ("nvidia", "7999", "llama3.2:3b"), ("nvidia", "", "llama3.2:3b")])
+def test_default_model_for(tmp_path, mode, vram, expected):
+    assert run(tmp_path, f'default_model_for "{mode}" "{vram}"').stdout.strip() == expected

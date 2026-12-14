@@ -1,39 +1,11 @@
-# docker-compose.mac.yml - use together with docker-compose.yml (see start.sh).
+# docker-compose.mac.yml - CPU-only override; use together with docker-compose.yml and
+# docker-compose.limits.yml (start.sh --cpu, or automatically when no NVIDIA GPU is usable).
 # Docker Desktop on macOS has no NVIDIA GPU: drop the reservation so Ollama runs on CPU.
-# Resource caps keep the demo from starving the rest of the machine; start.sh derives the defaults
-# (OLLAMA_CPUS, OLLAMA_MEM_LIMIT) from the Docker VM and the chosen model. Override via environment.
+# start.sh derives OLLAMA_CPUS from the Docker VM; override via environment.
 services:
   ollama:
-    restart: "no"
     deploy: !reset null
     cpus: ${OLLAMA_CPUS:-2}
-    mem_limit: ${OLLAMA_MEM_LIMIT:-8g}
-    environment:
-      OLLAMA_NUM_PARALLEL: "1"        # one request at a time: parallel decoding multiplies RAM and CPU use
-      OLLAMA_MAX_LOADED_MODELS: "1"
-  app:
-    restart: "no"
-    cpus: ${APP_CPUS:-2}
-    mem_limit: ${APP_MEM_LIMIT:-4g}
-    environment:
-      # torch/BLAS default to one thread per host core; more threads than the CPU quota only queue up
-      OMP_NUM_THREADS: ${APP_CPUS:-2}
-      MKL_NUM_THREADS: ${APP_CPUS:-2}
-      TOKENIZERS_PARALLELISM: "false"
-      LLM_TIMEOUT_S: ${LLM_TIMEOUT_S:-600}   # CPU-only inference: first token of a long prompt can take minutes
   mattermost:
-    restart: "no"
     # mattermost-preview is amd64-only; Docker Desktop emulates it on Apple silicon (slow first boot).
     platform: linux/amd64
-    mem_limit: ${MATTERMOST_MEM_LIMIT:-3g}
-  # A demo must not come back by itself after a reboot / Docker restart and eat the machine: ./start.sh starts it.
-  ollama-init:
-    restart: "no"
-  greenmail:
-    restart: "no"
-  roundcube:
-    restart: "no"
-  searxng:
-    restart: "no"
-  phoenix:
-    restart: "no"

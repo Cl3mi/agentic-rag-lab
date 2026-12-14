@@ -28,8 +28,16 @@ Der erste Start dauert 10-30 Minuten (siehe unten), `./start.sh` öffnet den Bro
 `./start.sh` prüft diese Punkte (Docker erreichbar, 12 GB RAM, 15 GB Platz, freie Ports) und nennt bei einem
 Fehler Ursache und Abhilfe.
 
+**GPU oder CPU:** `./start.sh` erkennt automatisch, ob eine NVIDIA-GPU samt Docker-NVIDIA-Runtime
+(nvidia-container-toolkit) nutzbar ist, und startet dann im GPU-Modus, sonst auf der CPU. Erzwingen:
+`./start.sh --gpu` (bricht mit Hinweis ab, wenn keine nutzbare NVIDIA-Runtime da ist) oder `./start.sh --cpu`; beide
+zusammen sind nicht erlaubt. Das Standardmodell hängt vom Modus ab: CPU und GPU ab 8 GB VRAM `qwen2.5:7b`, GPU mit
+weniger VRAM `llama3.2:3b`. Ein `--model` oder ein vorhandenes `LLM_MODEL` in `.env` hat immer Vorrang. Die
+Ressourcen-Limits (`docker-compose.limits.yml`) gelten in beiden Modi; nur im CPU-Modus kommt
+`docker-compose.mac.yml` dazu (Ollama-CPU-Limit, Mattermost als amd64). `./stop.sh` funktioniert in beiden Modi.
+
 **Ressourcen:** `./start.sh` begrenzt den Stack, damit der Rechner bedienbar bleibt: Ollama bekommt die Hälfte der
-CPU-Kerne der Docker-VM (mindestens 2) und je nach Modell 4 GB (3B) oder 8 GB (7B) RAM, die App 2 CPUs / 4 GB,
+CPU-Kerne der Docker-VM (mindestens 2, nur im CPU-Modus) und je nach Modell 4 GB (3B) oder 8 GB (7B) RAM, die App 2 CPUs / 4 GB,
 Mattermost 3 GB; Ollama bearbeitet immer nur eine Anfrage und hält nur ein Modell geladen. Anpassbar über
 `OLLAMA_CPUS`, `OLLAMA_MEM_LIMIT`, `APP_CPUS`, `APP_MEM_LIMIT`, `MATTERMOST_MEM_LIMIT`. Der erste Index-Lauf ist
 trotzdem CPU-intensiv; Docker Desktop sollte nicht mehr als etwa 3/4 des Macs zugewiesen bekommen.
@@ -103,10 +111,10 @@ Diese Zeiten sind eine Erwartung, auf Apple Silicon vom Autor nicht gemessen.
 ## Befehle
 
 ```bash
-./start.sh --help          # alle Optionen: --model NAME, --reset, --yes, --no-open, --dry-run
+./start.sh --help          # alle Optionen: --gpu, --cpu, --model NAME, --reset, --yes, --no-open, --dry-run
 ./stop.sh                  # stoppt den Stack, Daten bleiben
 ./start.sh --reset         # löscht Container-Daten und var/, beginnt neu (fragt nach; --yes überspringt)
-docker compose -f docker-compose.yml -f docker-compose.mac.yml logs -f app
+docker compose -f docker-compose.yml logs -f app
 ```
 
 ## Fehlerbehebung
@@ -147,7 +155,7 @@ beschreibt den Entwicklungsrechner (Linux mit NVIDIA-GPU, `make`-Ziele), nicht d
 - `seed/`: synthetische Daten und Seed-Skripte (Mail, Chat, Dokumente, CSV)
 - `scripts/`: Launcher-Bibliothek (`launcher/`), Screenshot- und UI-Prüfskripte
 - `results/final/`: Evaluationsergebnisse; `docs/`: Runbook und Endbericht-Entwurf
-- `docker-compose.yml` (Basis) und `docker-compose.mac.yml` (Override ohne NVIDIA-Reservierung)
+- `docker-compose.yml` (Basis), `docker-compose.limits.yml` (Ressourcen-Limits, beide Modi) und `docker-compose.mac.yml` (CPU-Override ohne NVIDIA-Reservierung)
 
 Tests (ohne Docker und Ollama):
 

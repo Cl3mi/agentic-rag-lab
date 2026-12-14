@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Stops the demo stack but keeps all data. Delete everything with: ./start.sh --reset
+# Stops the demo stack (GPU or CPU mode) but keeps all data. Delete everything with: ./start.sh --reset
 cd "$(dirname "$0")" || exit 1
-docker compose -f docker-compose.yml -f docker-compose.mac.yml stop
+# The base file declares every service, so stop works regardless of the mode start.sh used.
+docker compose -f docker-compose.yml stop
 echo "Gestoppt. Daten bleiben erhalten. Wieder starten: ./start.sh"
