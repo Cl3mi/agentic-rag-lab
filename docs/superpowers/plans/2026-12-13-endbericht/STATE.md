@@ -112,3 +112,9 @@ Milestone: M5 agents — COMPLETE and checkpointed (tasks 1-9 + live-smoke fixes
 - Do not touch `rag-lab-*` / `recall-*` containers or `app/agent/agent_ui.py` (legacy until M6).
 
 - Final E2E rerun (steps 3,4,6, live stack): 25 PASS / 0 FAIL. The 2 earlier failures were 3B reflector refusals (nondeterministic), not code defects.
+
+## Public demo launcher (branch feat/public-demo-launcher, 2026-12-14)
+- Done: `start.sh`/`stop.sh`, Mac compose override (GPU off, CPU/RAM caps, no auto-restart, 600 s LLM timeout), agent-flow/badge/timeline/technical-details UI, demo sidebar + Architektur page, DEFAULT_PRESET (demo ships S1), README, MIT LICENSE, `scripts/check_publishable.py`, `scripts/verify_demo.py`.
+- Verified on the x86 dev PC only: clean clone + `./start.sh` exit 0; idempotent rerun 33 s; shipped-path browser check 6/7 + refusal question fixed to S2 (passes); capped run under watchdog safe. See docs/DEMO_VERIFICATION.md.
+- NOT verified: Apple silicon, qwen2.5:7b (a 7B CPU run crashed the dev PC before caps existed), bash 3.2.
+- History was rewritten once (plan commit contained an e-mail address); author metadata still contains personal addresses. Nothing pushed. Ask before pushing.
