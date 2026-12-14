@@ -18,13 +18,15 @@ dependencies = [
     "python-dotenv>=1.0.1",
     "pyyaml>=6.0.2",
     "requests>=2.32.3",
-    "streamlit>=1.41.0",
+    "streamlit>=1.45",
     "numpy>=1.26.4",
     "spacy>=3.8.3,<3.9",
     "rank-bm25>=0.2.2",
     "de-core-news-md",
     "en-core-web-md",
     "httpx>=0.29.0",
+    "arize-phoenix-otel>=0.17.3",
+    "openinference-instrumentation-langchain>=0.1.93",
 ]
 
 [dependency-groups]
