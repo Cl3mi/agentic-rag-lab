@@ -22,6 +22,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 from playwright.sync_api import Page, sync_playwright
+from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
 from kmu_rag.eval.testset import TestItem, load_testset
 from kmu_rag.settings import get_settings
@@ -213,14 +214,42 @@ def phoenix_trace_detail(page: Page) -> None:
     page.wait_for_timeout(2000)
 
 
+def _hide_mattermost_tour(base_url: str) -> None:
+    """Switch the admin's onboarding tour off via the API (clicking the popup does not stick)."""
+    import httpx
+
+    token_file = Path(get_settings().var_dir) / "mattermost_token"
+    if not token_file.exists():
+        return
+    headers = {"Authorization": f"Bearer {token_file.read_text().strip()}"}
+    me = httpx.get(f"{base_url}/api/v4/users/me", headers=headers, timeout=15).json()
+    prefs = [
+        {"user_id": me["id"], "category": "tutorial_step", "name": me["id"], "value": "999"},
+        {"user_id": me["id"], "category": "recommended_next_steps", "name": "hide", "value": "true"},
+        {"user_id": me["id"], "category": "recommended_next_steps", "name": "skip", "value": "true"},
+        {"user_id": me["id"], "category": "onboarding_task_list", "name": "onboarding_task_list_show", "value": "false"},
+        {"user_id": me["id"], "category": "onboarding_task_list", "name": "onboarding_task_list_open", "value": "false"},
+    ]
+    httpx.put(f"{base_url}/api/v4/users/{me['id']}/preferences", json=prefs, headers=headers, timeout=15).raise_for_status()
+
+
 def mattermost_channel(page: Page) -> None:
     s = get_settings()
     page.goto(f"{s.mattermost_url}/login")
-    page.get_by_placeholder(S["mm_login_user_placeholder"]).fill(os.getenv("MM_ADMIN_USER", "admin"))
-    page.get_by_placeholder(S["mm_login_password_placeholder"]).fill(os.getenv("MM_ADMIN_PASSWORD", ""))
+    login_field = page.locator("#input_loginId")
+    view_in_browser = page.get_by_text("View in Browser")  # "Desktop App or browser?" interstitial
+    login_field.or_(view_in_browser).first.wait_for(timeout=30_000)
+    if view_in_browser.count():
+        view_in_browser.first.click()
+    login_field.fill(os.getenv("MM_ADMIN_USER", "admin"))
+    page.locator("#input_password-input").fill(os.getenv("MM_ADMIN_PASSWORD", "Admin-Passw0rd!"))  # same default as seed/chat.py
     page.get_by_role("button", name=S["mm_login_button"]).click()
+    page.wait_for_url(lambda url: "/login" not in url, timeout=30_000)  # fail loudly on bad credentials
     page.wait_for_load_state("networkidle")
     page.goto(f"{s.mattermost_url}/{s.mattermost_team}/channels/{S['mm_channel']}")
+    page.wait_for_load_state("networkidle")
+    _hide_mattermost_tour(s.mattermost_url)
+    page.reload()
     page.wait_for_load_state("networkidle")
     page.keyboard.press("Escape")  # dismiss onboarding tips
     page.wait_for_timeout(1500)
