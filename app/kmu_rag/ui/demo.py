@@ -18,7 +18,7 @@ class DemoQuestion:
 
 DEMO_QUESTIONS = [
     DemoQuestion("pdf", "📄 Dokument (PDF)", "user",
-                 "Wie viele Krankenstandstage bekommen Mitarbeitende pro Jahr?", "internal"),
+                 "How many sick days do employees get per year?", "internal"),
     DemoQuestion("mail", "✉️ E-Mail-Thread", "user",
                  "Was steht in der E-Mail zum Angebot für die Stadtwerke Innsbruck?", "internal"),
     DemoQuestion("chat", "💬 Mattermost-Chat", "user",
