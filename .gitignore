@@ -11,3 +11,7 @@ data/uploads/*
 !data/uploads/.gitkeep
 .ipynb_checkpoints/
 node_modules/
+.DS_Store
+.idea/
+.vscode/
+*.log

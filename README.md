@@ -1,93 +1,150 @@
-# philo-rag
+# KMU-Wissensassistent (mci-rag-fork)
 
+Ein lokaler, agentenbasierter RAG-Assistent über das Wissen einer synthetischen Firma ("Electric Inc"):
+PDFs und Texte, CSV/SQL-Tabellen, E-Mails (GreenMail/Roundcube), Chat (Mattermost) und Websuche (SearXNG).
+Ein Manager-Agent wählt die Route, ein Retrieval-Agent beachtet Rollen (RBAC: User/Manager), ein Reflektor prüft
+die Antwort. Alles läuft lokal in Docker, das Sprachmodell läuft über Ollama. Die Daten sind rein synthetisch.
 
+## Quickstart
 
-## Getting started
-
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
-
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
-
-## Add your files
-
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
-
-```
-cd existing_repo
-git remote add origin https://git.uibk.ac.at/csaw6899/philo-rag.git
-git branch -M main
-git push -uf origin main
+```bash
+git clone https://github.com/Cl3mi/mci-rag-fork.git && cd mci-rag-fork
+./start.sh
+# danach im Browser: http://localhost:8501
 ```
 
-## Integrate with your tools
+Der erste Start dauert 10-30 Minuten (siehe unten), `./start.sh` öffnet den Browser selbst (`--no-open` verhindert das).
 
-- [ ] [Set up project integrations](https://git.uibk.ac.at/csaw6899/philo-rag/-/settings/integrations)
+## Voraussetzungen
 
-## Collaborate with your team
+| Was | Anforderung |
+|---|---|
+| System | macOS (Apple Silicon, siehe "Bekannte Grenzen") oder Linux |
+| Docker | Docker Desktop >= 4.30 mit Compose >= 2.24 (die Mac-Override-Datei nutzt `!reset`) |
+| Arbeitsspeicher | **>= 12 GB für Docker** freigeben (Docker Desktop > Settings > Resources) |
+| Festplatte | ca. 15 GB frei |
+| Netz | Internet beim ersten Start (Images, Modelle) und für die Websuche |
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+`./start.sh` prüft diese Punkte (Docker erreichbar, 12 GB RAM, 15 GB Platz, freie Ports) und nennt bei einem
+Fehler Ursache und Abhilfe.
 
-## Test and Deploy
+## Was beim ersten Start passiert
 
-Use the built-in continuous integration in GitLab.
+1. `.env` wird aus `example.env` erzeugt (nur wenn sie fehlt, nie überschrieben).
+2. Docker-Images werden gebaut/geladen, Ollama lädt das Chat-Modell `qwen2.5:7b` (ca. 4,7 GB).
+3. Mattermost wird gestartet (auf Apple Silicon emuliert, der erste Start kann mehrere Minuten dauern), danach
+   werden E-Mails, Chat-Nachrichten und Dokumente geladen (Seed).
+4. Die Wissensbasis wird indexiert; dabei werden die Embedding- und Reranker-Modelle von Hugging Face geladen.
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+Zeitbedarf beim ersten Start: ca. 10-30 Minuten bei guter Verbindung. Spätere Starts: Sekunden, alles ist
+zwischengespeichert; der Seed wird nicht wiederholt.
 
-***
+## Die Demo benutzen
 
-# Editing this README
+**Demo-Fragen:** In der Seitenleiste stehen sieben Buttons. Ein Klick wechselt die Rolle und stellt die Frage:
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+| Button | Rolle | Erwartete Route |
+|---|---|---|
+| 📄 Dokument (PDF) | User | intern |
+| ✉️ E-Mail-Thread | User | intern |
+| 💬 Mattermost-Chat | User | intern |
+| 📊 Datenanalyse (CSV) | User | Datenanalyse |
+| 🔒 Manager-Daten (Spend) | Manager | Datenanalyse |
+| 🌐 Websuche | User | Web |
+| 🚫 Nicht beantwortbar | Manager | keine (Ablehnung) |
 
-## Suggestions for a good README
+**Unter jeder Antwort:**
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+- **Quellen-Badges:** je Datenquelle ein Chip mit Anzahl (Dokumente, Daten, E-Mail, Chat, Web).
+- **Agenten-Ablauf** (aufgeklappt): Diagramm Manager -> Retrieval/Relevanzprüfung bzw. Data-Analysis bzw.
+  Web-Search -> Generator -> Reflektor -> Antwort oder Abbruch. Besuchte Knoten sind farbig, dazu die Dauer je Schritt.
+- **Technische Details** (zugeklappt): Modell, Preset, Embedding, Routing-Methode (Regeln oder LLM), Zugriff (RBAC)
+  mit Zahl der Manager-only-Quellen, Reflektor-Durchläufe, Gesamtlatenz, Retrieval-Score (min/max).
 
-## Name
-Choose a self-explaining name for your project.
+**Weiteres:** Rolle wechseln (Mitarbeiter:in / Manager:in) in der Seitenleiste; die Seite **Architektur**
+zeigt das Gesamtdiagramm und die Agenten. **Expertenmodus** (Schalter) erlaubt die Wahl eines Presets: R0-R3
+(Retrieval-Ablation), S0 (Prototyp), S1 (Agenten ohne Reflektor), S2 (vollständiges System, Standard). R4 braucht
+das feinabgestimmte Embedding-Modell `models/e5-electric-ft`, das nicht mitgeliefert wird; Presets, die es
+brauchen, werden dann ausgeblendet. S1/S2 laufen ohne dieses Modell mit dem Basis-Embedding
+(`multilingual-e5-base`).
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+**Weitere Dienste** (nur auf `127.0.0.1`):
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+| Dienst | URL | Zugang |
+|---|---|---|
+| Roundcube (Webmail) | http://localhost:8082 | `wissen@electric-inc.local` / `wissen` |
+| Mattermost | http://localhost:8065 | `admin` / `Admin-Passw0rd!`; Seed-Nutzer (z. B. `walter`) / `Electric-Inc-2026!` |
+| Phoenix (Traces) | http://localhost:6006 | ohne Login |
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+## Tipps für Screenshots
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+- Browserfenster breit (ca. 1400 px oder mehr), die Seite nutzt `layout="wide"`.
+- Nach der Antwort **Agenten-Ablauf** offen lassen (ist Standard) und bei Bedarf **Technische Details** aufklappen.
+- Seite **Architektur** für das Gesamtbild.
+- Gute Motive: "Dokument (PDF)" (einfache interne Route), "Datenanalyse (CSV)" (Route Datenanalyse, Code im
+  Entscheidungsweg), "Websuche" (Route Web), "Nicht beantwortbar" (Pfad über den Reflektor bis zum Abbruch),
+  "Manager-Daten" (Rolle Manager).
+- Phoenix (Port 6006) zeigt die Spans je Agentenschritt.
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+## Erwartete Geschwindigkeit
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+Ohne GPU läuft das 7B-Modell auf der CPU. Pro Frage sind mehrere LLM-Aufrufe nötig (Routing, Generierung,
+Reflektor), daher dauert eine Antwort zehn bis einige zehn Sekunden bis mehrere Minuten; die erste Frage nach dem
+Start ist am langsamsten. Schneller, aber mit schwächerem Routing: `./start.sh --model llama3.2:3b`.
+Diese Zeiten sind eine Erwartung, auf Apple Silicon vom Autor nicht gemessen.
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+## Befehle
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+```bash
+./start.sh --help          # alle Optionen: --model NAME, --reset, --yes, --no-open, --dry-run
+./stop.sh                  # stoppt den Stack, Daten bleiben
+./start.sh --reset         # löscht Container-Daten und var/, beginnt neu (fragt nach; --yes überspringt)
+docker compose -f docker-compose.yml -f docker-compose.mac.yml logs -f app
+```
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+## Fehlerbehebung
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+| Problem | Abhilfe |
+|---|---|
+| "Docker nicht erreichbar" | Docker Desktop starten und warten, bis es läuft |
+| Zu wenig RAM | Docker Desktop > Settings > Resources > Memory auf mindestens 12 GB |
+| Port belegt | Anderen Port wählen, z. B. `APP_PORT=8601 ./start.sh`. Variablen: `APP_PORT`, `MATTERMOST_PORT`, `SEARXNG_PORT`, `PHOENIX_PORT`, `ROUNDCUBE_PORT`, `OLLAMA_PORT` |
+| Mattermost startet langsam | Auf Apple Silicon wird es emuliert; der erste Start kann mehrere Minuten dauern, einfach warten |
+| Modell-Download abgebrochen | `./start.sh` erneut ausführen |
+| Mail-/Chat-Fragen ohne Treffer | `./start.sh` erneut ausführen (Seed ist idempotent, danach wird neu synchronisiert) |
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+Details zum Betrieb (Evaluation, Szenarien, Entwicklung): [docs/RUNBOOK.md](docs/RUNBOOK.md). Das RUNBOOK
+beschreibt den Entwicklungsrechner (Linux mit NVIDIA-GPU, `make`-Ziele), nicht den Demo-Start.
 
-## License
-For open source projects, say how it is licensed.
+## Bekannte Grenzen
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+- **Nur eine Demo.** Die UI hat keine Authentifizierung; die Rolle (User/Manager) wird einfach in der
+  Seitenleiste gewählt.
+- Die Demo-Passwörter stehen in `example.env` und sind öffentlich. Phoenix hat keine Authentifizierung.
+  Dienste sind nur an `127.0.0.1` gebunden; setze den Stack nicht ungeschützt ins Netz.
+- Die Code-Sandbox der Datenanalyse ist Prototyp-Niveau, kein gehärteter Sicherheitsrahmen.
+- **Genauigkeit:** Mit kleinen lokalen Modellen (3B-7B) ist das Agentensystem nicht genauer als die Baseline.
+  In `results/final/summary.csv` (65 Fragen): Prototyp S0 `correct_rate` 0,410, volles System S2 0,361;
+  die reine Retrieval-Pipeline R4 erreicht 0,656. Diese Zahlen wurden mit dem feinabgestimmten Embedding-Modell
+  auf dem Entwicklungsrechner gemessen, das ein frischer Klon nicht enthält. Einordnung in
+  [docs/Endbericht_Entwurf.md](docs/Endbericht_Entwurf.md) (Kapitel 3 Evaluation, Kapitel 5 Diskussion).
+- **Apple Silicon ist nicht getestet.** Der Pfad (emuliertes Mattermost, Docker-Desktop-Speicherprüfung,
+  CPU-Geschwindigkeit) wurde vom Autor nicht auf echter Apple-Hardware ausgeführt; entwickelt und getestet wurde
+  auf Linux mit NVIDIA-GPU.
+- Auf der CPU ist das 7B-Modell langsam (siehe oben).
+
+## Projektstruktur, Tests, Lizenz
+
+- `app/kmu_rag/`: Agenten, Retrieval, Ingestion, Sandbox, Evaluation und Streamlit-UI (`ui/`)
+- `seed/`: synthetische Daten und Seed-Skripte (Mail, Chat, Dokumente, CSV)
+- `scripts/`: Launcher-Bibliothek (`launcher/`), Screenshot- und UI-Prüfskripte
+- `results/final/`: Evaluationsergebnisse; `docs/`: Runbook und Endbericht-Entwurf
+- `docker-compose.yml` (Basis) und `docker-compose.mac.yml` (Override ohne NVIDIA-Reservierung)
+
+Tests (ohne Docker und Ollama):
+
+```bash
+LANGSMITH_TRACING=false LANGCHAIN_TRACING_V2=false PYTHONPATH=app:. uv run pytest -q
+```
+
+Lizenz: [MIT](LICENSE).
