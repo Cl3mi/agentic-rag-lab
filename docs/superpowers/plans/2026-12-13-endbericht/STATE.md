@@ -110,3 +110,5 @@ Milestone: M5 agents — COMPLETE and checkpointed (tasks 1-9 + live-smoke fixes
 - M2: CSV and SQLite connectors set `last_ok=False` for an unreadable/missing source (SQLite: any unreadable db; healthy dbs' items are still returned — sync only suppresses removals). CSV connector implements `failed_ids`. IMAP raises on non-OK status so the whole `mail:` prefix is kept. Mattermost `type == "P"` channels are always manager-only.
 - Unrelated pre-existing dirty files in the fork (`app/agent/chat_history.json`, untracked PDFs in `app/agent/data/`) are deliberately NOT committed; leave them alone.
 - Do not touch `rag-lab-*` / `recall-*` containers or `app/agent/agent_ui.py` (legacy until M6).
+
+- Final E2E rerun (steps 3,4,6, live stack): 25 PASS / 0 FAIL. The 2 earlier failures were 3B reflector refusals (nondeterministic), not code defects.
