@@ -27,6 +27,8 @@ dependencies = [
     "httpx>=0.29.0",
     "arize-phoenix-otel>=0.17.3",
     "openinference-instrumentation-langchain>=0.1.93",
+    "datasets>=2.19",
+    "accelerate>=0.30",
 ]
 
 [dependency-groups]
