@@ -240,3 +240,19 @@ def test_answer_blocks_have_no_hardcoded_width_in_focus_mode():
     css = theme.THEME_CSS
     assert 'st-key-answer_' in css and "min-width:0" in css
     assert "max-width:none" in theme.FOCUS_CSS
+
+
+def test_no_stylesheet_contains_markup_like_text():
+    """Regression: a CSS comment with '<div ...>' made DOMPurify (st.html) drop the whole <style> element, so the
+    entire design vanished after the first rerun. Stylesheet bodies must not contain '<' or '>' inside comments/text."""
+    import re
+
+    sheets = {"THEME_CSS": theme.THEME_CSS}
+    focus = getattr(theme, "FOCUS_CSS", "")
+    if focus:
+        sheets["FOCUS_CSS"] = focus
+    for name, css in sheets.items():
+        body = css.replace("<style>", "", 1).rsplit("</style>", 1)[0]
+        assert "<" not in body, f"{name}: markup-like '<' in stylesheet at {body.index('<')}: {body[body.index('<')-40:body.index('<')+40]!r}"
+        for comment in re.findall(r"/\*.*?\*/", body, flags=re.S):
+            assert ">" not in comment, f"{name}: '>' inside a CSS comment: {comment[:80]!r}"

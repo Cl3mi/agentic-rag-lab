@@ -131,9 +131,10 @@ _TOUR_CSS = """
   border-radius:6px;padding:1.1rem 1.4rem 1rem;margin:0 0 1.4rem;box-shadow:0 2px 0 rgba(20,33,61,.15),0 18px 38px -16px rgba(20,33,61,.55);
   color:#fff;animation:kr-up .4s ease both;}
 .st-key-tour_banner,.st-key-tour_banner p,.st-key-tour_banner label,.st-key-tour_banner [data-testid="stMarkdownContainer"]{color:#fff;}
-/* Buttons: Streamlit 1.68 renders <div class="st-key-X"><div data-testid="stButton"><button data-testid="stBaseButton-*">
-   with the label in a nested markdown <p>. Colour the button AND its descendants, otherwise the inherited white label
-   from the banner lands on the default white fill. */
+/* Buttons: Streamlit 1.68 wraps each button in a keyed container and a stButton block; the label sits in a nested
+   markdown paragraph. Colour the button AND its descendants, otherwise the inherited white label from the banner
+   lands on the default white fill. (No angle brackets in this stylesheet: DOMPurify drops a style element
+   whose text looks like markup, which silently removes the whole theme.) */
 .st-key-tour_banner button,.st-key-tour_prev button,.st-key-tour_stop button,.st-key-tour_rerun button,.st-key-tour_next button{
   background:transparent;color:#FAF7F2;border:1px solid rgba(250,247,242,.35);font-weight:500;}
 .st-key-tour_banner button *,.st-key-tour_prev button *,.st-key-tour_stop button *,.st-key-tour_rerun button *,.st-key-tour_next button *,
