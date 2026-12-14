@@ -179,3 +179,13 @@ def test_tour_renderers_use_st_html(monkeypatch):
     theme.tour_caption_label("l")
     theme.focus_mode()
     assert len(out) == 5 and all(out)
+
+
+def test_inject_theme_emits_on_every_run_not_once_per_session(monkeypatch):
+    """Regression: a per-session guard dropped the stylesheet after the first rerun (Streamlit removes
+    elements that a run does not emit again), so only the very first page load was styled."""
+    out = []
+    monkeypatch.setattr(theme.st, "html", lambda body, **kw: out.append(body))
+    for _ in range(3):  # three script runs of the same session
+        theme.inject_theme()
+    assert len(out) == 3 and all(b == theme.THEME_CSS for b in out)

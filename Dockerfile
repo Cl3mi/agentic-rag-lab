@@ -24,6 +24,7 @@ RUN uv sync --frozen --no-dev
 COPY app ./app
 COPY seed ./seed
 COPY sources.yaml ./
+COPY .streamlit ./.streamlit
 
 EXPOSE 8501
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \

@@ -13,7 +13,6 @@ import html as _html
 from collections.abc import Iterable, Sequence
 
 import streamlit as st
-from streamlit.runtime.scriptrunner import get_script_run_ctx
 
 # ---- palette: tokens live in palette.py (Streamlit-free); re-exported here ----------------------------
 from kmu_rag.ui.palette import (ACCENT, HAIRLINE, INK, MUTED, OK_COLOR, PAPER, ROUTE_COLORS, SURFACE,  # noqa: E402,F401
@@ -232,15 +231,11 @@ def layers_html(layers: Sequence[tuple[str, Sequence[tuple[str, str]]]]) -> str:
 
 # --- renderers ----------------------------------------------------------------------------------------
 def inject_theme() -> None:
-    """Emit the stylesheet once per script run (a second call in the same run is a no-op)."""
-    ctx = get_script_run_ctx()
-    if ctx is not None:
-        if getattr(ctx, "_kr_theme_injected", False):
-            return
-        try:
-            ctx._kr_theme_injected = True
-        except AttributeError:  # slotted ctx: fall through, worst case the CSS is sent twice
-            pass
+    """Emit the stylesheet. Call it exactly once per script run, at the top of the entry script.
+
+    It must be emitted on EVERY run: Streamlit drops elements a run does not emit again, so a "only once per
+    session" guard would remove the stylesheet after the first interaction (page switch, button click).
+    """
     st.html(THEME_CSS)
 
 

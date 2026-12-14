@@ -65,3 +65,11 @@ def test_summarize():
     rep = vt.summarize([a, b], "http://x")
     assert rep["passed"] == 1 and rep["failed"] == ["web"] and rep["ok"] is False
     assert vt.summarize([a])["ok"] is True and vt.summarize([])["ok"] is False
+
+
+def test_shot_height_clamps_and_pads():
+    from scripts.verify_tour import MAX_SHOT_HEIGHT, shot_height
+
+    assert shot_height(300) == 1000            # never smaller than the base viewport
+    assert shot_height(2000) == 2048           # content height + padding
+    assert shot_height(99999) == MAX_SHOT_HEIGHT

@@ -168,6 +168,30 @@ def check_step(page, step: tour.TourStep, index: int) -> tuple[dict[str, bool], 
     return checks, evidence
 
 
+MAX_SHOT_HEIGHT = 5200
+BASE_VIEWPORT = {"width": 1500, "height": 1000}
+
+
+def shot_height(content_height: int, minimum: int = 1000, maximum: int = MAX_SHOT_HEIGHT) -> int:
+    """Viewport height that shows the whole scrollable main area (Streamlit scrolls inside a container, so
+    Playwright's full_page only captures the viewport)."""
+    return max(minimum, min(int(content_height) + 48, maximum))
+
+
+def capture(page, path: Path) -> None:
+    """Full-content screenshot: grow the viewport to the main container's scroll height, shoot, restore."""
+    try:
+        height = page.evaluate(
+            "() => { const m = document.querySelector('[data-testid=\"stMain\"]') || document.querySelector('section.main');"
+            " return m ? m.scrollHeight : document.documentElement.scrollHeight; }")
+        page.set_viewport_size({"width": BASE_VIEWPORT["width"], "height": shot_height(height)})
+        page.wait_for_timeout(700)
+        page.screenshot(path=str(path))
+    finally:
+        page.set_viewport_size(BASE_VIEWPORT)
+        page.wait_for_timeout(300)
+
+
 def run_step(page, index: int, args, settle) -> StepResult:
     step = tour.STEPS[index]
     res = StepResult(step.key, index)
@@ -186,7 +210,7 @@ def run_step(page, index: int, args, settle) -> StepResult:
             settle(page, 1.0)
     focus_off(page)
     path = out / screenshot_name(index)
-    page.screenshot(path=str(path), full_page=True)
+    capture(page, path)
     res.screenshot = path.name
     res.verdict = verdict_of(res.checks)
     for name, ok in res.checks.items():
