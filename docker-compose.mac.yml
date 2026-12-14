@@ -18,6 +18,7 @@ services:
       OMP_NUM_THREADS: ${APP_CPUS:-2}
       MKL_NUM_THREADS: ${APP_CPUS:-2}
       TOKENIZERS_PARALLELISM: "false"
+      LLM_TIMEOUT_S: ${LLM_TIMEOUT_S:-600}   # CPU-only inference: first token of a long prompt can take minutes
   mattermost:
     # mattermost-preview is amd64-only; Docker Desktop emulates it on Apple silicon (slow first boot).
     platform: linux/amd64

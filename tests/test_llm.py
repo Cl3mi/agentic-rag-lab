@@ -36,3 +36,12 @@ def test_ollama_chat_caps_generated_tokens():
     # a runaway small model must not hold a call open for minutes (httpx timeout is per read only)
     assert llm.get_chat().num_predict == llm.NUM_PREDICT_TEXT
     assert llm.get_chat(json_mode=True).num_predict == llm.NUM_PREDICT_JSON
+
+
+def test_timeout_from_env_value():
+    assert llm._timeout_from_env(None) == 120
+    assert llm._timeout_from_env("") == 120
+    assert llm._timeout_from_env("600") == 600
+    assert llm._timeout_from_env("abc") == 120
+    assert llm._timeout_from_env("-5") == 120
+    assert llm._timeout_from_env("0") == 120

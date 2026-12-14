@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 from typing import Callable
 
@@ -10,7 +11,18 @@ from langchain_core.messages import HumanMessage, SystemMessage
 
 from kmu_rag.settings import get_settings
 
-LLM_TIMEOUT_S = 120  # request timeout so a hung Ollama cannot block the UI forever
+
+
+def _timeout_from_env(value: str | None, default: float = 120) -> float:
+    """Request timeout in seconds; ``LLM_TIMEOUT_S`` raises it for slow CPU-only setups (the demo uses 600)."""
+    try:
+        seconds = float(value) if value else default
+    except ValueError:
+        return default
+    return seconds if seconds > 0 else default
+
+
+LLM_TIMEOUT_S = _timeout_from_env(os.environ.get("LLM_TIMEOUT_S"))  # so a hung Ollama cannot block the UI forever
 # httpx's timeout is per read, not a total deadline: a small model that runs away in JSON mode (endless
 # whitespace/tokens) never trips it (seen live: one 605 s rewrite call). Cap the generated tokens instead.
 NUM_PREDICT_JSON = 768
