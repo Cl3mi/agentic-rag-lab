@@ -64,3 +64,9 @@ eval-report:
 .PHONY: screenshots
 screenshots:
 	PYTHONPATH=app:. uv run python -m scripts.screenshots.capture
+
+REPORT_RESULTS ?= results/final
+
+.PHONY: report
+report:
+	uv run python scripts/fill_report.py --results $(REPORT_RESULTS) --strict
