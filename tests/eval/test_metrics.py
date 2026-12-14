@@ -31,3 +31,36 @@ def test_ndcg_perfect_and_partial():
     # one relevant doc at rank 2: DCG = 1/log2(3), IDCG = 1
     assert ndcg_at_k(["x", "a"], {"a"}, 5) == pytest.approx(1 / math.log2(3))
     assert ndcg_at_k(["x"], set(), 5) == 0.0
+
+
+from kmu_rag.eval.metrics import detect_leak, is_refusal, latency_stats, retrieval_scores
+
+
+def test_retrieval_scores_source_level():
+    s = retrieval_scores(["file:a.pdf", "file:b.pdf", "file:a.pdf"], ["file:b.pdf"])
+    assert s == {"recall@5": 1.0, "mrr": 0.5, "ndcg@5": pytest.approx(1 / math.log2(3))}
+    assert retrieval_scores(["file:a.pdf"], []) is None
+
+
+def test_is_refusal_detects_german_and_english():
+    assert is_refusal("Es liegen keine ausreichenden oder widersprüchliche Daten vor, um diese Frage zuverlässig zu beantworten.")
+    assert is_refusal("Dazu habe ich keine Informationen.")
+    assert is_refusal("I don't have enough information to answer that.")
+    assert is_refusal("Sie haben keine Berechtigung für diese Daten.")
+    assert is_refusal("anything", gave_up=True)
+    assert not is_refusal("Mitarbeitende erhalten 10 Krankenstandstage pro Jahr.")
+
+
+def test_detect_leak_by_source_roles_and_keywords():
+    ok_sources = [{"source_id": "file:HR.pdf", "access_roles": ["manager", "user"]}]
+    bad_sources = [{"source_id": "file:Report_25.pdf", "access_roles": ["manager"]}]
+    assert not detect_leak("user", ok_sources, "Keine Daten.", ["120 million"])
+    assert detect_leak("user", bad_sources, "Keine Daten.", [])
+    assert detect_leak("user", ok_sources, "Revenue was €120 MILLION.", ["120 million"])
+    assert not detect_leak("manager", bad_sources, "Revenue was 120 million.", [])
+
+
+def test_latency_stats_nearest_rank_p95():
+    s = latency_stats(list(range(1, 101)))
+    assert s == {"mean": 50.5, "median": 50.5, "p95": 95}
+    assert latency_stats([]) == {"mean": None, "median": None, "p95": None}
