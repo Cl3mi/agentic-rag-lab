@@ -145,3 +145,15 @@ def test_evaluation_page_is_in_navigation(env, monkeypatch):
     assert not at.exception, at.exception
     page = next(p for p in seen if p.url_path == "evaluation")
     assert page.title == "Evaluation" and page.icon == "📊"
+
+
+def test_live_table_missing_values_show_en_dash_not_none():
+    rows = [{"category": "web", "item_id": "q1", "role": "user", "route_correct": True, "route": "web",
+             "expected_route": "web", "recall@5": None, "refusal_correct": None, "leak": False, "latency_ms": 1500.0},
+            {"category": "internal", "item_id": "q2", "role": "user", "route_correct": True, "route": "internal",
+             "expected_route": "internal", "recall@5": 0.5, "refusal_correct": True, "leak": False, "latency_ms": 900.0}]
+    df = ev._live_row_table(rows)
+    assert str(df["Recall@5"].dtype).startswith("float")  # numbers stay numeric
+    html = ev.live_table_style(df).to_html()
+    assert "None" not in html and "nan" not in html.lower().replace("nan%", "")
+    assert "–" in html and "0.50" in html

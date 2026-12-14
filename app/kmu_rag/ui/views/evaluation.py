@@ -118,7 +118,7 @@ def _n(metrics: dict) -> str:
 
 # --- charts --------------------------------------------------------------------------------------------------
 def grouped_bar(df: pd.DataFrame, x: str, series: str, value: str = "Wert", fmt: str = ".0%",
-                domain: tuple[float, float] | None = (0, 1), height: int = 280) -> None:
+                domain: tuple[float, float] | None = (0, 1), height: int = 280, labels: bool = False) -> None:
     """Grouped native bar chart coloured with the palette (df is long-form: x, series, value)."""
     df = df.dropna(subset=[value])
     if df.empty:
@@ -126,15 +126,19 @@ def grouped_bar(df: pd.DataFrame, x: str, series: str, value: str = "Wert", fmt:
         return
     names = list(dict.fromkeys(df[series]))
     scale = alt.Scale(domain=list(domain)) if domain else alt.Undefined
-    chart = (alt.Chart(df).mark_bar(cornerRadiusTopLeft=2, cornerRadiusTopRight=2)
-             .encode(x=alt.X(f"{x}:N", title=None, sort=list(dict.fromkeys(df[x])), axis=alt.Axis(labelAngle=0)),
+    bars = (alt.Chart(df).mark_bar(cornerRadiusTopLeft=2, cornerRadiusTopRight=2)
+            .encode(x=alt.X(f"{x}:N", title=None, sort=list(dict.fromkeys(df[x])), axis=alt.Axis(labelAngle=0)),
                      xOffset=alt.XOffset(f"{series}:N"),
                      y=alt.Y(f"{value}:Q", title=None, scale=scale, axis=alt.Axis(format=fmt, gridColor=HAIRLINE)),
                      color=alt.Color(f"{series}:N", title=None, sort=names,
                                      scale=alt.Scale(domain=names, range=(METRIC_COLORS * 4)[:len(names)]),
                                      legend=alt.Legend(orient="bottom")),
-                     tooltip=[x, series, alt.Tooltip(f"{value}:Q", format=fmt)])
-             .properties(height=height)
+                     tooltip=[x, series, alt.Tooltip(f"{value}:Q", format=fmt)]))
+    if labels:  # value labels so all-zero bars do not look like missing data
+        text = bars.mark_text(dy=-7, fontSize=11, color=INK, font="IBM Plex Mono, monospace").encode(
+            text=alt.Text(f"{value}:Q", format=fmt), color=alt.value(INK))
+        bars = bars + text
+    chart = (bars.properties(height=height)
              .configure_view(stroke=None).configure_axis(labelColor=MUTED, labelFont="IBM Plex Sans, sans-serif")
              .configure_legend(labelColor=INK))
     st.altair_chart(chart, width="stretch")
@@ -270,7 +274,15 @@ def _live_row_table(rows: list[dict]) -> pd.DataFrame:
                              if r["route_correct"] is not None else f"– {r['route']}",
                     "Recall@5": r["recall@5"], "Ablehnung": mark(r["refusal_correct"]),
                     "Kein Leak": mark(not r["leak"]), "Latenz (s)": r["latency_ms"] / 1000})
-    return pd.DataFrame(out)
+    df = pd.DataFrame(out)
+    for col in ("Recall@5", "Latenz (s)"):
+        df[col] = pd.to_numeric(df[col], errors="coerce")  # stays numeric (NaN), never the string "None"
+    return df
+
+
+def live_table_style(df: pd.DataFrame):
+    """Styler for the live table: numbers stay numeric, missing values display as an en dash."""
+    return df.style.format({"Recall@5": "{:.2f}", "Latenz (s)": "{:.1f}"}, na_rep="–")
 
 
 def _show_live(result: dict) -> None:
@@ -281,15 +293,14 @@ def _show_live(result: dict) -> None:
                    ("Ablehnung", _pct(s["refusal_correct_rate"]), "korrekt abgelehnt / beantwortet"),
                    ("RBAC-Leaks", _pct(s["rbac_leak_rate"]), "nur rbac-Fragen"),
                    ("Latenz", _sec(s["latency_p50_ms"]), f"p95 {_sec(s['latency_p95_ms'])}")])
-    st.dataframe(_live_row_table(rows), width="stretch", hide_index=True,
-                 column_config={"Recall@5": st.column_config.NumberColumn(format="%.2f"),
-                                "Latenz (s)": st.column_config.NumberColumn(format="%.1f")})
+    st.dataframe(live_table_style(_live_row_table(rows)), width="stretch", hide_index=True)
     cat_rows = [{"Kategorie": c, "Kennzahl": label, "Wert": b[key]} for c, b in s["by_category"].items()
                 for key, label in (("route_accuracy", "Routing"), ("recall@5", "Recall@5"),
                                    ("refusal_correct_rate", "Ablehnung korrekt"))]
     if cat_rows:
         st.markdown("**Je Kategorie**")
-        grouped_bar(pd.DataFrame(cat_rows), "Kategorie", "Kennzahl")
+        grouped_bar(pd.DataFrame(cat_rows), "Kategorie", "Kennzahl", labels=True)
+        st.caption("0 % = keine Treffer in dieser Kategorie (Balken ohne Höhe sind Messwerte, keine fehlenden Daten).")
     st.caption(f"{NO_JUDGE} Der Live-Lauf misst Routing, Quellen-Retrieval, Ablehnungsverhalten und Zugriffsschutz "
                "mit regelbasierten Metriken, nicht die inhaltliche Richtigkeit.")
 

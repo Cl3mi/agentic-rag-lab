@@ -53,6 +53,8 @@ code,pre,kbd{font-family:var(--kr-mono)!important;}
 .stButton>button,.stDownloadButton>button{border-radius:3px;border:1px solid var(--kr-ink);background:var(--kr-surface);
   color:var(--kr-ink);font-weight:500;transition:background .15s,color .15s,border-color .15s;}
 .stButton>button:hover,.stDownloadButton>button:hover{border-color:var(--kr-accent);color:var(--kr-accent);background:var(--kr-surface);}
+[data-testid="stSidebar"] button:disabled{opacity:.55;cursor:not-allowed;}
+[data-testid="stSidebar"] button:disabled,[data-testid="stSidebar"] button:disabled *{color:var(--kr-ink)!important;}
 [data-testid="stMetric"]{background:var(--kr-surface);border:1px solid var(--kr-hair);border-left:3px solid var(--kr-accent);
   padding:.6rem .9rem;border-radius:3px;box-shadow:var(--kr-shadow);}
 [data-testid="stMetricValue"]{font-family:var(--kr-mono);}
@@ -100,11 +102,14 @@ code,pre,kbd{font-family:var(--kr-mono)!important;}
 .kr-brand-meta{font-family:var(--kr-mono);font-size:.74rem;color:var(--kr-muted);line-height:1.6;}
 .kr-card{background:var(--kr-surface);border:1px solid var(--kr-hair);border-radius:4px;padding:.9rem 1.1rem;box-shadow:var(--kr-shadow);}
 .kr-layers{display:grid;gap:.5rem;}
-.kr-layer{display:grid;grid-template-columns:150px 1fr;gap:.9rem;align-items:stretch;}
+.kr-layers,.kr-layer,.kr-layer>*{min-width:0;}
+.kr-layer{display:grid;grid-template-columns:150px minmax(0,1fr);gap:.9rem;align-items:stretch;}
+.kr-layers-rail .kr-layer{grid-template-columns:minmax(0,1fr);gap:.3rem;}
+.kr-layers-rail .kr-layer-name{padding-top:.4rem;}
 .kr-layer-name{font-variant:small-caps;letter-spacing:.1em;font-weight:600;font-size:.82rem;color:var(--kr-muted);padding-top:.7rem;border-top:2px solid var(--kr-ink);}
 .kr-layer-body{display:flex;flex-wrap:wrap;gap:.4rem;padding:.55rem .7rem;background:var(--kr-surface);border:1px solid var(--kr-hair);border-radius:3px;}
-.kr-node{font-size:.82rem;border:1px solid var(--kr-hair);border-left:3px solid var(--kr-teal);padding:.15rem .55rem;background:var(--kr-paper);}
-.kr-node small{font-family:var(--kr-mono);color:var(--kr-muted);margin-left:.4rem;}
+.kr-node{max-width:100%;overflow-wrap:anywhere;word-break:break-word;font-size:.82rem;border:1px solid var(--kr-hair);border-left:3px solid var(--kr-teal);padding:.15rem .55rem;background:var(--kr-paper);}
+.kr-node small{display:inline-block;font-family:var(--kr-mono);color:var(--kr-muted);margin-left:.4rem;}
 .kr-layer-arrow{text-align:center;color:var(--kr-accent);font-family:var(--kr-mono);line-height:.9;}
 @keyframes kr-up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.kr-hero,.kr-kpi{animation:none}}
@@ -121,10 +126,34 @@ _TOUR_CSS = """
   border-radius:6px;padding:1.1rem 1.4rem 1rem;margin:0 0 1.4rem;box-shadow:0 2px 0 rgba(20,33,61,.15),0 18px 38px -16px rgba(20,33,61,.55);
   color:#fff;animation:kr-up .4s ease both;}
 .st-key-tour_banner,.st-key-tour_banner p,.st-key-tour_banner label,.st-key-tour_banner [data-testid="stMarkdownContainer"]{color:#fff;}
-.st-key-tour_banner .stButton>button,.st-key-tour_banner .stDownloadButton>button{background:#fff;color:var(--kr-ink);border-color:#fff;}
-.st-key-tour_banner .stButton>button:hover{background:#FCE8D5;border-color:var(--kr-accent);color:var(--kr-ink);}
-.st-key-tour_banner .stButton>button[kind="primary"],.st-key-tour_banner .stButton>button[data-testid="stBaseButton-primary"]{background:var(--kr-accent);color:#fff;border-color:var(--kr-accent);font-weight:600;}
-.st-key-tour_banner .stButton>button:disabled{opacity:.45;}
+/* Buttons: Streamlit 1.68 renders <div class="st-key-X"><div data-testid="stButton"><button data-testid="stBaseButton-*">
+   with the label in a nested markdown <p>. Colour the button AND its descendants, otherwise the inherited white label
+   from the banner lands on the default white fill. */
+.st-key-tour_banner button,.st-key-tour_prev button,.st-key-tour_stop button,.st-key-tour_rerun button,.st-key-tour_next button{
+  background:transparent;color:#FAF7F2;border:1px solid rgba(250,247,242,.35);font-weight:500;}
+.st-key-tour_banner button *,.st-key-tour_prev button *,.st-key-tour_stop button *,.st-key-tour_rerun button *,.st-key-tour_next button *,
+.st-key-tour_banner button p,.st-key-tour_banner button div,.st-key-tour_banner button span{color:#FAF7F2!important;}
+.st-key-tour_banner button:hover,.st-key-tour_prev button:hover,.st-key-tour_stop button:hover,.st-key-tour_rerun button:hover{
+  background:rgba(250,247,242,.1);border-color:rgba(250,247,242,.8);color:#fff;}
+.st-key-tour_banner button:focus-visible{outline:2px solid #FFB27A;outline-offset:2px;}
+.st-key-tour_banner button:disabled,.st-key-tour_prev button:disabled,.st-key-tour_next button:disabled{
+  background:transparent;border-color:rgba(250,247,242,.2);opacity:.5;cursor:not-allowed;}
+.st-key-tour_banner button:disabled *{color:#C9D2E3!important;}
+.st-key-tour_banner button[kind="primary"],.st-key-tour_banner button[data-testid="stBaseButton-primary"],.st-key-tour_next button{
+  background:var(--kr-accent);border-color:var(--kr-accent);font-weight:600;}
+.st-key-tour_banner button[kind="primary"] *,.st-key-tour_banner button[data-testid="stBaseButton-primary"] *,.st-key-tour_next button *{color:#fff!important;}
+.st-key-tour_banner button[kind="primary"]:hover,.st-key-tour_banner button[data-testid="stBaseButton-primary"]:hover,.st-key-tour_next button:hover{
+  background:#F36F1A;border-color:#FFB27A;box-shadow:0 2px 10px -2px rgba(232,93,4,.6);}
+.st-key-tour_banner button[kind="primary"]:disabled,.st-key-tour_next button:disabled{background:rgba(232,93,4,.45);border-color:transparent;}
+/* Fokus-Modus toggle: light label; track = light translucent (off) / orange (on); thumb stays visible on navy */
+.st-key-tour_focus label,.st-key-tour_focus [data-testid="stWidgetLabel"],.st-key-tour_focus [data-testid="stWidgetLabel"] p,
+.st-key-tour_focus [data-testid="stCheckbox"] p,.st-key-tour_focus [data-testid="stCheckbox"] span{color:#FAF7F2!important;}
+.st-key-tour_focus [data-baseweb="checkbox"]>div:first-child,.st-key-tour_focus [data-baseweb="checkbox"]>span:first-child{
+  background:rgba(250,247,242,.28)!important;border:1px solid rgba(250,247,242,.5);}
+.st-key-tour_focus [data-baseweb="checkbox"]>div:first-child>div,.st-key-tour_focus [data-baseweb="checkbox"]>span:first-child>div{
+  background:#FAF7F2!important;box-shadow:0 1px 3px rgba(0,0,0,.4);}
+.st-key-tour_focus [data-baseweb="checkbox"]:has(input:checked)>div:first-child,
+.st-key-tour_focus [data-baseweb="checkbox"]:has(input:checked)>span:first-child{background:var(--kr-accent)!important;border-color:var(--kr-accent);}
 .st-key-tour_banner [data-testid="stCode"]{border-radius:3px;}
 .kr-tour-eyebrow{font-family:var(--kr-mono);letter-spacing:.18em;font-size:.82rem;font-weight:500;color:#FFB27A;display:flex;align-items:center;gap:.7rem;}
 .kr-tour-eyebrow::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--kr-accent);box-shadow:0 0 0 4px rgba(232,93,4,.28);}
@@ -153,7 +182,7 @@ _TOUR_CSS = """
 FOCUS_CSS = """
 [data-testid="stSidebar"],[data-testid="stSidebarCollapsedControl"],[data-testid="collapsedControl"],[data-testid="stToolbar"],
 [data-testid="stHeader"],[data-testid="stStatusWidget"],[data-testid="stDecoration"],footer{display:none!important;}
-.block-container{max-width:1500px!important;padding-top:1rem!important;}
+[data-testid="stMainBlockContainer"],.block-container{max-width:none!important;padding:2rem 3rem!important;}
 """
 
 THEME_CSS = _BASE_CSS + _TOUR_CSS + "</style>"
@@ -216,7 +245,7 @@ def brand_html(name: str, meta: Sequence[tuple[str, str]] = ()) -> str:
     return f'<div class="kr-brand"><div class="kr-brand-name">{esc(name)}</div><div class="kr-brand-meta">{rows}</div></div>'
 
 
-def layers_html(layers: Sequence[tuple[str, Sequence[tuple[str, str]]]]) -> str:
+def layers_html(layers: Sequence[tuple[str, Sequence[tuple[str, str]]]], compact: bool = False) -> str:
     """Static layered diagram: (layer name, [(node, tech), ...]) rows joined by arrows."""
     rows = []
     for i, (name, nodes) in enumerate(layers):
@@ -226,7 +255,8 @@ def layers_html(layers: Sequence[tuple[str, Sequence[tuple[str, str]]]]) -> str:
                     f'<div class="kr-layer-body">{body}</div></div>')
         if i < len(layers) - 1:
             rows.append('<div class="kr-layer-arrow">&#9660;</div>')
-    return f'<div class="kr-layers">{"".join(rows)}</div>'
+    cls = "kr-layers kr-layers-rail" if compact else "kr-layers"
+    return f'<div class="{cls}">{"".join(rows)}</div>'
 
 
 # --- renderers ----------------------------------------------------------------------------------------
@@ -269,8 +299,8 @@ def brand(name: str, meta: Sequence[tuple[str, str]] = ()) -> None:
     st.html(brand_html(name, meta))
 
 
-def layers(spec: Sequence[tuple[str, Sequence[tuple[str, str]]]]) -> None:
-    st.html(layers_html(spec))
+def layers(spec: Sequence[tuple[str, Sequence[tuple[str, str]]]], compact: bool = False) -> None:
+    st.html(layers_html(spec, compact))
 
 
 # --- guided tour builders -------------------------------------------------------------------------------------

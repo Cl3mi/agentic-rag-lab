@@ -189,3 +189,33 @@ def test_inject_theme_emits_on_every_run_not_once_per_session(monkeypatch):
     for _ in range(3):  # three script runs of the same session
         theme.inject_theme()
     assert len(out) == 3 and all(b == theme.THEME_CSS for b in out)
+
+
+def test_tour_secondary_buttons_are_light_on_navy_including_text_descendants():
+    css = theme.THEME_CSS
+    for key in ("tour_prev", "tour_stop", "tour_rerun", "tour_next"):
+        assert f".st-key-{key} button" in css
+    assert ".st-key-tour_prev button *" in css
+    assert "rgba(250,247,242,.35)" in css and "#FAF7F2" in css
+    assert 'stBaseButton-primary' in css and ":disabled" in css
+    # focus toggle: light label, orange track when checked, light thumb
+    assert ".st-key-tour_focus" in css and ":has(input:checked)" in css
+    # no more white fill for banner buttons
+    assert "background:#fff;color:var(--kr-ink)" not in css
+
+
+def test_sidebar_disabled_buttons_stay_readable():
+    assert '[data-testid="stSidebar"] button:disabled{opacity:.55' in theme.THEME_CSS
+
+
+def test_focus_css_hides_chrome_and_uses_full_width():
+    for sel in ("stSidebar", "stSidebarCollapsedControl", "stToolbar", "stHeader", "stDecoration", "stStatusWidget"):
+        assert f'[data-testid="{sel}"]' in theme.FOCUS_CSS
+    assert '[data-testid="stMainBlockContainer"]' in theme.FOCUS_CSS
+    assert "max-width:none" in theme.FOCUS_CSS and "padding:2rem 3rem" in theme.FOCUS_CSS
+
+
+def test_layers_can_be_compact_and_wrap():
+    assert "kr-layers-rail" in theme.layers_html([("a", [("b", "c")])], compact=True)
+    assert "kr-layers-rail" not in theme.layers_html([("a", [("b", "c")])])
+    assert "overflow-wrap:anywhere" in theme.THEME_CSS and "minmax(0,1fr)" in theme.THEME_CSS

@@ -48,7 +48,7 @@ LAYERS = [
                  ("Generator", ""), ("Reflektor", "max. 3 Läufe")]),
     ("Oberfläche", [("Streamlit", "Chat · Wissensbasis · Evaluation"), ("Entscheidungsweg", "Flow + Zeitleiste")]),
 ]
-SIDE_RAIL = [("Ollama", "lokales LLM"), ("Phoenix", "Tracing"), ("RBAC-Policy", "sources.yaml")]
+SIDE_RAIL = [("Ollama", "LLM"), ("Phoenix", "Tracing"), ("RBAC", "sources.yaml")]
 
 AGENTS = [
     ("Manager-Agent", "Wählt die Route: interne Wissensbasis, Datenanalyse oder Websuche",
@@ -69,13 +69,13 @@ def render() -> None:
                "Alle Komponenten laufen lokal; es werden keine Daten an externe Dienste gesendet "
                "(außer der Websuche über die eigene SearXNG-Instanz).",
                chips=[("Agenten", len(AGENTS)), ("Pipelines", "R0–R4 · S0–S2"), ("Betrieb", "lokal")])
-    main_col, rail_col = st.columns([4, 1], gap="large")
+    main_col, rail_col = st.columns([3, 1.4], gap="large")
     with main_col:
         theme.section_title("Schichten")
         theme.layers(LAYERS)
     with rail_col:
         theme.section_title("Begleitdienste")
-        theme.layers([("Querschnitt", SIDE_RAIL)])
+        theme.layers([("Querschnitt", SIDE_RAIL)], compact=True)
     theme.section_title("Datenfluss der Agenten")
     st.graphviz_chart(ARCHITECTURE_DOT, width="stretch")
     theme.section_title("Agenten")
