@@ -22,7 +22,7 @@ PATTERNS = [
     ("github-token", re.compile(r"ghp_[A-Za-z0-9]{36}")),
     ("hf-token", re.compile(r"hf_[A-Za-z0-9]{30,}")),
     ("openai-key", re.compile(r"sk-[A-Za-z0-9]{32,}")),
-    ("api-key-value", re.compile(r"(?:LANGSMITH|TAVILY|HUGGINGFACE)_API_KEY\s*=\s*(\S+)")),
+    ("api-key-value", re.compile(r"""(?:LANGSMITH|TAVILY|HUGGINGFACE)_API_KEY\s*=\s*([^\s"'\\]+)""")),
 ]
 
 # Documented demo values; these are public by design (see README "Bekannte Grenzen").
