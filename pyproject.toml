@@ -29,6 +29,7 @@ dependencies = [
     "openinference-instrumentation-langchain>=0.1.93",
     "datasets>=2.19",
     "accelerate>=0.30",
+    "matplotlib>=3.11.2",
 ]
 
 [dependency-groups]
