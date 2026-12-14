@@ -13,8 +13,8 @@ import streamlit as st  # noqa: E402
 from kmu_rag import config as cfgmod  # noqa: E402
 from kmu_rag.config import PRESETS  # noqa: E402
 from kmu_rag.types import ROLES  # noqa: E402
-from kmu_rag.ui import state  # noqa: E402
-from kmu_rag.ui.views import chat, feedback_view, knowledge  # noqa: E402
+from kmu_rag.ui import demo, state  # noqa: E402
+from kmu_rag.ui.views import architecture, chat, feedback_view, knowledge  # noqa: E402
 
 st.set_page_config(page_title="KMU-Wissensassistent", page_icon="💡", layout="wide")
 state.init_tracing()
@@ -30,10 +30,12 @@ with st.sidebar:
                      help="R0–R4: Retrieval-Ablation · S0: Prototyp (Zwischenbericht) · "
                           "S1: Agenten ohne Reflektor · S2: vollständiges System")
     st.button("Chat leeren", key="clear_chat", on_click=state.reset_chat)
+    demo.render_sidebar()
 
 page = st.navigation([
     st.Page(chat.render, title="Chat", icon="💬", url_path="chat", default=True),
     st.Page(knowledge.render, title="Wissensbasis", icon="📚", url_path="wissensbasis"),
+    st.Page(architecture.render, title="Architektur", icon="🧭", url_path="architektur"),
     st.Page(feedback_view.render, title="Feedback", icon="👍", url_path="feedback"),
 ])
 page.run()

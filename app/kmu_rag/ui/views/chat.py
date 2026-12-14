@@ -6,6 +6,7 @@ import logging
 import streamlit as st
 
 from kmu_rag.answer import answer
+from kmu_rag.ui import demo
 from kmu_rag.ui.components import render_answer
 from kmu_rag.ui.state import ROLE_LABELS, current_preset, friendly_error, md_escape, sync_chat_role
 
@@ -28,7 +29,10 @@ def render() -> None:
             elif message["result"].role == role:  # defence in depth: never show another role's answer
                 render_answer(message["result"])
 
-    question = st.chat_input("Frage an die Wissensbasis …", key="chat_input")
+    # st.chat_input is None on every run that is not a submit; a demo button queues its question
+    # (and role) in session state, taken exactly once here after sync_chat_role() reset the chat.
+    question = st.chat_input("Frage an die Wissensbasis …", key="chat_input") or demo.take_queued_question(
+        st.session_state)
     if not question:
         return
     messages.append({"role": "user", "content": question})

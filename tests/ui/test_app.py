@@ -9,7 +9,7 @@ from kmu_rag.config import FinetunedModelMissing
 from kmu_rag.ingestion.sync import SyncReport
 from kmu_rag.settings import get_settings
 from kmu_rag.types import AnswerResult, Source, Step
-from kmu_rag.ui import state
+from kmu_rag.ui import demo, state
 
 APP = str(Path(__file__).resolve().parents[2] / "app" / "kmu_rag" / "ui" / "streamlit_app.py")
 RID = "f" * 32
@@ -433,3 +433,41 @@ def test_answer_shows_badges_flow_and_tech_panel(isolated):
     dots = [g.proto.spec for g in at.get("graphviz_chart")]
     assert any('"manager"' in d and "penwidth=2]" in d for d in dots)
     assert "**Preset:** S2" in markdown and "**Modell:**" in markdown
+
+
+def test_demo_button_asks_question_once_with_its_role(isolated):
+    web = next(d for d in demo.DEMO_QUESTIONS if d.key == "web")
+    at = app()
+    at.button(key="demo_web").click().run()
+    assert not at.exception
+    assert isolated == [(web.question, "user", "S2")]
+    assert "queued_question" not in at.session_state
+    at.run()  # a plain rerun must not ask the question again
+    assert len(isolated) == 1
+    assert web.question in texts(at)
+
+
+def test_demo_button_switches_role_and_resets_chat(isolated):
+    data = next(d for d in demo.DEMO_QUESTIONS if d.key == "manager-data")
+    at = app()
+    at.chat_input[0].set_value("Erste Frage").run()
+    assert "Erste Frage" in texts(at)
+    at.button(key="demo_manager-data").click().run()
+    assert not at.exception
+    assert at.radio(key="role").value == "manager"
+    assert isolated[-1] == (data.question, "manager", "S2")
+    assert "Erste Frage" not in texts(at)  # the previous chat was dropped by sync_chat_role()
+    assert [m["content"] for m in at.session_state["messages"] if m["role"] == "user"] == [data.question]
+
+
+def _architecture_script():
+    from kmu_rag.ui.views import architecture
+    architecture.render()
+
+
+def test_architecture_page_renders():
+    at = AppTest.from_function(_architecture_script, default_timeout=30).run()
+    assert not at.exception
+    specs = [g.proto.spec for g in at.get("graphviz_chart")]
+    assert len(specs) == 1 and "Manager-Agent" in specs[0]
+    assert any("Reflektor-Agent" in m.value for m in at.markdown)
