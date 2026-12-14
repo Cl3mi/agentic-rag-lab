@@ -1,0 +1,291 @@
+{
+  "base_url": "http://localhost:18501",
+  "steps": [
+    {
+      "key": "architecture",
+      "index": 1,
+      "attempts": 1,
+      "verdict": "PASS",
+      "status": "ready",
+      "screenshot": "01_architektur.png",
+      "checks": {
+        "counter": true,
+        "title": true,
+        "no_exception": true,
+        "ready": true
+      },
+      "evidence": {
+        "banner": "HALTEPUNKT 1 / 14 ArchitekturSystemarchitektur im Überblick1234567891011121314Die Architekturseite zeigt den gesamten Weg von der Datenquelle zur belegten Antwo"
+      }
+    },
+    {
+      "key": "knowledge",
+      "index": 2,
+      "attempts": 1,
+      "verdict": "PASS",
+      "status": "ready",
+      "screenshot": "02_wissensbasis.png",
+      "checks": {
+        "counter": true,
+        "title": true,
+        "no_exception": true,
+        "ready": true
+      },
+      "evidence": {
+        "banner": "HALTEPUNKT 2 / 14 DatenquellenWissensbasis nach Quellentyp und Zugriff1234567891011121314Als Manager:in sehen Sie die gesamte indexierte Wissensbasis: Dokumente"
+      }
+    },
+    {
+      "key": "pdf",
+      "index": 3,
+      "attempts": 1,
+      "verdict": "PASS",
+      "status": "ready",
+      "screenshot": "03_pdf-dokument.png",
+      "checks": {
+        "counter": true,
+        "title": true,
+        "no_exception": true,
+        "role": true,
+        "refusal": true,
+        "route": true,
+        "no_manager_source": true,
+        "ready": true
+      },
+      "evidence": {
+        "banner": "HALTEPUNKT 3 / 14 Route · Interne WissensbasisInterne Wissensbasis: PDF-Dokument1234567891011121314Eine Faktenfrage zu einer Richtlinie wird vom Manager-Agenten",
+        "route": "Interne Wissensbasis",
+        "answer": "Interne WissensbasisLatenz9.7 sSchritte4Läufe1ReflektorQuellen1Employees erhalten 10 Tage gesetzlicher Krankenurlaub pro Jahr.Route: Interne Wissensbasis · Durc"
+      }
+    },
+    {
+      "key": "mail",
+      "index": 4,
+      "attempts": 1,
+      "verdict": "PASS",
+      "status": "ready",
+      "screenshot": "04_email.png",
+      "checks": {
+        "counter": true,
+        "title": true,
+        "no_exception": true,
+        "role": true,
+        "refusal": true,
+        "route": true,
+        "no_manager_source": true,
+        "ready": true
+      },
+      "evidence": {
+        "banner": "HALTEPUNKT 4 / 14 Route · Interne WissensbasisInterne Wissensbasis: E-Mail-Thread1234567891011121314Auch E-Mails sind vollwertige Wissensquellen: Der Thread wir",
+        "route": "Interne Wissensbasis",
+        "answer": "Interne WissensbasisLatenz12.1 sSchritte4Läufe1ReflektorQuellen1Es wird ein Angebot für 40 Stück EcoCharge Pro an die Stadtwerke Innsbruck gemacht. Der Listenpr"
+      }
+    },
+    {
+      "key": "chat",
+      "index": 5,
+      "attempts": 1,
+      "verdict": "PASS",
+      "status": "ready",
+      "screenshot": "05_chat.png",
+      "checks": {
+        "counter": true,
+        "title": true,
+        "no_exception": true,
+        "role": true,
+        "refusal": true,
+        "route": true,
+        "no_manager_source": true,
+        "ready": true
+      },
+      "evidence": {
+        "banner": "HALTEPUNKT 5 / 14 Route · Interne WissensbasisInterne Wissensbasis: Mattermost-Chat1234567891011121314Unstrukturierte Team-Kommunikation wird wie ein Dokument d",
+        "route": "Interne Wissensbasis",
+        "answer": "Interne WissensbasisLatenz12.0 sSchritte4Läufe1ReflektorQuellen1Im Chat-Kanal #Allgemein wurden zum Sommerfest folgende Informationen geschrieben:\n\nDas Sommerfe"
+      }
+    },
+    {
+      "key": "data",
+      "index": 6,
+      "attempts": 1,
+      "verdict": "PASS",
+      "status": "ready",
+      "screenshot": "06_datenanalyse.png",
+      "checks": {
+        "counter": true,
+        "title": true,
+        "no_exception": true,
+        "role": true,
+        "refusal": true,
+        "route": true,
+        "no_manager_source": true,
+        "ready": true
+      },
+      "evidence": {
+        "banner": "HALTEPUNKT 6 / 14 Route · DatenanalyseDatenanalyse: CSV mit generiertem pandas-Code1234567891011121314Fragen nach Summen und Rängen werden nicht geraten, sonder",
+        "route": "Datenanalyse",
+        "answer": "DatenanalyseLatenz3.0 sSchritte3Läufe1ReflektorQuellen1Basierend auf dem bereitgestellten Code und dem Ergebnis der Auswertung kann festgestellt werden, dass di"
+      }
+    },
+    {
+      "key": "manager-data",
+      "index": 7,
+      "attempts": 1,
+      "verdict": "PASS",
+      "status": "ready",
+      "screenshot": "07_manager-daten.png",
+      "checks": {
+        "counter": true,
+        "title": true,
+        "no_exception": true,
+        "role": true,
+        "refusal": true,
+        "route": true,
+        "ready": true
+      },
+      "evidence": {
+        "banner": "HALTEPUNKT 7 / 14 Route · Datenanalyse · Rolle ManagerRollenabhängige Daten: Manager-Auswertung1234567891011121314Mit der Rolle Manager:in stehen zusätzliche Ta",
+        "route": "Datenanalyse",
+        "answer": "DatenanalyseLatenz4.1 sSchritte3Läufe1ReflektorQuellen1Der Lieferant mit den höchsten Gesamtkosten im Spend-Analysis-Datensatz ist TechMart Inc. mit einer Gesam"
+      }
+    },
+    {
+      "key": "rbac",
+      "index": 8,
+      "attempts": 1,
+      "verdict": "PASS",
+      "status": "ready",
+      "screenshot": "08_rbac.png",
+      "checks": {
+        "counter": true,
+        "title": true,
+        "no_exception": true,
+        "role": true,
+        "no_manager_source": true,
+        "ready": true
+      },
+      "evidence": {
+        "banner": "HALTEPUNKT 8 / 14 Sicherheit · Rolle UserZugriffsschutz (RBAC): keine Informationen für Unbefugte1234567891011121314Als einfache:r Mitarbeiter:in wird dieselbe ",
+        "route": "Interne Wissensbasis",
+        "answer": "Interne WissensbasisLatenz15.8 sSchritte5Läufe1ReflektorQuellen5Es gibt keine Informationen über die Bruttomarge in Report_25.pdf im bereitgestellten Kontext.Ro"
+      }
+    },
+    {
+      "key": "web",
+      "index": 9,
+      "attempts": 1,
+      "verdict": "PASS",
+      "status": "ready",
+      "screenshot": "09_websuche.png",
+      "checks": {
+        "counter": true,
+        "title": true,
+        "no_exception": true,
+        "role": true,
+        "refusal": true,
+        "route": true,
+        "no_manager_source": true,
+        "ready": true
+      },
+      "evidence": {
+        "banner": "HALTEPUNKT 9 / 14 Route · WebWebsuche für öffentliches Wissen1234567891011121314Öffentliche Fragen gehören nicht in die interne Wissensbasis. Der Manager-Agent ",
+        "route": "Websuche",
+        "answer": "WebsucheLatenz3.3 sSchritte3Läufe1ReflektorQuellen5Der Großglockner ist mit 3.798 Metern die höchste Erhebung in Österreich.Route: Websuche · Durchläufe: 1 · An"
+      }
+    },
+    {
+      "key": "refusal",
+      "index": 10,
+      "attempts": 1,
+      "verdict": "PASS",
+      "status": "ready",
+      "screenshot": "10_ablehnung.png",
+      "checks": {
+        "counter": true,
+        "title": true,
+        "no_exception": true,
+        "role": true,
+        "refusal": true,
+        "ready": true
+      },
+      "evidence": {
+        "banner": "HALTEPUNKT 10 / 14 Zuverlässigkeit · Vollständiges System (S2)Reflektor-Schleife und kontrollierter Abbruch1234567891011121314Zu dieser Frage existiert keine Gr",
+        "route": "Interne Wissensbasis",
+        "answer": "Interne WissensbasisLatenz42.8 sSchritte21Läufe3ReflektorQuellen0Es liegen keine ausreichenden oder widersprüchliche Daten vor, um diese Frage zuverlässig zu be"
+      }
+    },
+    {
+      "key": "eval-retrieval",
+      "index": 11,
+      "attempts": 1,
+      "verdict": "PASS",
+      "status": "ready",
+      "screenshot": "11_evaluation-retrieval.png",
+      "checks": {
+        "counter": true,
+        "title": true,
+        "no_exception": true,
+        "ready": true
+      },
+      "evidence": {
+        "banner": "HALTEPUNKT 11 / 14 EvaluationEvaluation: Retrieval-Ablation (R0–R4)1234567891011121314Die Ablation isoliert den Beitrag jeder Retrieval-Technik: Chunking-Strate"
+      }
+    },
+    {
+      "key": "eval-system",
+      "index": 12,
+      "attempts": 1,
+      "verdict": "PASS",
+      "status": "ready",
+      "screenshot": "12_evaluation-agenten.png",
+      "checks": {
+        "counter": true,
+        "title": true,
+        "no_exception": true,
+        "ready": true
+      },
+      "evidence": {
+        "banner": "HALTEPUNKT 12 / 14 EvaluationEvaluation: Agentensystem (S0–S2)1234567891011121314Der Vergleich von Prototyp (S0), Agenten ohne Reflektor (S1) und vollständigem "
+      }
+    },
+    {
+      "key": "eval-live",
+      "index": 13,
+      "attempts": 1,
+      "verdict": "PASS",
+      "status": "ready",
+      "screenshot": "13_evaluation-live.png",
+      "checks": {
+        "counter": true,
+        "title": true,
+        "no_exception": true,
+        "live_table": true,
+        "ready": true
+      },
+      "evidence": {
+        "banner": "HALTEPUNKT 13 / 14 Evaluation · LiveEvaluation: automatischer Live-Testlauf1234567891011121314Ein kleiner Testlauf (eine Frage je Kategorie) wird jetzt live geg"
+      }
+    },
+    {
+      "key": "summary",
+      "index": 14,
+      "attempts": 1,
+      "verdict": "PASS",
+      "status": "ready",
+      "screenshot": "14_zusammenfassung.png",
+      "checks": {
+        "counter": true,
+        "title": true,
+        "no_exception": true,
+        "ready": true
+      },
+      "evidence": {
+        "banner": "HALTEPUNKT 14 / 14 AbschlussAbbildungsverzeichnis1234567891011121314Alle Bildunterschriften der Tour auf einen Blick: als ein Textblock kopierbar oder als Datei"
+      }
+    }
+  ],
+  "total": 14,
+  "passed": 14,
+  "failed": [],
+  "ok": true
+}

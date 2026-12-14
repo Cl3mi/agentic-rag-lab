@@ -91,6 +91,32 @@ brauchen, werden dann ausgeblendet. S1/S2 laufen ohne dieses Modell mit dem Basi
 | Mattermost | http://localhost:8065 | `admin` / `Admin-Passw0rd!`; Seed-Nutzer (z. B. `walter`) / `Electric-Inc-2026!` |
 | Phoenix (Traces) | http://localhost:6006 | ohne Login |
 
+## Screenshot-Tour (für den Bericht)
+
+Der Knopf **🎬 Screenshot-Tour starten** in der Seitenleiste führt in **14 Haltepunkten** durch alle Kernfunktionen. An
+jedem Haltepunkt bereitet die App die Ansicht vor (Seite, Rolle, Preset, Frage), wartet, bis die Antwort fertig ist
+(Status „Bereit für Screenshot“) und zeigt oben ein Banner mit Titel, Fortschrittsleiste, **Screenshot-Checkliste** und
+einer **fertigen Bildunterschrift** zum Kopieren. Dann den Screenshot aufnehmen und mit **Weiter →** fortfahren.
+
+| # | Haltepunkt | Zeigt |
+|---|---|---|
+| 1 | Systemarchitektur | Schichten von den Datenquellen bis zur Oberfläche, Agenten-Datenfluss, Agententabelle |
+| 2 | Wissensbasis (Manager) | heterogene Quellen (PDF, CSV, SQL, Mail, Chat) mit Zugriffsabzeichen |
+| 3-5 | Interne Route: PDF, E-Mail, Chat | hybrides Retrieval + Reranking, Relevanzprüfung, Quellenkarten, Agenten-Ablauf, Zeitleiste |
+| 6-7 | Datenanalyse, Manager-Daten | generierter pandas-Code in der Sandbox, rollenabhängige Tabellen |
+| 8 | Zugriffsschutz (RBAC) | dieselbe Frage als User: keine Informationen für Unbefugte |
+| 9 | Websuche | Route Web über die lokale SearXNG-Instanz |
+| 10 | Reflektor-Schleife (S2) | bis zu drei Durchläufe, kontrollierter Abbruch statt Halluzination |
+| 11-12 | Evaluation | Retrieval-Ablation R0-R4, Agentensystem S0-S2 mit ehrlicher Einordnung |
+| 13 | Live-Testlauf | automatischer Lauf über den Testsatz: Routing, Recall@5, Ablehnung, RBAC-Leaks, Latenz |
+| 14 | Abbildungsverzeichnis | alle Bildunterschriften als Textblock oder Datei |
+
+**Fokus-Modus** (Schalter im Banner) blendet Seitenleiste und Kopfzeile aus, damit der Inhalt bildfüllend aufgenommen
+werden kann. Die Seite **Evaluation** zeigt die Ergebnisse der Offline-Evaluation (`results/final`) und enthält einen
+**Live-Testlauf** gegen das laufende System (ohne LLM-Judge: Routing, Quellen-Retrieval, Ablehnung, RBAC, Latenz).
+Fertige Beispielbilder aus einem Lauf auf einer NVIDIA-GPU liegen in [`results/tour-gallery/`](results/tour-gallery/), der
+Nachweis in [`docs/TOUR_VERIFICATION.md`](docs/TOUR_VERIFICATION.md).
+
 ## Tipps für Screenshots
 
 - Browserfenster breit (ca. 1400 px oder mehr), die Seite nutzt `layout="wide"`.
