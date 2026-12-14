@@ -532,7 +532,8 @@ def step6(page: Page, ctx: dict) -> None:
         R.check("user: upload not in sources table", _find_row(page, fname.removesuffix(".txt")) is None,
                 f"table scrolled to the end; {_table_caption(page)}")
         shot(page, "step6-user-table")
-        # re-sync: no changes
+        # re-sync: no changes (managers see the counts; users only get a generic line since the M6 review fix)
+        set_role(page, "manager")
         prev = sync_report_text(page)
         page.locator(".st-key-sync_now button").click()
         rep = wait_new_sync(page, prev)
