@@ -38,10 +38,12 @@ The system is built around four ideas:
 - **Access control first.** Roles are enforced *before* retrieval, so restricted content never reaches the prompt.
 - **Verify before you answer.** A relevance grader filters retrieved passages and a reflector checks every answer for
   groundedness, relevance and completeness, with up to three retries and an honest refusal as the last step.
-- **Measure everything.** A built-in evaluation harness, an LLM judge and a live test run quantify each design decision
+- **Measure everything.** A built-in evaluation harness, an LLM judge<sup>[RA](#-origins "Taken from rag-arena")</sup> and a live test run quantify each design decision
   (chunking, hybrid search, reranking, fine-tuning, agents).
 
 The demo data describes a fictitious company, *Electric Inc*. The user interface is in German.
+
+<sub><sup>[RA](#-origins "Taken from rag-arena")</sup> marks functionality that originates from [rag-arena](https://github.com/Cl3mi/rag-arena), the author's earlier RAG evaluation lab. Details in [Origins](#-origins).</sub>
 
 ## ✨ Features
 
@@ -49,14 +51,14 @@ The demo data describes a fictitious company, *Electric Inc*. The user interface
 |---|---|---|
 | 🧭 | **Agent orchestration** | A LangGraph pipeline with a manager/router (rules first, LLM as fallback), internal retrieval with relevance grading, a data-analysis agent, a web-search agent, a generator with citations and a reflector. |
 | 📚 | **Heterogeneous sources** | PDF, DOCX, TXT and Markdown files, CSV tables, SQLite databases, IMAP mailboxes and Mattermost channels, plus web search via a local SearXNG instance. |
-| 🔎 | **Hybrid retrieval** | Structure-aware chunking, dense search with `multilingual-e5-base`, BM25, reciprocal-rank fusion and a cross-encoder reranker (`bge-reranker-base`). spaCy adds entity tags to every passage. |
+| 🔎 | **Hybrid retrieval** | Structure-aware chunking, dense search with `multilingual-e5-base`, BM25<sup>[RA](#-origins "Taken from rag-arena")</sup>, reciprocal-rank fusion and a cross-encoder reranker (`bge-reranker-base`)<sup>[RA](#-origins "Taken from rag-arena")</sup>. spaCy adds entity tags to every passage. |
 | 🧮 | **Data analysis instead of guessing** | Questions about tables are answered by LLM-generated pandas code that runs in a layered, best-effort sandbox (AST allow-list, restricted builtins, audit hook, resource limits). |
 | 🔐 | **Role-based access control** | `manager` and `user` roles. First-match rules in `sources.yaml` decide per source; uploads can only *narrow* access. A leak detector is part of the evaluation. |
 | 🔄 | **Incremental synchronisation** | Hash-based diffing detects new, changed and removed sources. A background job re-indexes every five minutes; documents can also be uploaded in the UI. |
 | 🪞 | **Reflector with honest refusal** | Answers are checked for grounding, relevance and completeness. After three failed runs the assistant says so instead of inventing an answer. |
 | 🧬 | **Embedding fine-tuning** | Domain adaptation of `multilingual-e5-base` with MultipleNegativesRanking loss on synthetic question-passage pairs, split by document. |
-| 👍 | **Feedback and tracing** | Thumbs-up/down feedback is stored locally; every agent step is traced in a local Arize Phoenix instance and shown in the UI as a decision path. |
-| 📈 | **Evaluation harness** | 61 test questions in seven categories, eight pipeline configurations, an LLM judge with three-vote majority, retrieval metrics and an interactive live test run. |
+| 👍 | **Feedback and tracing** | Thumbs-up/down feedback<sup>[RA](#-origins "Taken from rag-arena")</sup> is stored locally; every agent step is traced in a local Arize Phoenix instance and shown in the UI as a decision path. |
+| 📈 | **Evaluation harness** | 61 test questions in seven categories, eight pipeline configurations, an LLM judge with three-vote majority<sup>[RA](#-origins "Taken from rag-arena")</sup>, retrieval metrics (Recall@K, MRR, nDCG)<sup>[RA](#-origins "Taken from rag-arena")</sup> and an interactive live test run. |
 
 ## 📸 Screenshots
 
@@ -152,7 +154,7 @@ flowchart LR
 | Agent | Responsibility | Technique |
 |---|---|---|
 | **Manager** | Chooses the route: internal knowledge, data analysis or web | Keyword/regex rules first, LLM classification as fallback |
-| **Retrieval** | Finds passages the current role may see and keeps the relevant ones | Dense + BM25, reciprocal-rank fusion, cross-encoder reranking, LLM relevance grader |
+| **Retrieval** | Finds passages the current role may see and keeps the relevant ones | Dense + BM25, reciprocal-rank fusion, cross-encoder reranking<sup>[RA](#-origins "Taken from rag-arena")</sup>, LLM relevance grader |
 | **Data analysis** | Answers questions about CSV and SQLite data | LLM-written pandas/SQL in a layered sandbox; the code is shown to the user |
 | **Web search** | Answers public-knowledge questions | Local SearXNG metasearch, results cited with URLs |
 | **Generator** | Writes the answer with numbered citations | Local LLM through Ollama |
@@ -266,11 +268,11 @@ Settings live in `.env` (copy `example.env`). The most important ones:
 | Variable | Default | Meaning |
 |---|---|---|
 | `LLM_MODEL` | `llama3.2:3b` | Generation model, pulled automatically by Ollama |
-| `JUDGE_MODEL` | `qwen2.5:7b` | Model for the offline LLM judge |
+| `JUDGE_MODEL` | `qwen2.5:7b` | Model for the offline LLM judge<sup>[RA](#-origins "Taken from rag-arena")</sup> |
 | `DEFAULT_PRESET` | `S1` | Pipeline used when no preset is chosen (`R0`–`R4`, `S0`–`S2`; the code default is `S2`) |
 | `EMBED_MODEL_BASE` | `intfloat/multilingual-e5-base` | Base embedding model |
 | `EMBED_MODEL_FINETUNED` | `models/e5-electric-ft` | Fine-tuned model (created by `make finetune`) |
-| `RERANKER_MODEL` | `BAAI/bge-reranker-base` | Cross-encoder reranker |
+| `RERANKER_MODEL` | `BAAI/bge-reranker-base` | Cross-encoder reranker<sup>[RA](#-origins "Taken from rag-arena")</sup> |
 | `SYNC_INTERVAL_S` | `300` | Background synchronisation interval |
 | `PHOENIX_COLLECTOR_ENDPOINT` | *(set by Compose)* | Where traces are sent; keep it local |
 | `IMAP_*`, `MATTERMOST_*`, `SEARXNG_URL` | demo values | Connector endpoints and credentials |
@@ -343,6 +345,26 @@ tests/             unit and integration tests (fakes instead of live services)
   measured on 51 synthetic questions.
 - **Phoenix has no authentication** and stores prompts and retrieved context, including restricted content.
 - **German UI and demo data.** The test set and prompts mix German and English.
+
+## 🔗 Origins
+
+Parts of the evaluation and retrieval design come from [rag-arena](https://github.com/Cl3mi/rag-arena) (formerly *web-rag*), a
+SvelteKit/TypeScript lab for comparing RAG pipelines over a website. This project is a separate Python implementation; nothing
+is imported from it. Items marked <sup>[RA](#-origins "Taken from rag-arena")</sup> fall into two groups:
+
+| Functionality | Relation to rag-arena |
+|---|---|
+| **LLM judge** (groundedness, hallucination, answerable-from-context, `qwen2.5:7b`) | **Adapted.** The prompt and the handling of unanswerable questions are ported from `judge.ts`. This project adds a reference answer and a correctness score. |
+| **Three-call majority vote** and an explicit Ollama context window for judge calls | **Adapted** from the same judge, so long prompts are not silently truncated. |
+| **Retrieval metrics** (Recall@K, MRR, nDCG) | **Same metric set**, reimplemented in Python; reported per configuration. |
+| **Hybrid retrieval** (BM25 + dense) | **Same idea.** rag-arena weights the two scores; this project fuses the rankings with reciprocal-rank fusion. |
+| **Cross-encoder reranker** (`bge-reranker-base`) | **Same model and optional step**, wired into the retrieval pipeline here. |
+| **Thumbs-up/down feedback** on answers | **Same idea**; stored as local JSON lines and reviewed on the *Feedback* page. |
+| **Side-by-side comparison** of pipeline variants | **Same idea**, applied to the presets R0 to S2 instead of three indexing strategies. |
+
+Everything else is specific to this project: the agent graph, role-based access control, the connectors, incremental
+synchronisation, the sandboxed data analysis, the reflector and the embedding fine-tuning. rag-arena features that are not
+part of this project include web crawling, failure-type classification, the embeddable chat widget and partner comparison.
 
 ## 📚 Documentation
 
