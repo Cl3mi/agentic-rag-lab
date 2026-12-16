@@ -119,19 +119,22 @@ Nachweis in [`docs/TOUR_VERIFICATION.md`](docs/TOUR_VERIFICATION.md).
 
 ## Statische Bildseite (ohne Backend)
 
-Für ruhige, reproduzierbare Screenshots gibt es eine rein statische Seite mit sieben Komponenten (Antwort mit Quelle,
-Agenten-Ablauf, Wissensbasis, Datenanalyse, Rollenvergleich, Reflektor-Schleife, Evaluation). Sie braucht weder LLM noch
-Stack, nur Docker (ein BusyBox-Container, 4 MB, unter 1 MB RAM):
+Für ruhige, reproduzierbare Screenshots gibt es eine rein statische Seite im Look der echten Anwendung (Seitenleiste mit
+Navigation, Kopfzeile, Seitentitel) mit elf Bildschirmen: Chat mit Feedback-Bewertung für das Feintuning, Entscheidungsweg,
+Datenanalyse, Reflektor-Schleife, Wissensbasis, Zugriff & Rollen, Pipeline-Vergleich (Chunk, Fact, LLM), Evaluation,
+Antwortqualität und Trainingsdaten, Konversationen mit Trainingsgewichten, Architektur. Sie braucht weder LLM noch Stack,
+nur Docker (ein BusyBox-Container, 4 MB, unter 1 MB RAM):
 
 ```bash
 ./showcase.sh                 # http://localhost:8088 (anderer Port: ./showcase.sh --port 8099)
 ./showcase.sh stop
 ```
 
-Jede Komponente steht mittig in einer eigenen, sehr hohen leeren Fläche; nach dem Scrollen ist immer genau eine im
-Bild. Das Browserfenster sollte mindestens etwa 760 px hoch sein (sonst mit `⌘ -` verkleinern). Die Zahlen stammen aus
-`results/final` und `data/`; neu erzeugen mit `python3 showcase/build.py`. `showcase/dist/index.html` ist eine einzelne,
-vollständig eigenständige Datei (Schriften eingebettet) und lässt sich auch direkt weitergeben.
+Jeder Bildschirm füllt das Fenster genau und rastet beim Scrollen ein; zwischen den Bildschirmen liegt leere Fläche, im
+Bild ist also immer genau einer. Das Browserfenster sollte mindestens etwa 780 px hoch sein. Die Zahlen stammen aus
+`results/final`, `data/` und einem Schnappschuss der web-rag-Datenbank (`showcase/data/webrag_results.json`); neu erzeugen mit
+`python3 showcase/build.py`. `showcase/dist/index.html` ist eine einzelne, vollständig eigenständige Datei (Schriften
+eingebettet). Die Konversationszeilen und Zugriffsprotokolle sind beispielhaft, die Gewichte folgen den echten Regeln.
 
 ## Tipps für Screenshots
 
