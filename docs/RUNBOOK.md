@@ -17,7 +17,7 @@ Alle Befehle werden im Repository-Wurzelverzeichnis ausgeführt.
 ## 2. Erstinstallation
 
 ```bash
-git clone git@github.com:Cl3mi/mci-rag-fork.git && cd mci-rag-fork
+git clone git@github.com:Cl3mi/agentic-rag-lab.git && cd agentic-rag-lab
 git checkout feat/endbericht-final-system
 cp example.env .env            # Werte prüfen, siehe Abschnitt 8
 make install                   # Python-Abhängigkeiten + spaCy-Modelle

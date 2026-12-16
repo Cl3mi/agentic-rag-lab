@@ -12,6 +12,7 @@ right source, access rules decide what each role may see, and a reflector refuse
 <sub>Much of the functionality and many of the findings in this project build on [rag-arena](https://github.com/Cl3mi/rag-arena), the author's earlier RAG evaluation lab. See [Origins](#-origins).</sub>
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![CI](https://github.com/Cl3mi/agentic-rag-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/Cl3mi/agentic-rag-lab/actions/workflows/ci.yml)
 [![Python 3.11](https://img.shields.io/badge/python-3.11-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![LangGraph](https://img.shields.io/badge/orchestration-LangGraph-1C3C3C)](https://github.com/langchain-ai/langgraph)
 [![Ollama](https://img.shields.io/badge/LLM-Ollama%20(local)-000000)](https://ollama.com)
@@ -217,8 +218,8 @@ tendency).
 ### Installation
 
 ```bash
-git clone https://github.com/Cl3mi/mci-rag-fork.git
-cd mci-rag-fork
+git clone https://github.com/Cl3mi/agentic-rag-lab.git
+cd agentic-rag-lab
 
 cp example.env .env                                        # defaults work out of the box
 make up                                                    # build and start all services
