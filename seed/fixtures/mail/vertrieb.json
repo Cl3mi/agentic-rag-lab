@@ -1,0 +1,41 @@
+{
+  "folder": "Vertrieb",
+  "threads": [
+    {
+      "thread_id": "m04-stadtwerke",
+      "subject": "Angebot Stadtwerke Innsbruck – EcoCharge Pro",
+      "messages": [
+        {"from": "Eve Wagner <eve@electric-inc.local>", "to": ["trent@electric-inc.local"], "date": "2026-01-27T11:10:00+01:00",
+         "body": "Hallo Trent,\ndie Stadtwerke Innsbruck fragen 40 Stück EcoCharge Pro für ihre Flottenparkplätze an. Listenpreis ist 1.290 € pro Stück, ich würde 12 % Rabatt anbieten. Passt das für die Marge?\nEve"},
+        {"from": "Trent Hofer <trent@electric-inc.local>", "to": ["eve@electric-inc.local"], "date": "2026-01-27T15:42:00+01:00",
+         "body": "Hallo Eve,\nbei 12 % Rabatt liegen wir noch bei 31 % Deckungsbeitrag. Das ist vertretbar, mehr als 15 % Rabatt sollten wir aber nicht geben.\nTrent"},
+        {"from": "Eve Wagner <eve@electric-inc.local>", "to": ["trent@electric-inc.local", "walter@electric-inc.local"], "date": "2026-02-03T16:05:00+01:00",
+         "body": "Das Angebot über 40 EcoCharge Pro mit 12 % Rabatt (gesamt 45.408 €) ist heute an die Stadtwerke Innsbruck rausgegangen. Sie wollen bis 28.02.2026 entscheiden."}
+      ]
+    },
+    {
+      "thread_id": "m05-intersolar",
+      "subject": "Messe Intersolar Europe 2026",
+      "messages": [
+        {"from": "Eve Wagner <eve@electric-inc.local>", "to": ["vertrieb@electric-inc.local"], "date": "2026-02-16T09:00:00+01:00",
+         "body": "Wir sind auf der Intersolar Europe 2026 vom 23. bis 25.06.2026 in München vertreten, Stand B4.210. Wer kann an welchen Tagen den Stand betreuen?"},
+        {"from": "Victor Pichler <victor@electric-inc.local>", "to": ["eve@electric-inc.local"], "date": "2026-02-16T10:30:00+01:00",
+         "body": "Ich kann am 23. und 24.06. dabei sein und bringe eine Demo-Einheit des PowerVault Plus mit."},
+        {"from": "Eve Wagner <eve@electric-inc.local>", "to": ["vertrieb@electric-inc.local"], "date": "2026-02-17T08:45:00+01:00",
+         "body": "Super, danke Victor. Trent übernimmt den 25.06. Das Standbudget beträgt 18.000 €."}
+      ]
+    },
+    {
+      "thread_id": "m06-alpenhotel",
+      "subject": "Reklamation Alpenhotel Seefeld – PowerVault Plus",
+      "messages": [
+        {"from": "Mallory Fischer <mallory@electric-inc.local>", "to": ["eve@electric-inc.local"], "date": "2026-02-20T13:15:00+01:00",
+         "body": "Hallo Eve,\ndas Alpenhotel Seefeld beschwert sich: Der bestellte PowerVault Plus wurde zwei Wochen später als zugesagt geliefert.\nMallory"},
+        {"from": "Eve Wagner <eve@electric-inc.local>", "to": ["mallory@electric-inc.local"], "date": "2026-02-20T14:00:00+01:00",
+         "body": "Danke für die Info. Ich biete dem Hotel als Entschuldigung eine Gutschrift von 300 € an."},
+        {"from": "Eve Wagner <eve@electric-inc.local>", "to": ["mallory@electric-inc.local"], "date": "2026-02-23T10:20:00+01:00",
+         "body": "Das Alpenhotel Seefeld hat die Gutschrift über 300 € angenommen, der Fall ist abgeschlossen."}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "base_model": "intfloat/multilingual-e5-base",
+  "pairs": 279,
+  "epochs": 3,
+  "batch_size": 16,
+  "loss": "cached",
+  "lr": 2e-05,
+  "max_seq_length": 256,
+  "device": "cuda",
+  "train_seconds": 281.1
+}

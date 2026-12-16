@@ -1,0 +1,9 @@
+[
+  {"username": "walter", "first_name": "Walter", "last_name": "Huber", "email": "walter@electric-inc.local"},
+  {"username": "eve", "first_name": "Eve", "last_name": "Wagner", "email": "eve@electric-inc.local"},
+  {"username": "trent", "first_name": "Trent", "last_name": "Hofer", "email": "trent@electric-inc.local"},
+  {"username": "peggy", "first_name": "Peggy", "last_name": "Brunner", "email": "peggy@electric-inc.local"},
+  {"username": "victor", "first_name": "Victor", "last_name": "Pichler", "email": "victor@electric-inc.local"},
+  {"username": "mallory", "first_name": "Mallory", "last_name": "Fischer", "email": "mallory@electric-inc.local"},
+  {"username": "lena", "first_name": "Lena", "last_name": "Moser", "email": "lena@electric-inc.local"}
+]

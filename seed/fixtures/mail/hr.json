@@ -1,0 +1,27 @@
+{
+  "folder": "HR",
+  "threads": [
+    {
+      "thread_id": "m10-lena",
+      "subject": "Neue Kollegin im Support ab 01.04.2026",
+      "messages": [
+        {"from": "Peggy Brunner <peggy@electric-inc.local>", "to": ["alle@electric-inc.local"], "date": "2026-03-09T10:00:00+01:00",
+         "body": "Am 01.04.2026 startet Lena Moser als Support-Technikerin bei uns. Ihr Buddy für die Einarbeitung ist Mallory Fischer."},
+        {"from": "Mallory Fischer <mallory@electric-inc.local>", "to": ["peggy@electric-inc.local"], "date": "2026-03-09T10:25:00+01:00",
+         "body": "Willkommen Lena! Ich bereite ihr Notebook und den Zugang zum Ticketsystem vor."}
+      ]
+    },
+    {
+      "thread_id": "m11-homeoffice",
+      "subject": "Neue Homeoffice-Richtlinie",
+      "messages": [
+        {"from": "Peggy Brunner <peggy@electric-inc.local>", "to": ["alle@electric-inc.local"], "date": "2026-01-15T09:00:00+01:00",
+         "body": "Die neue Homeoffice-Richtlinie ist im Dokument Homeoffice_Richtlinie.pdf veröffentlicht. Kurz zusammengefasst: bis zu 2 Homeoffice-Tage pro Woche nach Absprache mit der Führungskraft."},
+        {"from": "Trent Hofer <trent@electric-inc.local>", "to": ["peggy@electric-inc.local"], "date": "2026-01-15T09:40:00+01:00",
+         "body": "Gilt die Regelung auch für Teilzeitkräfte?"},
+        {"from": "Peggy Brunner <peggy@electric-inc.local>", "to": ["trent@electric-inc.local"], "date": "2026-01-15T10:05:00+01:00",
+         "body": "Ja, für Teilzeitkräfte gilt die Regelung anteilig."}
+      ]
+    }
+  ]
+}

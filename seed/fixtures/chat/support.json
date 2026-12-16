@@ -1,0 +1,32 @@
+{
+  "name": "support",
+  "display_name": "Support",
+  "private": false,
+  "members": ["walter", "eve", "victor", "mallory", "lena"],
+  "threads": [
+    {"thread_key": "s1-firmware", "posts": [
+      {"user": "mallory", "message": "Bekanntes Problem: Firmware 2.4 des EcoCharge Pro verursacht Ladeabbrüche. Workaround: V2G in der App deaktivieren."},
+      {"user": "victor", "message": "Der Hotfix 2.4.1 ist für den 10.03.2026 geplant."},
+      {"user": "eve", "message": "Soll ich die betroffenen Kunden proaktiv informieren?"},
+      {"user": "mallory", "message": "Ja bitte, die Liste liegt im Ticketsystem unter dem Tag FW24."}
+    ]},
+    {"thread_key": "s2-ersatzteile", "posts": [
+      {"user": "mallory", "message": "Ersatzteile für den PowerVault Plus liegen im Lager Hall in Tirol, Lieferzeit 3 Werktage."},
+      {"user": "victor", "message": "Auch die Wechselrichter-Module?"},
+      {"user": "mallory", "message": "Wechselrichter-Module kommen direkt vom Hersteller, Lieferzeit 10 Werktage."},
+      {"user": "eve", "message": "Gut zu wissen für Kundengespräche."}
+    ]},
+    {"thread_key": "s3-rufbereitschaft", "posts": [
+      {"user": "mallory", "message": "Rufbereitschaft am Wochenende: KW 14 Mallory, KW 15 Victor, ab KW 16 im Wechsel mit Lena."},
+      {"user": "victor", "message": "Passt für mich."},
+      {"user": "lena", "message": "Ich bin ab KW 16 dabei."},
+      {"user": "mallory", "message": "Die Rufbereitschaftsnummer ist +43 512 123456-77."}
+    ]},
+    {"thread_key": "s4-reset", "posts": [
+      {"user": "mallory", "message": "Wissensartikel: Ein EcoCharge Pro wird zurückgesetzt, indem man die Reset-Taste an der Unterseite 10 Sekunden gedrückt hält."},
+      {"user": "lena", "message": "Gehen dabei die Einstellungen verloren?"},
+      {"user": "mallory", "message": "Ja, danach muss die Wallbox neu mit der App gekoppelt werden."},
+      {"user": "victor", "message": "Die Ladehistorie bleibt im Kundenkonto erhalten."}
+    ]}
+  ]
+}

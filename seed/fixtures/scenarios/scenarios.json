@@ -1,0 +1,29 @@
+[
+  {
+    "name": "pdf-update",
+    "kind": "pdf",
+    "target": "documents/Homeoffice_Richtlinie.pdf",
+    "apply_version": 2,
+    "revert_version": 1
+  },
+  {
+    "name": "mail-correction",
+    "kind": "mail",
+    "folder": "INBOX",
+    "thread_id": "m01-betriebsausflug",
+    "message": {
+      "from": "Peggy Brunner <peggy@electric-inc.local>",
+      "to": ["alle@electric-inc.local"],
+      "date": "2026-03-02T09:00:00+01:00",
+      "body": "Korrektur: Der Betriebsausflug wird wegen einer Terminkollision auf Freitag, 19.06.2026 verschoben. Bus, Ziel und Ablauf bleiben gleich, die Anmeldefrist bleibt der 15.05.2026."
+    }
+  },
+  {
+    "name": "chat-edit",
+    "kind": "chat_edit",
+    "channel": "produktentwicklung",
+    "thread_key": "p1-release",
+    "post_index": 0,
+    "message": "Release-Termin für das EcoCharge Pro 2: 29.04.2026 (verschoben vom 15.04.2026)."
+  }
+]

@@ -1,0 +1,37 @@
+{
+  "folder": "Support",
+  "threads": [
+    {
+      "thread_id": "m07-firmware",
+      "subject": "Ladeabbrüche nach Firmware 2.4 (EcoCharge Pro)",
+      "messages": [
+        {"from": "Mallory Fischer <mallory@electric-inc.local>", "to": ["victor@electric-inc.local"], "date": "2026-03-03T09:20:00+01:00",
+         "body": "Mehrere Kunden melden seit dem Update auf Firmware 2.4 Ladeabbrüche beim EcoCharge Pro nach etwa 20 Minuten."},
+        {"from": "Victor Pichler <victor@electric-inc.local>", "to": ["mallory@electric-inc.local"], "date": "2026-03-03T11:45:00+01:00",
+         "body": "Ursache ist ein Fehler im V2G-Modul. Der Hotfix 2.4.1 kommt am 10.03.2026."},
+        {"from": "Mallory Fischer <mallory@electric-inc.local>", "to": ["support@electric-inc.local"], "date": "2026-03-03T12:10:00+01:00",
+         "body": "Bis zum Hotfix empfehlen wir den Kunden als Workaround, die V2G-Funktion in der App zu deaktivieren."}
+      ]
+    },
+    {
+      "thread_id": "m08-gridsync-login",
+      "subject": "GridSync Analytics: Kunden können sich nicht anmelden",
+      "messages": [
+        {"from": "Mallory Fischer <mallory@electric-inc.local>", "to": ["victor@electric-inc.local"], "date": "2026-02-02T08:10:00+01:00",
+         "body": "Seit heute Morgen können sich Kunden nicht mehr bei GridSync Analytics anmelden."},
+        {"from": "Victor Pichler <victor@electric-inc.local>", "to": ["mallory@electric-inc.local"], "date": "2026-02-02T09:30:00+01:00",
+         "body": "Das SSO-Zertifikat ist am 02.02.2026 abgelaufen. Ich habe es erneuert, der Login funktioniert wieder. Das neue Zertifikat ist bis 01.02.2027 gültig."}
+      ]
+    },
+    {
+      "thread_id": "m09-eskalation",
+      "subject": "Erinnerung: Eskalationsprozess im Support",
+      "messages": [
+        {"from": "Mallory Fischer <mallory@electric-inc.local>", "to": ["support@electric-inc.local"], "date": "2026-01-20T08:00:00+01:00",
+         "body": "Zur Erinnerung unser Eskalationsprozess: Prio-1-Tickets (Totalausfall) müssen innerhalb von 2 Stunden bearbeitet werden, Prio-2 innerhalb von 8 Stunden und Prio-3 innerhalb von 3 Werktagen."},
+        {"from": "Victor Pichler <victor@electric-inc.local>", "to": ["support@electric-inc.local"], "date": "2026-01-20T08:40:00+01:00",
+         "body": "Danke. Prio-1-Tickets bitte zusätzlich telefonisch an die Entwicklung melden."}
+      ]
+    }
+  ]
+}

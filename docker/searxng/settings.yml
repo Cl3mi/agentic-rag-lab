@@ -1,0 +1,27 @@
+use_default_settings: true
+general:
+  instance_name: "KMU-RAG Websuche"
+server:
+  secret_key: "kmu-rag-local-only-not-exposed"
+  limiter: false
+  image_proxy: false
+  public_instance: false
+search:
+  safe_search: 0
+  formats:
+    - html
+    - json
+ui:
+  default_locale: de
+# DuckDuckGo/Google CSE get CAPTCHA'd or rate-limited quickly from a single IP; keep several engines enabled
+engines:
+  - name: wikipedia
+    disabled: false
+  - name: brave
+    disabled: false
+  - name: bing
+    disabled: false
+  - name: mojeek
+    disabled: false
+  - name: startpage
+    disabled: false

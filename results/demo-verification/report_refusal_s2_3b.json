@@ -1,0 +1,40 @@
+{
+  "model": "llama3.2:3b",
+  "questions": [
+    {
+      "key": "refusal",
+      "attempts": 2,
+      "verdict": "PASS",
+      "route": "Interne Wissensbasis",
+      "badges": "",
+      "latency_s": 118.8,
+      "refusal": true,
+      "checks": {
+        "flow_graph": true,
+        "badges": true,
+        "tech_model_preset": true,
+        "route": true,
+        "refusal": true,
+        "role": true
+      },
+      "evidence": {
+        "flow_svgs": "1",
+        "badges": "",
+        "route": "Interne Wissensbasis",
+        "expected_route": "None",
+        "role_label": "Manager:in",
+        "tech": "keyboard_arrow_downTechnische DetailsModell: llama3.2:3bPreset: S2Embedding: Basis-Embedding (multilingual-e5-base)Routing-Methode: LLM-RouterZugriff (RBAC): Manager; 5 Quellen, 0 nur ManagerReflektor",
+        "answer": "Es liegen keine ausreichenden oder widersprüchliche Daten vor, um diese Frage zuverlässig zu beantworten.Der Reflektor-Agent konnte nach drei Durchläufen keine "
+      }
+    }
+  ],
+  "extra_checks": {
+    "architecture_graph": true,
+    "architecture_no_exception": true
+  },
+  "passed": 1,
+  "total": 1,
+  "failed": [],
+  "mean_latency_s": 118.8,
+  "ok": true
+}

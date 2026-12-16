@@ -1,0 +1,11 @@
+# docker-compose.mac.yml - CPU-only override; use together with docker-compose.yml and
+# docker-compose.limits.yml (start.sh --cpu, or automatically when no NVIDIA GPU is usable).
+# Docker Desktop on macOS has no NVIDIA GPU: drop the reservation so Ollama runs on CPU.
+# start.sh derives OLLAMA_CPUS from the Docker VM; override via environment.
+services:
+  ollama:
+    deploy: !reset null
+    cpus: ${OLLAMA_CPUS:-2}
+  mattermost:
+    # mattermost-preview is amd64-only; Docker Desktop emulates it on Apple silicon (slow first boot).
+    platform: linux/amd64

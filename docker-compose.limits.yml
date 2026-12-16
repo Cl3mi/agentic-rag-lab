@@ -1,0 +1,37 @@
+# docker-compose.limits.yml - resource and safety caps, applied in GPU and CPU mode (see start.sh).
+# Use together with docker-compose.yml. Never let the demo take the whole machine.
+# start.sh derives the defaults (OLLAMA_MEM_LIMIT) from the Docker VM and the chosen model.
+# Override via environment: OLLAMA_MEM_LIMIT, APP_CPUS, APP_MEM_LIMIT, MATTERMOST_MEM_LIMIT, LLM_TIMEOUT_S.
+services:
+  ollama:
+    restart: "no"
+    mem_limit: ${OLLAMA_MEM_LIMIT:-8g}
+    environment:
+      OLLAMA_NUM_PARALLEL: "1"        # one request at a time: parallel decoding multiplies RAM and VRAM use
+      OLLAMA_MAX_LOADED_MODELS: "1"
+  app:
+    restart: "no"
+    cpus: ${APP_CPUS:-2}
+    mem_limit: ${APP_MEM_LIMIT:-4g}
+    environment:
+      # torch/BLAS default to one thread per host core; more threads than the CPU quota only queue up
+      OMP_NUM_THREADS: ${APP_CPUS:-2}
+      MKL_NUM_THREADS: ${APP_CPUS:-2}
+      TOKENIZERS_PARALLELISM: "false"
+      LLM_TIMEOUT_S: ${LLM_TIMEOUT_S:-600}   # slow inference (CPU, or a small GPU): the first token of a long prompt can take minutes
+  mattermost:
+    restart: "no"
+    mem_limit: ${MATTERMOST_MEM_LIMIT:-3g}
+  # A demo must not come back by itself after a reboot / Docker restart and eat the machine: ./start.sh starts it.
+  ollama-init:
+    restart: "no"
+  greenmail:
+    restart: "no"
+  roundcube:
+    restart: "no"
+  searxng:
+    restart: "no"
+  phoenix:
+    restart: "no"
+  seed:
+    restart: "no"

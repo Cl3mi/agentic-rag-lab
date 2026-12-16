@@ -1,0 +1,32 @@
+{
+  "name": "produktentwicklung",
+  "display_name": "Produktentwicklung",
+  "private": false,
+  "members": ["walter", "eve", "trent", "victor", "mallory"],
+  "threads": [
+    {"thread_key": "p1-release", "posts": [
+      {"user": "victor", "message": "Release-Termin für das EcoCharge Pro 2: 15.04.2026."},
+      {"user": "eve", "message": "Können wir den Termin schon Kunden kommunizieren?"},
+      {"user": "victor", "message": "Bitte erst nach dem Code-Freeze am 01.04.2026."},
+      {"user": "walter", "message": "Einverstanden."}
+    ]},
+    {"thread_key": "p2-api", "posts": [
+      {"user": "victor", "message": "Die GridSync API v3 ist live. Neues Rate-Limit: 600 Requests pro Minute pro API-Key."},
+      {"user": "mallory", "message": "Was passiert bei Überschreitung?"},
+      {"user": "victor", "message": "Die API antwortet mit HTTP 429, nach 60 Sekunden ist der Zugriff wieder frei."},
+      {"user": "eve", "message": "Ich nehme das in die Kundendokumentation auf."}
+    ]},
+    {"thread_key": "p3-kapazitaet", "posts": [
+      {"user": "victor", "message": "Die nächste Generation des PowerVault Plus hat 13,5 kWh Kapazität statt bisher 10 kWh."},
+      {"user": "eve", "message": "Ab wann ist sie verfügbar?"},
+      {"user": "victor", "message": "Serienstart ist im September 2026."},
+      {"user": "trent", "message": "Der Preis wird gerade kalkuliert."}
+    ]},
+    {"thread_key": "p4-feldtest", "posts": [
+      {"user": "victor", "message": "Für das EcoCharge Pro 2 laufen ab 16.03.2026 Feldtests bei 25 Testkunden."},
+      {"user": "mallory", "message": "Wer betreut die Testkunden?"},
+      {"user": "victor", "message": "Mallory und ich teilen uns die Betreuung."},
+      {"user": "walter", "message": "Bitte wöchentlich kurz berichten."}
+    ]}
+  ]
+}

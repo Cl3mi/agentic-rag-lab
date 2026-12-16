@@ -1,18 +1,38 @@
-name: philo-rag
+name: kmu-rag
+
+# All published ports bind to loopback only: the stack holds manager-only mail/chat behind default demo credentials.
+
+x-app-env: &app-env
+  OLLAMA_URL: http://ollama:11434
+  IMAP_HOST: greenmail
+  IMAP_PORT: "3143"
+  MATTERMOST_URL: http://mattermost:8065
+  MATTERMOST_PUBLIC_URL: http://localhost:${MATTERMOST_PORT:-8065}
+  SEARXNG_URL: http://searxng:8080
+  PHOENIX_COLLECTOR_ENDPOINT: http://phoenix:6006/v1/traces
+  ROUNDCUBE_URL: http://localhost:${ROUNDCUBE_PORT:-8082}
+  HF_HOME: /app/var/hf
+  # .env is loaded wholesale via env_file; a developer .env may enable LangSmith, which
+  # would ship prompts/answers (incl. role-restricted content) to an external service.
+  # environment: wins over env_file, so tracing is forced off and the services that do not
+  # need external API keys get them blanked.
+  LANGSMITH_TRACING: "false"
+  LANGSMITH_TRACING_V2: "false"
+  LANGCHAIN_TRACING_V2: "false"
+  LANGCHAIN_API_KEY: ""
+  LANGSMITH_API_KEY: ""
+  HUGGINGFACE_API_KEY: ""
+  TAVILY_API_KEY: ""
 
 services:
   ollama:
-    image: ollama/ollama:latest
-    container_name: ollama
+    image: ollama/ollama:0.40.17
     restart: unless-stopped
-    dns:
-      - 1.1.1.1
-      - 8.8.8.8
+    dns: [1.1.1.1, 8.8.8.8]  # host IPv6 resolver is unreachable from containers (slow lookups, failed pulls)
     ports:
-      - "11434:11434"
-    gpus: all
-    environment:
-      - NVIDIA_VISIBLE_DEVICES=all
+      - "127.0.0.1:${OLLAMA_PORT:-11435}:11434"
+    volumes:
+      - ollama:/root/.ollama
     deploy:
       resources:
         reservations:
@@ -20,56 +40,116 @@ services:
             - driver: nvidia
               count: all
               capabilities: [gpu]
-    volumes:
-      - ollama:/root/.ollama
 
   ollama-init:
-    image: ollama/ollama:latest
-    container_name: ollama-init
-    depends_on:
-      - ollama
+    image: ollama/ollama:0.40.17
+    depends_on: [ollama]
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    dns: [1.1.1.1, 8.8.8.8]
+    # pull only when the model is missing, so a restart works offline
+    entrypoint: ["sh", "-c", "until ollama list >/dev/null 2>&1; do sleep 1; done; ollama list | grep -q \"${LLM_MODEL:-llama3.2:3b}\" || ollama pull ${LLM_MODEL:-llama3.2:3b}"]
+    restart: "no"
+
+  greenmail:
+    image: greenmail/standalone:2.1.2
+    restart: unless-stopped
+    environment:
+      GREENMAIL_OPTS: >-
+        -Dgreenmail.setup.test.smtp -Dgreenmail.setup.test.imap
+        -Dgreenmail.hostname=0.0.0.0
+        -Dgreenmail.users=wissen:wissen@electric-inc.local
+        -Dgreenmail.users.login=email
+    ports:
+      - "127.0.0.1:${GREENMAIL_SMTP_PORT:-3025}:3025"
+      - "127.0.0.1:${GREENMAIL_IMAP_PORT:-3143}:3143"
+
+  roundcube:
+    image: roundcube/roundcubemail:1.6.9-apache
+    restart: unless-stopped
+    depends_on: [greenmail]
+    environment:
+      ROUNDCUBEMAIL_DEFAULT_HOST: greenmail
+      ROUNDCUBEMAIL_DEFAULT_PORT: "3143"
+      ROUNDCUBEMAIL_SMTP_SERVER: greenmail
+      ROUNDCUBEMAIL_SMTP_PORT: "3025"
+      ROUNDCUBEMAIL_SKIN: elastic
+    ports:
+      - "127.0.0.1:${ROUNDCUBE_PORT:-8082}:80"
+
+  mattermost:
+    image: mattermost/mattermost-preview:10.5.2
+    restart: unless-stopped
+    environment:
+      MM_SERVICESETTINGS_SITEURL: http://localhost:${MATTERMOST_PORT:-8065}
+      MM_SERVICESETTINGS_ENABLEUSERACCESSTOKENS: "true"
+      MM_TEAMSETTINGS_ENABLEOPENSERVER: "true"
+      MM_RATELIMITSETTINGS_ENABLE: "false"
+    ports:
+      - "127.0.0.1:${MATTERMOST_PORT:-8065}:8065"
+
+  searxng:
+    image: searxng/searxng@sha256:2c7656ab9a5f6d50783c9345174d126c070de859ac784045b603b90db7effcd0  # tag "latest" as of 2026-12-12 (2026.12.12-24d2ed53d)
+    restart: unless-stopped
+    environment:
+      SEARXNG_BASE_URL: http://localhost:${SEARXNG_PORT:-8080}/
+    # explicit resolvers: the host's IPv6 resolver is unreachable from the container (8 s lookups, engine timeouts)
     dns:
       - 1.1.1.1
       - 8.8.8.8
-    environment:
-      - OLLAMA_HOST=http://ollama:11434
     volumes:
-      - ollama:/root/.ollama
-    entrypoint: >
-      sh -c "
-      echo 'Waiting for Ollama...' &&
-      until ollama list >/dev/null 2>&1; do sleep 1; done &&
-      echo 'Pulling model...' &&
-      ollama pull llama3.2:3b &&
-      echo 'Ollama models ready'
-      "
-    restart: "no"
+      - ./docker/searxng/settings.yml:/etc/searxng/settings.yml:ro
+    ports:
+      - "127.0.0.1:${SEARXNG_PORT:-8080}:8080"
+
+  phoenix:
+    image: arizephoenix/phoenix:version-8.0.0
+    restart: unless-stopped
+    environment:
+      PHOENIX_WORKING_DIR: /mnt/data
+    volumes:
+      - phoenix:/mnt/data
+    ports:
+      - "127.0.0.1:${PHOENIX_PORT:-6006}:6006"
 
   app:
     build: .
-    container_name: philo-rag-app
-    dns:
-      - 1.1.1.1
-      - 8.8.8.8
+    restart: unless-stopped
     env_file:
-      - .env
-    environment:
-      - TOKENIZERS_PARALLELISM=true
-      - LANGCHAIN_TRACING_V2=false
-      - LANGCHAIN_TRACING=false
-      - DO_NOT_TRACK=1
-      # HF_HUB_OFFLINE and TRANSFORMERS_OFFLINE removed to allow initial model download
-      - OLLAMA_HOST=http://ollama:11434
-    ports:
-      - "8501:8501"
+      - path: .env
+        required: false
+    environment: *app-env
     volumes:
-      - ./app/agent/chat_history.json:/app/app/agent/chat_history.json
-      - ./app/agent/faiss_ei:/app/app/agent/faiss_ei  # Removed :ro to allow index rebuilds
-      - ./app/agent/data:/app/app/agent/data:ro  # Mount data folder for new documents
+      - ./data:/app/data
+      - ./var:/app/var
+      - ./models:/app/models
+      - ./sources.yaml:/app/sources.yaml:ro
+      - ./results/final:/app/results/final:ro   # committed evaluation results for the Evaluation page
+    ports:
+      - "127.0.0.1:${APP_PORT:-8501}:8501"
     depends_on:
       ollama-init:
         condition: service_completed_successfully
-    restart: unless-stopped
+      greenmail:
+        condition: service_started
+      mattermost:
+        condition: service_started
+      phoenix:
+        condition: service_started
+
+  seed:
+    build: .
+    profiles: ["seed"]
+    env_file:
+      - path: .env
+        required: false
+    environment: *app-env
+    command: ["python", "-m", "seed.seed"]
+    volumes:
+      - ./data:/app/data
+      - ./var:/app/var
+    depends_on: [greenmail, mattermost]
 
 volumes:
   ollama:
+  phoenix:

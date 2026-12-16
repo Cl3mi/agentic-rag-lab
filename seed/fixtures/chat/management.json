@@ -1,0 +1,32 @@
+{
+  "name": "management",
+  "display_name": "Management",
+  "private": true,
+  "members": ["walter", "eve", "trent"],
+  "threads": [
+    {"thread_key": "x1-bonus", "posts": [
+      {"user": "walter", "message": "Der Bonuspool für 2026 beträgt 250.000 €."},
+      {"user": "trent", "message": "Verteilung wie im Vorjahr: 60 % nach Unternehmenserfolg, 40 % nach individuellen Zielen."},
+      {"user": "eve", "message": "Einverstanden."},
+      {"user": "walter", "message": "Dann so beschlossen."}
+    ]},
+    {"thread_key": "x2-stellen", "posts": [
+      {"user": "walter", "message": "Für 2026 sind 4 neue Stellen genehmigt: 2 im Support, 1 in der Entwicklung, 1 im Vertrieb."},
+      {"user": "eve", "message": "Die Vertriebsstelle soll für die Schweiz zuständig sein."},
+      {"user": "trent", "message": "Das Budget ist eingeplant."},
+      {"user": "walter", "message": "Peggy startet die Ausschreibungen im April 2026."}
+    ]},
+    {"thread_key": "x3-wien", "posts": [
+      {"user": "walter", "message": "Wir eröffnen ein Büro in Wien, der Mietvertrag beginnt am 01.09.2026."},
+      {"user": "trent", "message": "Die Miete beträgt 4.200 € pro Monat."},
+      {"user": "eve", "message": "Von dort betreuen wir Ostösterreich."},
+      {"user": "walter", "message": "Die Standortleitung übernimmt vorerst Eve."}
+    ]},
+    {"thread_key": "x4-solartec", "posts": [
+      {"user": "walter", "message": "Vertraulich: Wir prüfen die Übernahme der SolarTec Tirol GmbH, Kaufpreis-Indikation 4,5 Mio. €."},
+      {"user": "trent", "message": "Die Due Diligence soll bis 30.06.2026 abgeschlossen sein."},
+      {"user": "eve", "message": "Das würde unser Photovoltaik-Angebot stark erweitern."},
+      {"user": "walter", "message": "Bitte absolute Vertraulichkeit."}
+    ]}
+  ]
+}

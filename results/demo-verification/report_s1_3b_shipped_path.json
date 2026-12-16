@@ -1,0 +1,204 @@
+{
+  "model": "llama3.2:3b",
+  "questions": [
+    {
+      "key": "pdf",
+      "attempts": 1,
+      "verdict": "PASS",
+      "route": "Interne Wissensbasis",
+      "badges": "Dokumente · 1",
+      "latency_s": 38.5,
+      "refusal": false,
+      "checks": {
+        "flow_graph": true,
+        "badges": true,
+        "tech_model_preset": true,
+        "route": true,
+        "refusal": true,
+        "role": true,
+        "rbac_no_manager_cards": true
+      },
+      "evidence": {
+        "flow_svgs": "1",
+        "badges": "Dokumente · 1",
+        "route": "Interne Wissensbasis",
+        "expected_route": "Interne Wissensbasis",
+        "role_label": "Mitarbeiter:in (User)",
+        "tech": "keyboard_arrow_downTechnische DetailsModell: llama3.2:3bPreset: S1Embedding: Basis-Embedding (multilingual-e5-base)Routing-Methode: –Zugriff (RBAC): User; 1 Quellen, 0 nur ManagerReflektor-Durchläufe:",
+        "answer": "Employees erhalten 10 Tage gesetzlicher Krankenurlaub pro Jahr.Route: Interne Wissensbasis · Durchläufe: 1 · Antwortzeit: 38.5 s · Preset: S1Hinweis: feinabgest"
+      }
+    },
+    {
+      "key": "mail",
+      "attempts": 1,
+      "verdict": "PASS",
+      "route": "Interne Wissensbasis",
+      "badges": "E-Mail · 1",
+      "latency_s": 40.7,
+      "refusal": false,
+      "checks": {
+        "flow_graph": true,
+        "badges": true,
+        "tech_model_preset": true,
+        "route": true,
+        "refusal": true,
+        "role": true,
+        "rbac_no_manager_cards": true
+      },
+      "evidence": {
+        "flow_svgs": "1",
+        "badges": "E-Mail · 1",
+        "route": "Interne Wissensbasis",
+        "expected_route": "Interne Wissensbasis",
+        "role_label": "Mitarbeiter:in (User)",
+        "tech": "keyboard_arrow_downTechnische DetailsModell: llama3.2:3bPreset: S1Embedding: Basis-Embedding (multilingual-e5-base)Routing-Methode: LLM-RouterZugriff (RBAC): User; 1 Quellen, 0 nur ManagerReflektor-Du",
+        "answer": "Es wird ein Angebot für 40 Stück EcoCharge Pro an die Stadtwerke Innsbruck gemacht. Der Listenpreis beträgt 1.290 € pro Stück. Eve Wagner bietet einen Rabatt vo"
+      }
+    },
+    {
+      "key": "chat",
+      "attempts": 1,
+      "verdict": "PASS",
+      "route": "Interne Wissensbasis",
+      "badges": "Chat · 1",
+      "latency_s": 33.1,
+      "refusal": false,
+      "checks": {
+        "flow_graph": true,
+        "badges": true,
+        "tech_model_preset": true,
+        "route": true,
+        "refusal": true,
+        "role": true,
+        "rbac_no_manager_cards": true
+      },
+      "evidence": {
+        "flow_svgs": "1",
+        "badges": "Chat · 1",
+        "route": "Interne Wissensbasis",
+        "expected_route": "Interne Wissensbasis",
+        "role_label": "Mitarbeiter:in (User)",
+        "tech": "keyboard_arrow_downTechnische DetailsModell: llama3.2:3bPreset: S1Embedding: Basis-Embedding (multilingual-e5-base)Routing-Methode: LLM-RouterZugriff (RBAC): User; 1 Quellen, 0 nur ManagerReflektor-Du",
+        "answer": "Im Chat-Kanal #Allgemein wurden zum Sommerfest folgende Informationen geschrieben:\n\nDas Sommerfest findet am Freitag, 03.07.2026 ab 16:00 Uhr im Innenhof statt."
+      }
+    },
+    {
+      "key": "data",
+      "attempts": 1,
+      "verdict": "PASS",
+      "route": "Datenanalyse",
+      "badges": "Daten · 1",
+      "latency_s": 24.0,
+      "refusal": false,
+      "checks": {
+        "flow_graph": true,
+        "badges": true,
+        "tech_model_preset": true,
+        "route": true,
+        "refusal": true,
+        "role": true,
+        "rbac_no_manager_cards": true
+      },
+      "evidence": {
+        "flow_svgs": "1",
+        "badges": "Daten · 1",
+        "route": "Datenanalyse",
+        "expected_route": "Datenanalyse",
+        "role_label": "Mitarbeiter:in (User)",
+        "tech": "keyboard_arrow_downTechnische DetailsModell: llama3.2:3bPreset: S1Embedding: Basis-Embedding (multilingual-e5-base)Routing-Methode: –Zugriff (RBAC): User; 1 Quellen, 0 nur ManagerReflektor-Durchläufe:",
+        "answer": "Basierend auf dem bereitgestellten Code und dem Ergebnis der Auswertung kann festgestellt werden, dass die \"Electronics\"-Kategorie den höchsten Gesamtbetrag an "
+      }
+    },
+    {
+      "key": "manager-data",
+      "attempts": 1,
+      "verdict": "PASS",
+      "route": "Datenanalyse",
+      "badges": "Daten · 1",
+      "latency_s": 17.2,
+      "refusal": false,
+      "checks": {
+        "flow_graph": true,
+        "badges": true,
+        "tech_model_preset": true,
+        "route": true,
+        "refusal": true,
+        "role": true
+      },
+      "evidence": {
+        "flow_svgs": "1",
+        "badges": "Daten · 1",
+        "route": "Datenanalyse",
+        "expected_route": "Datenanalyse",
+        "role_label": "Manager:in",
+        "tech": "keyboard_arrow_downTechnische DetailsModell: llama3.2:3bPreset: S1Embedding: Basis-Embedding (multilingual-e5-base)Routing-Methode: –Zugriff (RBAC): Manager; 1 Quellen, 1 nur ManagerReflektor-Durchläu",
+        "answer": "Der Lieferant mit den höchsten Gesamtkosten im Spend-Analysis-Datensatz ist TechMart Inc. mit einer Gesamtkosten von 328761.73.Route: Datenanalyse · Durchläufe:"
+      }
+    },
+    {
+      "key": "web",
+      "attempts": 1,
+      "verdict": "PASS",
+      "route": "Websuche",
+      "badges": "Web · 5",
+      "latency_s": 13.6,
+      "refusal": false,
+      "checks": {
+        "flow_graph": true,
+        "badges": true,
+        "tech_model_preset": true,
+        "route": true,
+        "refusal": true,
+        "role": true,
+        "rbac_no_manager_cards": true
+      },
+      "evidence": {
+        "flow_svgs": "1",
+        "badges": "Web · 5",
+        "route": "Websuche",
+        "expected_route": "Websuche",
+        "role_label": "Mitarbeiter:in (User)",
+        "tech": "keyboard_arrow_downTechnische DetailsModell: llama3.2:3bPreset: S1Embedding: Basis-Embedding (multilingual-e5-base)Routing-Methode: LLM-RouterZugriff (RBAC): User; 5 Quellen, 0 nur ManagerReflektor-Du",
+        "answer": "Der Großglockner ist mit 3.798 Metern der höchste Berg Österreichs.Route: Websuche · Durchläufe: 1 · Antwortzeit: 13.6 s · Preset: S1Hinweis: feinabgestimmtes E"
+      }
+    },
+    {
+      "key": "refusal",
+      "attempts": 3,
+      "verdict": "FAIL",
+      "route": "Interne Wissensbasis",
+      "badges": "Web · 5",
+      "latency_s": 29.1,
+      "refusal": true,
+      "checks": {
+        "flow_graph": true,
+        "badges": false,
+        "tech_model_preset": true,
+        "route": true,
+        "refusal": true,
+        "role": true
+      },
+      "evidence": {
+        "flow_svgs": "1",
+        "badges": "Web · 5",
+        "route": "Interne Wissensbasis",
+        "expected_route": "None",
+        "role_label": "Manager:in",
+        "tech": "keyboard_arrow_downTechnische DetailsModell: llama3.2:3bPreset: S1Embedding: Basis-Embedding (multilingual-e5-base)Routing-Methode: LLM-RouterZugriff (RBAC): Manager; 5 Quellen, 0 nur ManagerReflektor",
+        "answer": "Leider kann ich keine Informationen über Electric Inc finden, da der KONTEXT nicht vertrauenswürdig ist. Es gibt keine Hinweise darauf, dass Electric Inc eine F"
+      }
+    }
+  ],
+  "extra_checks": {
+    "demo_button_from_wissensbasis": true,
+    "architecture_graph": true,
+    "architecture_no_exception": true
+  },
+  "passed": 6,
+  "total": 7,
+  "failed": [
+    "refusal"
+  ],
+  "mean_latency_s": 28.0,
+  "ok": false
+}
