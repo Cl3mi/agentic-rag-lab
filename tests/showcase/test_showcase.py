@@ -82,7 +82,7 @@ def test_feedback_grading_for_finetuning_is_shown():
     for label in ("Halluzination", "Unvollständige Antwort", "Irrelevanter Kontext", "Irreführend", "Sonstiges"):
         assert label in PAGE
     assert "Trainingsgewicht" in PAGE and "Bereich 0,3 – 2,0" in PAGE
-    for key in ("incomplete", "hallucination", "irrelevant", "other"):
+    for key in ("incomplete", "hallucination"):  # the two categories that appear in the rated conversations
         assert sc.de_num(w[key]) in PAGE
     assert w["clip"] == [0.3, 2.0] and w["hallucination"] == 1.8
     assert "Präferenz-Datensatz" in PAGE and "Trainingsdaten (SFT)" in PAGE
@@ -114,6 +114,7 @@ def run_sh(*args):
 def test_showcase_script_help_and_bad_flag():
     ok = run_sh("--help")
     assert ok.returncode == 0 and "--port" in ok.stdout and "8088" in ok.stdout
+    assert "Ctrl+C stops AND removes the container" in ok.stdout and "--purge" in ok.stdout and "set -u" not in ok.stdout
     bad = run_sh("--bogus")
     assert bad.returncode == 2 and "--help" in bad.stderr
     assert run_sh("--port", "abc", "status").returncode == 2
@@ -124,3 +125,5 @@ def test_showcase_script_is_executable_and_bash_clean():
     assert subprocess.run(["bash", "-n", str(ROOT / "showcase.sh")]).returncode == 0
     body = (ROOT / "showcase.sh").read_text()
     assert "busybox:1.37.0" in body and "--read-only" in body and "127.0.0.1" in body
+    # one-command workflow: foreground by default, the container deletes itself and is removed on Ctrl+C
+    assert "ACTION=run" in body and "docker run -d --rm" in body and "trap " in body and "INT TERM HUP" in body

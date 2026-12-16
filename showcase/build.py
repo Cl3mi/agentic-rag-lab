@@ -204,7 +204,7 @@ td.m{font-family:var(--mono);font-size:11.5px;color:var(--muted)}
 .facts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 22px;margin-top:10px}
 .fact{border-top:1px solid var(--rule);padding-top:6px}
 .fact small{display:block;font:500 10px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
-.fact span{font:400 12.5px var(--mono)}
+.fact span{font:400 12px var(--mono);white-space:nowrap}
 .pcols{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
 .pcard{background:var(--surface);border:1px solid var(--rule);border-top:4px solid var(--c);box-shadow:0 8px 24px rgba(20,33,61,.05);padding:14px 18px}
 .pcard h3{font-size:20px;display:flex;align-items:baseline;gap:10px}.pcard h3 small{font:400 11.5px var(--mono);color:var(--muted)}
@@ -225,7 +225,8 @@ td.m{font-family:var(--mono);font-size:11.5px;color:var(--muted)}
 .pal li small{margin-left:auto;font:400 11px var(--mono);color:var(--muted)}.pal li.cur,.pal li:hover{background:var(--sunken)}
 .pal li em{font:500 11px var(--mono);font-style:normal;color:var(--muted);width:18px}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.compact td{padding:4px 12px}.compact th{padding:5px 12px}
+.compact td{padding:4px 12px}
+.oneline{table-layout:fixed}.oneline td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.compact th{padding:5px 12px}
 """
 
 ICON = {
@@ -392,7 +393,7 @@ def flow_svg() -> str:
         return f'<path d="{d}" fill="none" stroke="{col}" stroke-width="{wd}"{dash} marker-end="url(#a{int(taken)})"/>'
 
     return f"""
-<svg viewBox="0 0 1000 250" width="100%" height="185" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Agenten-Ablauf">
+<svg viewBox="0 0 1000 250" width="100%" height="178" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Agenten-Ablauf">
 <defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto">
 <path d="M0 0L10 5L0 10z" fill="#E85D04"/></marker>
 <marker id="a0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto">
@@ -420,16 +421,16 @@ def s_trace() -> str:
     bars = "".join(f'<div class="bar"><span>{esc(n)}</span><div class="t"><i style="width:{max(ms / top * 100, .6):.1f}%;'
                    f'background:{c}"></i></div><span class="val">{de_int(ms)} ms</span></div>' for (n, ms), c in zip(rows, colors))
     facts = [("Modell", "llama3.2:3b"), ("Preset", "S1"), ("Embedding", "multilingual-e5-base"),
-             ("Routing", "Regeln"), ("Zugriff (RBAC)", "User · 1 Quelle · 0 nur Manager"), ("Retrieval-Score", "0,961 / 0,961")]
+             ("Routing", "Regeln"), ("Zugriff (RBAC)", "User · 1 Quelle"), ("Retrieval-Score", "0,961 / 0,961")]
     fgrid = "".join(f'<div class="fact"><small>{esc(a)}</small><span>{esc(b)}</span></div>' for a, b in facts)
     body = (page_head("Chat", "Krankenstandstage · Entscheidungsweg der letzten Antwort", chat_tabs("trace") + '<span class="btn">Als JSON exportieren</span>')
             + user_msg("How many sick days do employees get per year?")
             + f'''<div class="msg bot">{bot_head("chunk · llama3.2:3b · 6.481 ms", "Interne Wissensbasis", "r-internal")}
 <div class="body" style="padding-bottom:12px"><div class="ans" style="margin:0 0 8px">Mitarbeitende erhalten 10 bezahlte Krankenstandstage pro Jahr. [1]</div>
-<span class="badge">Dokumente · 1</span></div></div>
+<span class="badge">Dokumente · 1</span>{fb_row(up=True, saved=True)}</div></div>
 <div class="card l" style="border-left-color:var(--internal)"><div class="sec" style="margin-bottom:4px"><h3>Agenten-Ablauf</h3></div>{flow_svg()}
 <div style="font-size:12px;color:var(--muted);margin:4px 0 4px">Dauer je Schritt</div>{bars}
-<div class="facts">{fgrid}</div></div>''')
+<div class="facts" style="grid-template-columns:repeat(6,1fr);gap:6px 14px;margin-top:6px">{fgrid}</div></div>''')
     return screen("trace", "chat", ("Chat", "Krankenstandstage · Entscheidungsweg"), body)
 
 
@@ -451,7 +452,7 @@ df = pd.<span class="f">read_csv</span>(<span class="s">"retail_sales_dataset.cs
 result = (df.<span class="f">groupby</span>(<span class="s">"Product Category"</span>)[<span class="s">"Total Amount"</span>]<br>
 &nbsp;&nbsp;&nbsp;&nbsp;.<span class="f">sum</span>().<span class="f">sort_values</span>(ascending=<span class="k">False</span>))</div>
 <table style="max-width:400px"><thead><tr><th>Product Category</th><th style="text-align:right">Total Amount</th></tr></thead><tbody>{trs}</tbody></table>
-{fb_row()}</div></div>''')
+{fb_row(up=True, saved=True)}</div></div>''')
     return screen("data", "chat", ("Chat", "Umsatz je Kategorie"), body)
 
 
@@ -478,7 +479,7 @@ def s_reflector() -> str:
 <div class="ans" style="margin-top:0">Es liegen keine ausreichenden oder widersprüchlichen Daten vor, um diese Frage zuverlässig zu beantworten.</div>
 <div class="warn">Der Reflektor-Agent konnte nach drei Durchläufen keine ausreichend belegte Antwort finden.</div>
 <span class="badge g">Quellen · 0</span><span class="badge g">Läufe · 3</span><span class="badge g">Schritte · 21</span>
-<div style="margin-top:8px">{runs_html}</div>{fb_row()}</div></div>''')
+<div style="margin-top:8px">{runs_html}</div>{fb_row(up=True, saved=True)}</div></div>''')
     return screen("reflector", "chat", ("Chat", "Firmenwagen-Regelung"), page)
 
 
@@ -702,11 +703,13 @@ def s_convs() -> str:
     wr = load_webrag()["feedback_weights"]
     rows = [
         ("offen", "Wie viele Urlaubstage gibt es und kann ich Urlaub übertragen?", "Vollzeitbeschäftigte erhalten 20 …", "chunk", "down", "Unvollständig", wr["incomplete"], "16.12."),
+        ("geprüft", "How many sick days do employees get per year?", "Mitarbeitende erhalten 10 bezahlte Krankenstandstage …", "chunk", "up", "–", None, "16.12."),
+        ("geprüft", "Welche Kategorie hat den höchsten Umsatz?", "Electronics hat mit 156.905 den höchsten …", "chunk", "up", "–", None, "15.12."),
         ("geprüft", "Wie hoch war der Umsatz 2025?", "Electric Inc erzielte 2025 einen Umsatz von 120 Mio. € …", "fact", "down", "Halluzination", wr["hallucination"], "15.12."),
-        ("offen", "Was steht in der E-Mail zum Angebot Stadtwerke Innsbruck?", "Das Angebot umfasst 40 Ladepunkte vom Typ EcoCharge Pro …", "llm", "down", "Irrelevanter Kontext", wr["irrelevant"], "15.12."),
-        ("geprüft", "Gibt es eine Firmenwagen-Regelung?", "Es liegen keine ausreichenden Daten vor …", "chunk", "down", "Sonstiges", wr["other"], "15.12."),
-        ("geprüft", "How many sick days do employees get per year?", "Mitarbeitende erhalten 10 bezahlte Krankenstandstage …", "chunk", "up", "–", None, "14.12."),
-        ("offen", "Welche Kategorie hat den höchsten Umsatz?", "Electronics hat mit 156.905 den höchsten …", "chunk", "up", "–", None, "14.12."),
+        ("geprüft", "Was steht in der E-Mail zum Angebot Stadtwerke Innsbruck?", "Das Angebot umfasst 40 Ladepunkte vom Typ EcoCharge …", "llm", "up", "–", None, "15.12."),
+        ("geprüft", "Wie hoch ist der Großglockner?", "Der Großglockner ist 3.798 m hoch (Websuche) …", "chunk", "up", "–", None, "15.12."),
+        ("offen", "Was wurde im Chat zum Sommerfest geschrieben?", "Das Sommerfest findet am Freitag, 03.07.2026 …", "chunk", "up", "–", None, "14.12."),
+        ("geprüft", "Gibt es eine Firmenwagen-Regelung?", "Es liegen keine ausreichenden Daten vor …", "chunk", "up", "–", None, "14.12."),
     ]
     trs = ""
     for st, q, a, pl, rt, cat, wgt, dt in rows:
@@ -722,8 +725,8 @@ def s_convs() -> str:
     body = (page_head("Konversationen", "Bewertete Antworten prüfen, Trainingsgewichte anpassen und als Präferenzdaten exportieren.",
                       '<span class="btn">Auswahl löschen</span><span class="btn pri">Nach Präferenzdaten exportieren</span>')
             + '<div class="chips" style="margin-bottom:12px"><span class="chip"><b>Status</b>alle</span><span class="chip"><b>Pipeline</b>alle</span>'
-              '<span class="chip"><b>Bewertung</b>👎 4 · 👍 2</span><span class="chip"><b>Gewicht</b>0,3 – 2,0</span></div>'
-            + f'<table><thead><tr><th>Status</th><th>Frage</th><th>Antwort</th><th>Pipeline</th><th>Bewertung</th><th>Kategorie</th><th style="text-align:right">Gewicht</th><th>Datum</th></tr></thead><tbody>{trs}</tbody></table>'
+              '<span class="chip"><b>Bewertung</b>👎 2 · 👍 6</span><span class="chip"><b>Gewicht</b>0,3 – 2,0</span></div>'
+            + f'<table class="oneline"><colgroup><col style="width:8%"><col style="width:25%"><col style="width:25%"><col style="width:7%"><col style="width:9%"><col style="width:12%"><col style="width:6%"><col style="width:8%"></colgroup><thead><tr><th>Status</th><th>Frage</th><th>Antwort</th><th>Pipeline</th><th>Bewertung</th><th>Kategorie</th><th style="text-align:right">Gewicht</th><th>Datum</th></tr></thead><tbody>{trs}</tbody></table>'
             + f'''<div class="card l" style="margin-top:14px;border-left-color:var(--bad)"><div style="display:grid;grid-template-columns:1.4fr 1fr;gap:26px">
 <div><div style="{label_css};margin-bottom:5px">Frage</div><div style="margin-bottom:9px">Wie hoch war der Umsatz 2025?</div>
 <div style="{label_css};margin-bottom:5px">Feedback-Notiz</div>
