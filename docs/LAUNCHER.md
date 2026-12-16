@@ -11,7 +11,7 @@ die Antwort. Alles läuft lokal in Docker, das Sprachmodell läuft über Ollama.
 ## Quickstart
 
 ```bash
-git clone https://github.com/Cl3mi/mci-rag-fork.git && cd mci-rag-fork
+git clone https://github.com/Cl3mi/agentic-rag-lab.git && cd agentic-rag-lab
 ./start.sh
 # danach im Browser: http://localhost:8501
 ```
@@ -131,7 +131,7 @@ nur Docker (ein BusyBox-Container, 4 MB, unter 1 MB RAM):
 **Ein Befehl für Kolleg:innen** (Docker Desktop muss laufen; klont, startet, öffnet den Browser):
 
 ```bash
-git clone --depth 1 -b feat/public-demo-launcher https://github.com/Cl3mi/mci-rag-fork.git && cd mci-rag-fork && ./showcase.sh
+git clone --depth 1 -b feat/public-demo-launcher https://github.com/Cl3mi/agentic-rag-lab.git && cd agentic-rag-lab && ./showcase.sh
 ```
 
 Der Befehl bleibt im Terminal stehen und zeigt `http://localhost:8088`. **Mit Strg+C wird der Container gestoppt und
