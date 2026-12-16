@@ -1,225 +1,369 @@
-# KMU-Wissensassistent (mci-rag-fork)
+<div align="center">
 
-Ein lokaler, agentenbasierter RAG-Assistent über das Wissen einer synthetischen Firma ("Electric Inc"):
-PDFs und Texte, CSV/SQL-Tabellen, E-Mails (GreenMail/Roundcube), Chat (Mattermost) und Websuche (SearXNG).
-Ein Manager-Agent wählt die Route, ein Retrieval-Agent beachtet Rollen (RBAC: User/Manager), ein Reflektor prüft
-die Antwort. Alles läuft lokal in Docker, das Sprachmodell läuft über Ollama. Die Daten sind rein synthetisch.
+<img src="docs/images/logo.svg" alt="KMU Knowledge Assistant logo" width="96" height="96">
 
-## Quickstart
+# KMU Knowledge Assistant
 
-```bash
-git clone https://github.com/Cl3mi/mci-rag-fork.git && cd mci-rag-fork
-./start.sh
-# danach im Browser: http://localhost:8501
+**A local, agent-orchestrated RAG system for knowledge management in small and medium-sized businesses.**
+
+Ask questions across PDFs, spreadsheets, databases, e-mail, team chat and the web. Specialised agents choose the
+right source, access rules decide what each role may see, and a reflector refuses instead of guessing.
+
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Python 3.11](https://img.shields.io/badge/python-3.11-3776AB?logo=python&logoColor=white)](pyproject.toml)
+[![LangGraph](https://img.shields.io/badge/orchestration-LangGraph-1C3C3C)](https://github.com/langchain-ai/langgraph)
+[![Ollama](https://img.shields.io/badge/LLM-Ollama%20(local)-000000)](https://ollama.com)
+[![Streamlit](https://img.shields.io/badge/UI-Streamlit-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io)
+[![Docker Compose](https://img.shields.io/badge/run-Docker%20Compose-2496ED?logo=docker&logoColor=white)](docker-compose.yml)
+[![Local first](https://img.shields.io/badge/data-stays%20local-2F7D4F)](#-security-and-privacy)
+
+[Features](#-features) · [Screenshots](#-screenshots) · [Architecture](#-architecture) · [Results](#-results) ·
+[Getting started](#-getting-started) · [Configuration](#-configuration) · [Development](#-development) ·
+[Limitations](#-known-limitations)
+
+</div>
+
+---
+
+## 📖 Overview
+
+Small companies keep their knowledge scattered over documents, spreadsheets, mailboxes and chat channels. This project is a
+research prototype that makes all of it searchable through one assistant **without sending data to a cloud service**: language
+model, embeddings, reranker, search and tracing all run on your own machine.
+
+The system is built around four ideas:
+
+- **Route before you retrieve.** A manager agent decides whether a question belongs to the internal knowledge base, to a table
+  (answered with generated, sandboxed analysis code) or to the public web.
+- **Access control first.** Roles are enforced *before* retrieval, so restricted content never reaches the prompt.
+- **Verify before you answer.** A relevance grader filters retrieved passages and a reflector checks every answer for
+  groundedness, relevance and completeness, with up to three retries and an honest refusal as the last step.
+- **Measure everything.** A built-in evaluation harness, an LLM judge and a live test run quantify each design decision
+  (chunking, hybrid search, reranking, fine-tuning, agents).
+
+The demo data describes a fictitious company, *Electric Inc*. The user interface is in German.
+
+## ✨ Features
+
+| | Feature | What it does |
+|---|---|---|
+| 🧭 | **Agent orchestration** | A LangGraph pipeline with a manager/router (rules first, LLM as fallback), internal retrieval with relevance grading, a data-analysis agent, a web-search agent, a generator with citations and a reflector. |
+| 📚 | **Heterogeneous sources** | PDF, DOCX, TXT and Markdown files, CSV tables, SQLite databases, IMAP mailboxes and Mattermost channels, plus web search via a local SearXNG instance. |
+| 🔎 | **Hybrid retrieval** | Structure-aware chunking, dense search with `multilingual-e5-base`, BM25, reciprocal-rank fusion and a cross-encoder reranker (`bge-reranker-base`). spaCy adds entity tags to every passage. |
+| 🧮 | **Data analysis instead of guessing** | Questions about tables are answered by LLM-generated pandas code that runs in a layered, best-effort sandbox (AST allow-list, restricted builtins, audit hook, resource limits). |
+| 🔐 | **Role-based access control** | `manager` and `user` roles. First-match rules in `sources.yaml` decide per source; uploads can only *narrow* access. A leak detector is part of the evaluation. |
+| 🔄 | **Incremental synchronisation** | Hash-based diffing detects new, changed and removed sources. A background job re-indexes every five minutes; documents can also be uploaded in the UI. |
+| 🪞 | **Reflector with honest refusal** | Answers are checked for grounding, relevance and completeness. After three failed runs the assistant says so instead of inventing an answer. |
+| 🧬 | **Embedding fine-tuning** | Domain adaptation of `multilingual-e5-base` with MultipleNegativesRanking loss on synthetic question-passage pairs, split by document. |
+| 👍 | **Feedback and tracing** | Thumbs-up/down feedback is stored locally; every agent step is traced in a local Arize Phoenix instance and shown in the UI as a decision path. |
+| 📈 | **Evaluation harness** | 61 test questions in seven categories, eight pipeline configurations, an LLM judge with three-vote majority, retrieval metrics and an interactive live test run. |
+
+## 📸 Screenshots
+
+All screenshots come from the running application with the local `llama3.2:3b` model.
+
+### Grounded answers with sources and a visible decision path
+
+<img src="docs/images/chat-answer.png" alt="Chat answer with route, key figures, citation and source card" width="880">
+
+Each answer shows the chosen route, latency, number of agent steps and reflector runs, the cited sources with access labels
+and retrieval scores, and expandable details.
+
+<img src="docs/images/agent-flow.png" alt="Agent flow graph with step timeline" width="880">
+
+The agent flow highlights the path taken and the duration of every step.
+
+### Analysis of tables, and a reflector that refuses
+
+<table>
+<tr>
+<td width="50%"><img src="docs/images/data-analysis.png" alt="Data analysis route with generated code"></td>
+<td width="50%"><img src="docs/images/reflector.png" alt="Reflector loop ending in a controlled refusal"></td>
+</tr>
+<tr>
+<td align="center"><sub><b>Data-analysis agent:</b> generated pandas code, executed in a sandbox, cited as a source.</sub></td>
+<td align="center"><sub><b>Reflector:</b> three checked runs, then a controlled refusal instead of a hallucination.</sub></td>
+</tr>
+</table>
+
+### Knowledge base and architecture
+
+<table>
+<tr>
+<td width="50%"><img src="docs/images/knowledge-base.png" alt="Knowledge base with upload, sync and role-labelled sources"></td>
+<td width="50%"><img src="docs/images/architecture.png" alt="Architecture page with layers and agent data flow"></td>
+</tr>
+<tr>
+<td align="center"><sub><b>Knowledge base:</b> sources by type, access labels, upload and synchronisation.</sub></td>
+<td align="center"><sub><b>Architecture page:</b> layers from sources to the interface, and the agent data flow.</sub></td>
+</tr>
+</table>
+
+### Evaluation
+
+<table>
+<tr>
+<td width="50%"><img src="docs/images/evaluation-ablation.png" alt="Retrieval ablation R0 to R4"></td>
+<td width="50%"><img src="docs/images/evaluation-system.png" alt="Agent system S0 to S2 per category"></td>
+</tr>
+<tr>
+<td align="center"><sub><b>Retrieval ablation:</b> chunking, hybrid search, reranking and fine-tuning, one step at a time.</sub></td>
+<td align="center"><sub><b>Agent system:</b> prototype (S0) versus agents without (S1) and with reflector (S2).</sub></td>
+</tr>
+</table>
+
+<img src="docs/images/live-test.png" alt="Live test run against the running system" width="880">
+
+The **live test run** sends one question per category through the running system and reports routing, source retrieval,
+refusal behaviour, leaks and latency without needing an LLM judge.
+
+## 🧱 Architecture
+
+```mermaid
+flowchart LR
+    UI["Streamlit UI<br/>role + preset"] --> M{"Manager agent<br/>rules, then LLM"}
+    M -->|internal| R["Retrieval agent<br/>hybrid search, rerank, grader"]
+    M -->|tables| D["Data-analysis agent<br/>pandas in a sandbox"]
+    M -->|public| W["Web-search agent<br/>SearXNG"]
+    R --> G["Generator<br/>Ollama LLM, citations"]
+    D --> G
+    W --> G
+    G --> F{"Reflector<br/>max. 3 runs"}
+    F -->|grounded and complete| A["Answer with sources"]
+    F -->|rewrite query| R
+    F -->|still unsupported| X["Honest refusal"]
 ```
 
-Der erste Start dauert 10-30 Minuten (siehe unten), `./start.sh` öffnet den Browser selbst (`--no-open` verhindert das).
+```mermaid
+flowchart LR
+    S1["Files<br/>PDF, DOCX, TXT, MD"] --> C
+    S2["Tables<br/>CSV, SQLite"] --> C
+    S3["Mail<br/>IMAP"] --> C
+    S4["Chat<br/>Mattermost"] --> C
+    C["Connectors<br/>hash-based sync"] --> K["Chunking<br/>fixed or structure-aware"]
+    K --> E["Embeddings<br/>e5 base or fine-tuned"]
+    E --> I[("Vector index<br/>FAISS + BM25")]
+    I --> RB["RBAC filter<br/>sources.yaml"]
+    RB --> RR["Fusion + reranker"]
+```
 
-## Voraussetzungen
+### Agents
 
-| Was | Anforderung |
+| Agent | Responsibility | Technique |
+|---|---|---|
+| **Manager** | Chooses the route: internal knowledge, data analysis or web | Keyword/regex rules first, LLM classification as fallback |
+| **Retrieval** | Finds passages the current role may see and keeps the relevant ones | Dense + BM25, reciprocal-rank fusion, cross-encoder reranking, LLM relevance grader |
+| **Data analysis** | Answers questions about CSV and SQLite data | LLM-written pandas/SQL in a layered sandbox; the code is shown to the user |
+| **Web search** | Answers public-knowledge questions | Local SearXNG metasearch, results cited with URLs |
+| **Generator** | Writes the answer with numbered citations | Local LLM through Ollama |
+| **Reflector** | Checks grounding, relevance and completeness; rewrites the query or refuses | Up to three runs, then a controlled refusal |
+
+### Pipeline presets
+
+The same code runs in eight configurations, so every design decision can be measured in isolation.
+
+| Preset | Chunking | Retrieval | Rerank | Embedding | Agents |
+|---|---|---|:-:|---|---|
+| **R0** | fixed | dense | – | base | – |
+| **R1** | structure-aware | dense | – | base | – |
+| **R2** | structure-aware | hybrid | – | base | – |
+| **R3** | structure-aware | hybrid | ✓ | base | – |
+| **R4** | structure-aware | hybrid | ✓ | fine-tuned | – |
+| **S0** | fixed | dense (PDF only) | – | base | prototype baseline |
+| **S1** | structure-aware | hybrid | ✓ | fine-tuned¹ | manager, retrieval, data, web |
+| **S2** | structure-aware | hybrid | ✓ | fine-tuned¹ | S1 plus reflector |
+
+¹ Falls back to the base embedding when the fine-tuned model is not installed (the UI then says so).
+
+## 📊 Results
+
+Measured on the 61-question test set (65 evaluated items including change scenarios) with `llama3.2:3b` as the generator and
+`qwen2.5:7b` as the judge. The full data is in [`results/final/`](results/final/).
+
+**Retrieval ablation** (internal questions):
+
+| Preset | Recall@5 | MRR | nDCG@5 | Correct (judge) |
+|---|--:|--:|--:|--:|
+| R0 fixed chunks, dense | 0.801 | 0.762 | 0.760 | 54.1 % |
+| R1 structure-aware chunks | 0.787 | 0.793 | 0.766 | 59.0 % |
+| R2 + hybrid (BM25) | 0.773 | 0.769 | 0.750 | 59.0 % |
+| R3 + reranker | 0.752 | 0.706 | 0.705 | 62.3 % |
+| **R4 + fine-tuned embedding** | **0.816** | 0.738 | 0.746 | **65.6 %** |
+
+**Agent system:** prototype S0 reaches 41.0 % correct answers, S1 39.3 % and S2 36.1 %. The agents add capabilities the baseline
+lacks (tables, web, mail and chat, refusals) but, with a 3B model, **do not beat the simple baseline on overall correctness**:
+routing accuracy is only 50.8 % and the reflector sometimes rejects acceptable answers. No configuration leaked restricted
+content in the test set (0.0 % leak rate; a test set is evidence, not proof).
+
+**Fine-tuning:** on held-out documents, chunk Recall@1 rose from 0.647 to 0.863 (n = 51 synthetic questions, so treat it as a
+tendency).
+
+## 🚀 Getting started
+
+### Prerequisites
+
+| Requirement | Notes |
 |---|---|
-| System | macOS (Apple Silicon, siehe "Bekannte Grenzen") oder Linux |
-| Docker | Docker Desktop >= 4.30 mit Compose >= 2.24 (die Mac-Override-Datei nutzt `!reset`) |
-| Arbeitsspeicher | **>= 12 GB für Docker** freigeben (Docker Desktop > Settings > Resources) |
-| Festplatte | ca. 15 GB frei |
-| Netz | Internet beim ersten Start (Images, Modelle) und für die Websuche |
+| **Docker** with **Compose v2** | Runs the whole stack |
+| **~16 GB RAM, ~25 GB free disk** | Images, models and indexes |
+| **NVIDIA GPU** (recommended) | With the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/). Tested on a 6 GB GTX 1660 Super |
+| Internet on first run | Downloads the LLM and about 2 GB of embedding and reranker models; afterwards everything runs offline (except web search) |
+| [`uv`](https://docs.astral.sh/uv/) and Python 3.11 | Only for local development, tests, evaluation and fine-tuning |
 
-`./start.sh` prüft diese Punkte (Docker erreichbar, 12 GB RAM, 15 GB Platz, freie Ports) und nennt bei einem
-Fehler Ursache und Abhilfe.
-
-**GPU oder CPU:** `./start.sh` erkennt automatisch, ob eine NVIDIA-GPU samt Docker-NVIDIA-Runtime
-(nvidia-container-toolkit) nutzbar ist, und startet dann im GPU-Modus, sonst auf der CPU. Erzwingen:
-`./start.sh --gpu` (bricht mit Hinweis ab, wenn keine nutzbare NVIDIA-Runtime da ist) oder `./start.sh --cpu`; beide
-zusammen sind nicht erlaubt. Das Standardmodell hängt vom Modus ab: CPU und GPU ab 8 GB VRAM `qwen2.5:7b`, GPU mit
-weniger VRAM `llama3.2:3b`. Ein `--model` oder ein vorhandenes `LLM_MODEL` in `.env` hat immer Vorrang. Die
-Ressourcen-Limits (`docker-compose.limits.yml`) gelten in beiden Modi; nur im CPU-Modus kommt
-`docker-compose.mac.yml` dazu (Ollama-CPU-Limit, Mattermost als amd64). `./stop.sh` funktioniert in beiden Modi.
-
-**Ressourcen:** `./start.sh` begrenzt den Stack, damit der Rechner bedienbar bleibt: Ollama bekommt die Hälfte der
-CPU-Kerne der Docker-VM (mindestens 2, nur im CPU-Modus) und je nach Modell 4 GB (3B) oder 8 GB (7B) RAM, die App 2 CPUs / 4 GB,
-Mattermost 3 GB; Ollama bearbeitet immer nur eine Anfrage und hält nur ein Modell geladen. Anpassbar über
-`OLLAMA_CPUS`, `OLLAMA_MEM_LIMIT`, `APP_CPUS`, `APP_MEM_LIMIT`, `MATTERMOST_MEM_LIMIT`. Der erste Index-Lauf ist
-trotzdem CPU-intensiv; Docker Desktop sollte nicht mehr als etwa 3/4 des Macs zugewiesen bekommen.
-
-## Was beim ersten Start passiert
-
-1. `.env` wird aus `example.env` erzeugt (nur wenn sie fehlt, nie überschrieben).
-2. Docker-Images werden gebaut/geladen, Ollama lädt das Chat-Modell `qwen2.5:7b` (ca. 4,7 GB).
-3. Mattermost wird gestartet (auf Apple Silicon emuliert, der erste Start kann mehrere Minuten dauern), danach
-   werden E-Mails, Chat-Nachrichten und Dokumente geladen (Seed).
-4. Die Wissensbasis wird indexiert; dabei werden die Embedding- und Reranker-Modelle von Hugging Face geladen.
-
-Zeitbedarf beim ersten Start: ca. 10-30 Minuten bei guter Verbindung. Spätere Starts: Sekunden, alles ist
-zwischengespeichert; der Seed wird nicht wiederholt.
-
-## Die Demo benutzen
-
-**Demo-Fragen:** In der Seitenleiste stehen sieben Buttons. Ein Klick wechselt die Rolle und stellt die Frage:
-
-| Button | Rolle | Erwartete Route |
-|---|---|---|
-| 📄 Dokument (PDF) | User | intern |
-| ✉️ E-Mail-Thread | User | intern |
-| 💬 Mattermost-Chat | User | intern |
-| 📊 Datenanalyse (CSV) | User | Datenanalyse |
-| 🔒 Manager-Daten (Spend) | Manager | Datenanalyse |
-| 🌐 Websuche | User | Web |
-| 🚫 Nicht beantwortbar | Manager | keine (Ablehnung) |
-
-**Unter jeder Antwort:**
-
-- **Quellen-Badges:** je Datenquelle ein Chip mit Anzahl (Dokumente, Daten, E-Mail, Chat, Web).
-- **Agenten-Ablauf** (aufgeklappt): Diagramm Manager -> Retrieval/Relevanzprüfung bzw. Data-Analysis bzw.
-  Web-Search -> Generator -> Reflektor -> Antwort oder Abbruch. Besuchte Knoten sind farbig, dazu die Dauer je Schritt.
-- **Technische Details** (zugeklappt): Modell, Preset, Embedding, Routing-Methode (Regeln oder LLM), Zugriff (RBAC)
-  mit Zahl der Manager-only-Quellen, Reflektor-Durchläufe, Gesamtlatenz, Retrieval-Score (min/max).
-
-**Weiteres:** Rolle wechseln (Mitarbeiter:in / Manager:in) in der Seitenleiste; die Seite **Architektur**
-zeigt das Gesamtdiagramm und die Agenten. **Expertenmodus** (Schalter) erlaubt die Wahl eines Presets: R0-R3
-(Retrieval-Ablation), S0 (Prototyp), S1 (Agenten ohne Reflektor, **Standard der Demo**, gesetzt über `DEFAULT_PRESET=S1` in `.env`), S2 (vollständiges System
-mit Reflektor). R4 braucht
-das feinabgestimmte Embedding-Modell `models/e5-electric-ft`, das nicht mitgeliefert wird; Presets, die es
-brauchen, werden dann ausgeblendet. S1/S2 laufen ohne dieses Modell mit dem Basis-Embedding
-(`multilingual-e5-base`).
-
-**Weitere Dienste** (nur auf `127.0.0.1`):
-
-| Dienst | URL | Zugang |
-|---|---|---|
-| Roundcube (Webmail) | http://localhost:8082 | `wissen@electric-inc.local` / `wissen` |
-| Mattermost | http://localhost:8065 | `admin` / `Admin-Passw0rd!`; Seed-Nutzer (z. B. `walter`) / `Electric-Inc-2026!` |
-| Phoenix (Traces) | http://localhost:6006 | ohne Login |
-
-## Screenshot-Tour (für den Bericht)
-
-Der Knopf **🎬 Screenshot-Tour starten** in der Seitenleiste führt in **14 Haltepunkten** durch alle Kernfunktionen. An
-jedem Haltepunkt bereitet die App die Ansicht vor (Seite, Rolle, Preset, Frage), wartet, bis die Antwort fertig ist
-(Status „Bereit für Screenshot“) und zeigt oben ein Banner mit Titel, Fortschrittsleiste, **Screenshot-Checkliste** und
-einer **fertigen Bildunterschrift** zum Kopieren. Dann den Screenshot aufnehmen und mit **Weiter →** fortfahren.
-
-| # | Haltepunkt | Zeigt |
-|---|---|---|
-| 1 | Systemarchitektur | Schichten von den Datenquellen bis zur Oberfläche, Agenten-Datenfluss, Agententabelle |
-| 2 | Wissensbasis (Manager) | heterogene Quellen (PDF, CSV, SQL, Mail, Chat) mit Zugriffsabzeichen |
-| 3-5 | Interne Route: PDF, E-Mail, Chat | hybrides Retrieval + Reranking, Relevanzprüfung, Quellenkarten, Agenten-Ablauf, Zeitleiste |
-| 6-7 | Datenanalyse, Manager-Daten | generierter pandas-Code in der Sandbox, rollenabhängige Tabellen |
-| 8 | Zugriffsschutz (RBAC) | dieselbe Frage als User: keine Informationen für Unbefugte |
-| 9 | Websuche | Route Web über die lokale SearXNG-Instanz |
-| 10 | Reflektor-Schleife (S2) | bis zu drei Durchläufe, kontrollierter Abbruch statt Halluzination |
-| 11-12 | Evaluation | Retrieval-Ablation R0-R4, Agentensystem S0-S2 mit ehrlicher Einordnung |
-| 13 | Live-Testlauf | automatischer Lauf über den Testsatz: Routing, Recall@5, Ablehnung, RBAC-Leaks, Latenz |
-| 14 | Abbildungsverzeichnis | alle Bildunterschriften als Textblock oder Datei |
-
-**Fokus-Modus** (Schalter im Banner) blendet Seitenleiste und Kopfzeile aus, damit der Inhalt bildfüllend aufgenommen
-werden kann. Die Seite **Evaluation** zeigt die Ergebnisse der Offline-Evaluation (`results/final`) und enthält einen
-**Live-Testlauf** gegen das laufende System (ohne LLM-Judge: Routing, Quellen-Retrieval, Ablehnung, RBAC, Latenz).
-Fertige Beispielbilder aus einem Lauf auf einer NVIDIA-GPU liegen in [`results/tour-gallery/`](results/tour-gallery/), der
-Nachweis in [`docs/TOUR_VERIFICATION.md`](docs/TOUR_VERIFICATION.md).
-
-## Statische Bildseite (ohne Backend)
-
-Für ruhige, reproduzierbare Screenshots gibt es eine rein statische Seite im Look der echten Anwendung (Seitenleiste mit
-Navigation, Kopfzeile, Seitentitel) mit elf Bildschirmen: Chat mit Feedback-Bewertung für das Feintuning, Entscheidungsweg,
-Datenanalyse, Reflektor-Schleife, Wissensbasis, Zugriff & Rollen, Pipeline-Vergleich (Chunk, Fact, LLM), Evaluation,
-Antwortqualität und Trainingsdaten, Konversationen mit Trainingsgewichten, Architektur. Sie braucht weder LLM noch Stack,
-nur Docker (ein BusyBox-Container, 4 MB, unter 1 MB RAM):
-
-**Ein Befehl für Kolleg:innen** (Docker Desktop muss laufen; klont, startet, öffnet den Browser):
+### Installation
 
 ```bash
-git clone --depth 1 -b feat/public-demo-launcher https://github.com/Cl3mi/mci-rag-fork.git && cd mci-rag-fork && ./showcase.sh
+git clone https://github.com/Cl3mi/mci-rag-fork.git
+cd mci-rag-fork
+
+cp example.env .env                                        # defaults work out of the box
+make up                                                    # build and start all services
+make seed                                                  # load demo mail, chat messages and documents
+docker compose exec app python -m kmu_rag.ingestion.sync   # build the indexes (first run downloads models)
 ```
 
-Der Befehl bleibt im Terminal stehen und zeigt `http://localhost:8088`. **Mit Strg+C wird der Container gestoppt und
-gelöscht**; es bleibt nichts zurück (außer dem 4-MB-Image `busybox`, entfernbar mit `./showcase.sh stop --purge`).
+Open **http://localhost:8501**. The first answer after a cold start can take a while because the models are loaded.
+
+> **No NVIDIA GPU (for example macOS)?** Before `make up`, run
+> `export COMPOSE_FILE=docker-compose.yml:docker-compose.limits.yml:docker-compose.mac.yml`.
+> The override removes the GPU reservation and caps CPU and memory. Generation then runs on the CPU and is much slower;
+> `LLM_MODEL=llama3.2:3b` is the sensible choice. The Mattermost image is amd64-only and runs emulated on Apple silicon.
+
+Stop the stack with `make down`. GreenMail keeps mail in memory, so after a restart run `make seed` and the sync command again.
+More operations notes, including troubleshooting, are in the [runbook](docs/RUNBOOK.md) (German).
+
+### Services
+
+| Service | URL | Purpose |
+|---|---|---|
+| Knowledge assistant (Streamlit) | http://localhost:8501 | Chat, knowledge base, architecture, evaluation, feedback |
+| Arize Phoenix | http://localhost:6006 | Traces of every agent step |
+| Roundcube | http://localhost:8082 | Webmail for the demo mailbox (`wissen@electric-inc.local` / `wissen`) |
+| Mattermost | http://localhost:8065 | Demo team chat |
+| SearXNG | http://localhost:8080 | Local metasearch for the web agent |
+| Ollama | http://localhost:11435 | Language models |
+
+All ports are bound to `127.0.0.1` only.
+
+### First steps in the app
+
+1. **Pick a role** in the sidebar: *Mitarbeiter:in (User)* or *Manager:in*.
+2. **Ask a question.** Try `How many sick days do employees get per year?` (documents), `Which product category has the highest
+   total revenue in the retail sales data?` (table analysis) or `Wie hoch ist der Großglockner?` (web).
+3. **Open the details:** sources, agent flow and the decision path show how the answer came about.
+4. **Check access control:** as *Manager* ask `What was Electric Inc's total revenue in 2025?`, then switch to *User* and ask
+   again. The restricted report is neither cited nor leaked.
+5. **Tune the pipeline:** switch on *Expertenmodus* to choose a preset (R0 to S2).
+6. **Change knowledge:** upload a file on the *Wissensbasis* page and synchronise, or run
+   `make scenario ACTION=apply NAME=pdf-update` (also `mail-correction`, `chat-edit`) and ask the affected question again.
+7. **Give feedback** with 👍 / 👎 and review it on the *Feedback* page.
+8. **Run the live test** on the *Evaluation* page to see routing, retrieval, refusals and leaks for your current preset.
+
+## 🔧 Configuration
+
+Settings live in `.env` (copy `example.env`). The most important ones:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `LLM_MODEL` | `llama3.2:3b` | Generation model, pulled automatically by Ollama |
+| `JUDGE_MODEL` | `qwen2.5:7b` | Model for the offline LLM judge |
+| `DEFAULT_PRESET` | `S1` | Pipeline used when no preset is chosen (`R0`–`R4`, `S0`–`S2`; the code default is `S2`) |
+| `EMBED_MODEL_BASE` | `intfloat/multilingual-e5-base` | Base embedding model |
+| `EMBED_MODEL_FINETUNED` | `models/e5-electric-ft` | Fine-tuned model (created by `make finetune`) |
+| `RERANKER_MODEL` | `BAAI/bge-reranker-base` | Cross-encoder reranker |
+| `SYNC_INTERVAL_S` | `300` | Background synchronisation interval |
+| `PHOENIX_COLLECTOR_ENDPOINT` | *(set by Compose)* | Where traces are sent; keep it local |
+| `IMAP_*`, `MATTERMOST_*`, `SEARXNG_URL` | demo values | Connector endpoints and credentials |
+
+Access rules are plain YAML in [`sources.yaml`](sources.yaml): the first matching rule wins, otherwise the default applies.
+
+```yaml
+default: [manager, user]
+rules:
+  - match: "file:Report_25.pdf"
+    roles: [manager]
+  - match: "mail:Management/*"
+    roles: [manager]
+```
+
+## 🧪 Development
 
 ```bash
-./showcase.sh                 # im Vordergrund: starten, Browser öffnen, Strg+C stoppt und löscht den Container
-./showcase.sh start           # im Hintergrund (der Container löscht sich beim Stoppen selbst)
-./showcase.sh stop            # Container stoppen und löschen
-./showcase.sh --port 8099     # anderer Port
+make install     # create the Python 3.11 environment with uv
+make test        # unit tests (no Docker or Ollama needed, about a minute)
+make app         # run Streamlit locally against the Docker services
+make eval        # full evaluation: R0-R4 and S0-S2, pulls the judge model first
+make finetune    # generate pairs, fine-tune the embedding, evaluate, re-index
+make eval-smoke  # tiny end-to-end check of the evaluation harness
 ```
 
-Die Seite verhält sich wie eine Ein-Seiten-Anwendung: Seitenleiste und Kopfzeile bleiben stehen, ein Klick auf einen Eintrag
-(oder auf eine Konversation unter „Chat“) tauscht den Inhalt. Per Tastatur: Pfeiltasten links/rechts oder `j`/`k` blättern,
-`1`–`9` und `0` springen direkt, `⌘K` (bzw. `Strg+K`) öffnet die Schnellsuche. Die Adresszeile bleibt bei
-`localhost:8088`, ein Neuladen springt zur zuletzt gezeigten Ansicht zurück. Das Browserfenster sollte mindestens etwa
-780 px hoch sein. Die Zahlen stammen aus
-`results/final`, `data/` und einem Schnappschuss der web-rag-Datenbank (`showcase/data/webrag_results.json`); neu erzeugen mit
-`python3 showcase/build.py`. `showcase/dist/index.html` ist eine einzelne, vollständig eigenständige Datei (Schriften
-eingebettet). Die Konversationszeilen und Zugriffsprotokolle sind beispielhaft, die Gewichte folgen den echten Regeln.
+When your shell has LangSmith keys set, prefix local commands so nothing leaves the machine:
+`LANGSMITH_TRACING=false LANGCHAIN_TRACING_V2=false PYTHONPATH=app:. uv run pytest -q`.
 
-## Tipps für Screenshots
+<details>
+<summary><b>Project structure</b></summary>
 
-- Browserfenster breit (ca. 1400 px oder mehr), die Seite nutzt `layout="wide"`.
-- Nach der Antwort **Agenten-Ablauf** offen lassen (ist Standard) und bei Bedarf **Technische Details** aufklappen.
-- Seite **Architektur** für das Gesamtbild.
-- Gute Motive: "Dokument (PDF)" (einfache interne Route), "Datenanalyse (CSV)" (Route Datenanalyse, Code im
-  Entscheidungsweg), "Websuche" (Route Web), "Nicht beantwortbar" (läuft automatisch auf S2: der Reflektor prüft bis zu dreimal und bricht dann mit einer Ablehnung ab, das dauert auf der CPU einige Minuten),
-  "Manager-Daten" (Rolle Manager).
-- Phoenix (Port 6006) zeigt die Spans je Agentenschritt.
-
-## Erwartete Geschwindigkeit
-
-Ohne GPU läuft das 7B-Modell auf der CPU. Pro Frage sind mehrere LLM-Aufrufe nötig (Routing, Generierung,
-Reflektor), daher dauert eine Antwort zehn bis einige zehn Sekunden bis mehrere Minuten; die erste Frage nach dem
-Start ist am langsamsten. Schneller, aber mit schwächerem Routing: `./start.sh --model llama3.2:3b`.
-Diese Zeiten sind eine Erwartung, auf Apple Silicon vom Autor nicht gemessen.
-
-## Befehle
-
-```bash
-./start.sh --help          # alle Optionen: --gpu, --cpu, --model NAME, --reset, --yes, --no-open, --dry-run
-./stop.sh                  # stoppt den Stack, Daten bleiben
-./start.sh --reset         # löscht Container-Daten und var/, beginnt neu (fragt nach; --yes überspringt)
-docker compose -f docker-compose.yml logs -f app
+```text
+app/kmu_rag/
+├── agents/        LangGraph nodes: manager, retrieval, data analysis, web search, generator, reflector
+├── connectors/    files, CSV, SQLite, IMAP, Mattermost
+├── ingestion/     chunking, embeddings, NER, hash-diff sync, uploads, index store
+├── retrieval/     BM25, reciprocal-rank fusion, reranker, retrieve()
+├── sandbox/       layered, best-effort sandbox for generated pandas/SQL
+├── eval/          test set, metrics, LLM judge, harness, live test run, reports
+├── finetune/      pair generation, training, evaluation of the embedding model
+├── ui/            Streamlit app: chat, knowledge base, architecture, evaluation, feedback
+├── access.py      role-based access policy (sources.yaml)
+└── answer.py      single entry point used by the UI and the evaluation
+seed/              synthetic Electric Inc. data: documents, mails, chat, change scenarios
+docker/            service configuration (SearXNG)
+results/final/     committed evaluation results, charts and fine-tuning metrics
+docs/              runbook, report draft, images
+tests/             unit and integration tests (fakes instead of live services)
 ```
 
-## Fehlerbehebung
+</details>
 
-| Problem | Abhilfe |
+## 🔐 Security and privacy
+
+- **Local by design.** Model, embeddings, reranker, search and traces run on your machine. External tracing is forced off in
+  the containers, and web search goes only through your own SearXNG.
+- **Enforced before retrieval.** Restricted sources are filtered out before any text reaches the prompt. Uploads cannot widen
+  access, and only managers may delete uploads or see the full synchronisation report.
+- **Sandboxed code.** Generated analysis code passes an AST allow-list, runs in an isolated interpreter with restricted
+  builtins, an audit hook and resource limits. This is defence in depth, **not** a hardened security boundary.
+- **Demo credentials are public.** The values in `example.env` are for local use only. Ports are bound to `127.0.0.1`.
+
+## 🚧 Known limitations
+
+- **No authentication in the UI.** The role is chosen in the sidebar. Put a real identity layer in front before any shared use.
+- **Small local models.** With a 3B model the agent system is not more accurate than the baseline overall; routing and the
+  reflector are the weak points. A larger model should improve this, but it has not been measured here.
+- **Evidence is limited.** 61 test questions, a single run per configuration and a synthetic corpus. The fine-tuning gain is
+  measured on 51 synthetic questions.
+- **Phoenix has no authentication** and stores prompts and retrieved context, including restricted content.
+- **German UI and demo data.** The test set and prompts mix German and English.
+
+## 📚 Documentation
+
+| Document | Content |
 |---|---|
-| "Docker nicht erreichbar" | Docker Desktop starten und warten, bis es läuft |
-| Zu wenig RAM | Docker Desktop > Settings > Resources > Memory auf mindestens 12 GB |
-| Port belegt | Anderen Port wählen, z. B. `APP_PORT=8601 ./start.sh`. Variablen: `APP_PORT`, `MATTERMOST_PORT`, `SEARXNG_PORT`, `PHOENIX_PORT`, `ROUNDCUBE_PORT`, `OLLAMA_PORT`, `GREENMAIL_SMTP_PORT`, `GREENMAIL_IMAP_PORT` |
-| Mattermost startet langsam | Auf Apple Silicon wird es emuliert; der erste Start kann mehrere Minuten dauern, einfach warten |
-| Modell-Download abgebrochen | `./start.sh` erneut ausführen |
-| Mail-/Chat-Fragen ohne Treffer | `./start.sh` erneut ausführen (Seed ist idempotent, danach wird neu synchronisiert) |
+| [`docs/RUNBOOK.md`](docs/RUNBOOK.md) | Setup, demo script, operations and troubleshooting (German) |
+| [`docs/Endbericht_Entwurf.md`](docs/Endbericht_Entwurf.md) | Project report draft with methodology and results (German) |
+| [`results/final/`](results/final/) | Evaluation rows, judgments, tables and charts |
+| [`docs/superpowers/specs/`](docs/superpowers/specs/) | Design specifications |
 
-Details zum Betrieb (Evaluation, Szenarien, Entwicklung): [docs/RUNBOOK.md](docs/RUNBOOK.md). Das RUNBOOK
-beschreibt den Entwicklungsrechner (Linux mit NVIDIA-GPU, `make`-Ziele), nicht den Demo-Start.
+## 🤝 Contributing
 
-## Bekannte Grenzen
+Issues and pull requests are welcome. Please run `make test` before submitting and keep new behaviour covered by tests
+(the suite uses fakes, so it needs neither Docker nor a model).
 
-- **Nur eine Demo.** Die UI hat keine Authentifizierung; die Rolle (User/Manager) wird einfach in der
-  Seitenleiste gewählt.
-- Die Demo-Passwörter stehen in `example.env` und sind öffentlich. Phoenix hat keine Authentifizierung.
-  Dienste sind nur an `127.0.0.1` gebunden; setze den Stack nicht ungeschützt ins Netz.
-- Die Code-Sandbox der Datenanalyse ist Prototyp-Niveau, kein gehärteter Sicherheitsrahmen.
-- **Demo-Preset S1:** Mit `llama3.2:3b` lehnte der Reflektor von S2 in der Browser-Prüfung (`docs/DEMO_VERIFICATION.md`) korrekte Antworten auf die PDF-, Mail- und Web-Demofragen dreimal in Folge ab; S1 beantwortete sie. Deshalb ist S1 der Demo-Standard. S2 bleibt im Expertenmodus wählbar.
-- **Genauigkeit:** Mit kleinen lokalen Modellen (3B-7B) ist das Agentensystem nicht genauer als die Baseline.
-  In `results/final/summary.csv` (65 Fragen): Prototyp S0 `correct_rate` 0,410, volles System S2 0,361;
-  die reine Retrieval-Pipeline R4 erreicht 0,656. Diese Zahlen wurden mit dem feinabgestimmten Embedding-Modell
-  auf dem Entwicklungsrechner gemessen, das ein frischer Klon nicht enthält. Einordnung in
-  [docs/Endbericht_Entwurf.md](docs/Endbericht_Entwurf.md) (Kapitel 3 Evaluation, Kapitel 5 Diskussion).
-- **Apple Silicon ist nicht getestet.** Der Pfad (emuliertes Mattermost, Docker-Desktop-Speicherprüfung,
-  CPU-Geschwindigkeit) wurde vom Autor nicht auf echter Apple-Hardware ausgeführt; entwickelt und getestet wurde
-  auf Linux mit NVIDIA-GPU.
-- Auf der CPU ist das 7B-Modell langsam (siehe oben).
+## 📄 License
 
-## Projektstruktur, Tests, Lizenz
-
-- `app/kmu_rag/`: Agenten, Retrieval, Ingestion, Sandbox, Evaluation und Streamlit-UI (`ui/`)
-- `seed/`: synthetische Daten und Seed-Skripte (Mail, Chat, Dokumente, CSV)
-- `scripts/`: Launcher-Bibliothek (`launcher/`), Screenshot- und UI-Prüfskripte
-- `results/final/`: Evaluationsergebnisse; `docs/`: Runbook und Endbericht-Entwurf
-- `docker-compose.yml` (Basis), `docker-compose.limits.yml` (Ressourcen-Limits, beide Modi) und `docker-compose.mac.yml` (CPU-Override ohne NVIDIA-Reservierung)
-
-Tests (ohne Docker und Ollama):
-
-```bash
-LANGSMITH_TRACING=false LANGCHAIN_TRACING_V2=false PYTHONPATH=app:. uv run pytest -q
-```
-
-Lizenz: [MIT](LICENSE).
+[MIT](LICENSE) © 2026 Cl3mi. The project started as a fork of
+[Io1211/rap-app](https://github.com/Io1211/rap-app); preset S0 reproduces that prototype's behaviour as a baseline. It builds on
+[LangGraph](https://github.com/langchain-ai/langgraph), [Ollama](https://ollama.com),
+[sentence-transformers](https://www.sbert.net), [FAISS](https://github.com/facebookresearch/faiss),
+[spaCy](https://spacy.io), [Streamlit](https://streamlit.io), [SearXNG](https://github.com/searxng/searxng),
+[Arize Phoenix](https://github.com/Arize-ai/phoenix), [GreenMail](https://greenmail-mail-test.github.io/greenmail/),
+[Roundcube](https://roundcube.net) and [Mattermost](https://mattermost.com).
