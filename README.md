@@ -117,6 +117,22 @@ werden kann. Die Seite **Evaluation** zeigt die Ergebnisse der Offline-Evaluatio
 Fertige Beispielbilder aus einem Lauf auf einer NVIDIA-GPU liegen in [`results/tour-gallery/`](results/tour-gallery/), der
 Nachweis in [`docs/TOUR_VERIFICATION.md`](docs/TOUR_VERIFICATION.md).
 
+## Statische Bildseite (ohne Backend)
+
+Für ruhige, reproduzierbare Screenshots gibt es eine rein statische Seite mit sieben Komponenten (Antwort mit Quelle,
+Agenten-Ablauf, Wissensbasis, Datenanalyse, Rollenvergleich, Reflektor-Schleife, Evaluation). Sie braucht weder LLM noch
+Stack, nur Docker (ein BusyBox-Container, 4 MB, unter 1 MB RAM):
+
+```bash
+./showcase.sh                 # http://localhost:8088 (anderer Port: ./showcase.sh --port 8099)
+./showcase.sh stop
+```
+
+Jede Komponente steht mittig in einer eigenen, sehr hohen leeren Fläche; nach dem Scrollen ist immer genau eine im
+Bild. Das Browserfenster sollte mindestens etwa 760 px hoch sein (sonst mit `⌘ -` verkleinern). Die Zahlen stammen aus
+`results/final` und `data/`; neu erzeugen mit `python3 showcase/build.py`. `showcase/dist/index.html` ist eine einzelne,
+vollständig eigenständige Datei (Schriften eingebettet) und lässt sich auch direkt weitergeben.
+
 ## Tipps für Screenshots
 
 - Browserfenster breit (ca. 1400 px oder mehr), die Seite nutzt `layout="wide"`.
