@@ -125,9 +125,20 @@ Datenanalyse, Reflektor-Schleife, Wissensbasis, Zugriff & Rollen, Pipeline-Vergl
 Antwortqualität und Trainingsdaten, Konversationen mit Trainingsgewichten, Architektur. Sie braucht weder LLM noch Stack,
 nur Docker (ein BusyBox-Container, 4 MB, unter 1 MB RAM):
 
+**Ein Befehl für Kolleg:innen** (Docker Desktop muss laufen; klont, startet, öffnet den Browser):
+
 ```bash
-./showcase.sh                 # http://localhost:8088 (anderer Port: ./showcase.sh --port 8099)
-./showcase.sh stop
+git clone --depth 1 -b feat/public-demo-launcher https://github.com/Cl3mi/mci-rag-fork.git && cd mci-rag-fork && ./showcase.sh
+```
+
+Der Befehl bleibt im Terminal stehen und zeigt `http://localhost:8088`. **Mit Strg+C wird der Container gestoppt und
+gelöscht**; es bleibt nichts zurück (außer dem 4-MB-Image `busybox`, entfernbar mit `./showcase.sh stop --purge`).
+
+```bash
+./showcase.sh                 # im Vordergrund: starten, Browser öffnen, Strg+C stoppt und löscht den Container
+./showcase.sh start           # im Hintergrund (der Container löscht sich beim Stoppen selbst)
+./showcase.sh stop            # Container stoppen und löschen
+./showcase.sh --port 8099     # anderer Port
 ```
 
 Die Seite verhält sich wie eine Ein-Seiten-Anwendung: Seitenleiste und Kopfzeile bleiben stehen, ein Klick auf einen Eintrag
