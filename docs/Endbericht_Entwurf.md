@@ -372,7 +372,7 @@ die hier verwendeten 6 GB nötig, damit ein größeres Modell ohne CPU-Auslageru
 
 ## Anhang A: Reproduzierbarkeit
 
-Alle Ergebnisse dieses Berichts wurden mit dem Repository `mci-rag-fork` erzeugt. Die Schritte zum Aufsetzen der
+Alle Ergebnisse dieses Berichts wurden mit dem Repository `agentic-rag-lab` erzeugt. Die Schritte zum Aufsetzen der
 Umgebung, zum Ausführen der Evaluation und zum Erzeugen der Screenshots sind in `docs/RUNBOOK.md` beschrieben. Die
 Rohdaten der Evaluation liegen in `results/final/` (`rows.jsonl`, `judgments.jsonl`, `summary.csv`, `tables.md`).
 Sämtliche Zahlen in diesem Bericht werden mit `scripts/fill_report.py` direkt aus diesen Dateien eingesetzt.

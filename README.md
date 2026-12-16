@@ -217,8 +217,8 @@ tendency).
 ### Installation
 
 ```bash
-git clone https://github.com/Cl3mi/mci-rag-fork.git
-cd mci-rag-fork
+git clone https://github.com/Cl3mi/agentic-rag-lab.git
+cd agentic-rag-lab
 
 cp example.env .env                                        # defaults work out of the box
 make up                                                    # build and start all services
