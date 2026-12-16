@@ -360,8 +360,7 @@ Issues and pull requests are welcome. Please run `make test` before submitting a
 
 ## 📄 License
 
-[MIT](LICENSE) © 2026 Cl3mi. The project started as a fork of
-[Io1211/rap-app](https://github.com/Io1211/rap-app); preset S0 reproduces that prototype's behaviour as a baseline. It builds on
+[MIT](LICENSE) © 2026 Cl3mi. Preset S0 reproduces the behaviour of the earlier prototype as a baseline. The project builds on
 [LangGraph](https://github.com/langchain-ai/langgraph), [Ollama](https://ollama.com),
 [sentence-transformers](https://www.sbert.net), [FAISS](https://github.com/facebookresearch/faiss),
 [spaCy](https://spacy.io), [Streamlit](https://streamlit.io), [SearXNG](https://github.com/searxng/searxng),
