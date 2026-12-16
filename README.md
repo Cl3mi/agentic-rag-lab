@@ -9,6 +9,8 @@
 Ask questions across PDFs, spreadsheets, databases, e-mail, team chat and the web. Specialised agents choose the
 right source, access rules decide what each role may see, and a reflector refuses instead of guessing.
 
+<sub>Much of the functionality and many of the findings in this project build on [rag-arena](https://github.com/Cl3mi/rag-arena), the author's earlier RAG evaluation lab. See [Origins](#-origins).</sub>
+
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Python 3.11](https://img.shields.io/badge/python-3.11-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![LangGraph](https://img.shields.io/badge/orchestration-LangGraph-1C3C3C)](https://github.com/langchain-ai/langgraph)
