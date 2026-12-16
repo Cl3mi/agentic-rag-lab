@@ -80,21 +80,26 @@ CSS = """
 --serif:'Fraunces',Georgia,'Times New Roman',serif;--sans:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
 --mono:'IBM Plex Mono',ui-monospace,'SF Mono',Menlo,monospace;}
 *{box-sizing:border-box}
-html{scroll-snap-type:y mandatory;scrollbar-width:none;background:var(--paper)}
-html::-webkit-scrollbar{display:none}
+html,body{height:100%;overflow:hidden}
 body{margin:0;font-family:var(--sans);color:var(--ink);font-size:14.5px;line-height:1.5;background:var(--paper);}
-.stage{height:100vh;scroll-snap-align:start;scroll-snap-stop:always}
-.gap{height:70vh;background:var(--paper)}
-.screen{height:100%;display:grid;grid-template-columns:236px 1fr;background:var(--paper);overflow:hidden}
-.side{background:var(--navy);color:#C9D2E3;display:flex;flex-direction:column;padding:22px 0 16px;min-width:0}
-.brand{padding:0 22px 20px;border-bottom:1px solid rgba(255,255,255,.08)}
-.brand b{display:block;font:600 19px/1.15 var(--serif);color:#fff;letter-spacing:-.01em}
-.brand span{display:block;margin-top:5px;font:500 10px var(--sans);letter-spacing:.16em;text-transform:uppercase;color:#E85D04}
+.app{height:100vh;display:grid;grid-template-columns:236px 1fr;background:var(--paper);overflow:hidden}
+.view{display:none}.view.on{display:block;animation:vin .16s ease-out}
+@keyframes vin{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+.side{background:linear-gradient(180deg,#17264B 0%,#101B33 100%);color:#C9D2E3;display:flex;flex-direction:column;padding:20px 0 16px;min-width:0;overflow:hidden}
+.brand{padding:0 20px 18px;border-bottom:1px solid rgba(255,255,255,.08);display:flex;gap:12px;align-items:center}
+.brand .mk{width:34px;height:34px;flex:none}
+.brand b{display:block;font:600 17px/1.15 var(--serif);color:#fff;letter-spacing:-.01em}
+.brand span{display:block;margin-top:4px;font:500 9.5px var(--sans);letter-spacing:.16em;text-transform:uppercase;color:#E85D04}
 .navgrp{padding:16px 12px 0}
 .navgrp small{display:block;padding:0 10px 7px;font:500 10px var(--sans);letter-spacing:.15em;text-transform:uppercase;color:#7F8FB0}
-.nav{display:flex;align-items:center;gap:11px;padding:8px 10px;margin:1px 0;color:#C9D2E3;font-size:14px;border-left:3px solid transparent}
+.nav{display:flex;align-items:center;gap:11px;padding:8px 10px;margin:1px 0;color:#C9D2E3;font-size:14px;border-left:3px solid transparent;cursor:pointer;border-radius:0 7px 7px 0;transition:background .12s,color .12s}
+.nav:hover{background:rgba(255,255,255,.05);color:#fff}
+.conv{display:flex;align-items:center;gap:9px;padding:5px 10px 5px 24px;margin:0;color:#9FB0CF;font-size:12.5px;cursor:pointer;border-left:3px solid transparent;transition:color .12s,background .12s}
+.conv i{width:6px;height:6px;border-radius:50%;background:#51648C;flex:none}.conv:hover{color:#fff;background:rgba(255,255,255,.04)}
+.conv.on{color:#fff;background:rgba(255,255,255,.07)}.conv.on i{background:var(--accent)}
+.convs-t{padding:8px 10px 3px 24px;font:500 9.5px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:#6C7EA3}
 .nav svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
-.nav.on{background:rgba(255,255,255,.08);color:#fff;border-left-color:var(--accent);font-weight:500}
+.nav.on{background:linear-gradient(90deg,rgba(232,93,4,.18),rgba(255,255,255,.06));color:#fff;border-left-color:var(--accent);font-weight:500}
 .nav.on svg{opacity:1;stroke:#FFB77A}
 .nav em{margin-left:auto;font:500 10.5px var(--mono);font-style:normal;background:rgba(255,255,255,.1);padding:1px 7px;border-radius:9px;color:#DDE4F2}
 .sidefoot{margin-top:auto;padding:14px 22px 0;border-top:1px solid rgba(255,255,255,.08);font-size:12.5px}
@@ -107,18 +112,23 @@ body{margin:0;font-family:var(--sans);color:var(--ink);font-size:14.5px;line-hei
 .top{display:flex;align-items:center;gap:18px;padding:0 36px;background:var(--surface);border-bottom:1px solid var(--rule)}
 .crumb{font-size:13.5px;color:var(--muted);white-space:nowrap}.crumb b{color:var(--ink);font-weight:500}
 .crumb i{font-style:normal;margin:0 8px;color:#B9B2A5}
-.search{margin-left:auto;display:flex;align-items:center;gap:9px;width:290px;border:1px solid var(--rule);background:var(--paper);padding:7px 12px;color:#8793A8;font-size:13px}
+.search{margin-left:auto;display:flex;align-items:center;gap:9px;width:290px;border:1px solid var(--rule);background:var(--paper);padding:7px 12px;color:#8793A8;font-size:13px;cursor:pointer;transition:border-color .12s,box-shadow .12s}
+.search:hover{border-color:#C9C2B5;box-shadow:0 0 0 3px rgba(20,33,61,.05)}
+.ib{position:relative;width:32px;height:32px;display:grid;place-items:center;color:#5C6B80;border:1px solid transparent;cursor:pointer}
+.ib:hover{border-color:var(--rule);background:var(--paper)}.ib svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.ib u{position:absolute;top:6px;right:7px;width:7px;height:7px;border-radius:50%;background:var(--accent);border:2px solid #fff;box-sizing:content-box}
 .search svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8}
 .search kbd{margin-left:auto;font:400 11px var(--mono);border:1px solid var(--rule);padding:0 5px;background:var(--surface)}
 .tpill{display:flex;align-items:center;gap:7px;font:400 12px var(--mono);color:var(--muted);border:1px solid var(--rule);padding:5px 10px;background:var(--surface);white-space:nowrap}
 .tpill i{width:7px;height:7px;border-radius:50%;background:#34D399;display:inline-block}
 .role{display:flex;align-items:center;gap:8px;font:500 12px var(--sans);color:var(--ink);white-space:nowrap}
 .role b{width:26px;height:26px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font:600 10.5px var(--sans)}
-.main{padding:18px 40px 0;overflow:hidden;min-height:0}
+.main{padding:18px 40px 0;overflow:hidden;min-height:0;background-image:radial-gradient(rgba(20,33,61,.075) 1px,transparent 1px);background-size:22px 22px}
 .ph{display:flex;align-items:flex-end;gap:20px;margin-bottom:14px}
 .ph h1{font-size:27px;line-height:1.1;margin:0}.ph p{margin:4px 0 0;color:var(--muted);font-size:13.5px;max-width:780px}
 .ph .acts{margin-left:auto;display:flex;gap:10px}
-.btn{display:inline-flex;align-items:center;gap:7px;border:1px solid #C9C2B5;background:var(--surface);padding:7px 14px;font:500 13px var(--sans);color:var(--ink);white-space:nowrap}
+.btn{display:inline-flex;align-items:center;gap:7px;border:1px solid #C9C2B5;background:var(--surface);padding:7px 14px;font:500 13px var(--sans);color:var(--ink);white-space:nowrap;cursor:pointer;transition:border-color .12s,box-shadow .12s,background .12s}
+.btn:hover{border-color:var(--ink);box-shadow:0 2px 6px rgba(20,33,61,.1)}.btn.pri:hover{background:#CF5203;border-color:#CF5203}
 .btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
 .btn.sm{padding:4px 11px;font-size:12px}
 h1,h2,h3{font-family:var(--serif);font-weight:600;margin:0;letter-spacing:-.01em}
@@ -126,6 +136,7 @@ h1,h2,h3{font-family:var(--serif);font-weight:600;margin:0;letter-spacing:-.01em
 .chip{border:1px solid var(--rule);background:var(--surface);padding:3px 10px;font:400 12px var(--mono);}
 .chip b{font:500 10px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-right:8px}
 .card{background:var(--surface);border:1px solid var(--rule);box-shadow:0 1px 2px rgba(20,33,61,.04),0 8px 24px rgba(20,33,61,.05);padding:16px 20px}
+.card,.pcard,.kpi{transition:box-shadow .15s,transform .15s}.pcard:hover,.kpi:hover{transform:translateY(-1px);box-shadow:0 12px 30px rgba(20,33,61,.1)}
 .card.l{border-left:4px solid var(--accent)}
 .route{display:inline-flex;align-items:center;gap:8px;color:#fff;font:500 11.5px var(--sans);padding:4px 10px;letter-spacing:.02em}
 .route:before{content:"";width:6px;height:6px;border-radius:50%;background:#fff;opacity:.9}
@@ -162,6 +173,8 @@ td.m{font-family:var(--mono);font-size:11.5px;color:var(--muted)}
 .srcline{font-size:12.5px;color:var(--muted);display:flex;gap:10px;align-items:center;margin-top:6px}
 .srcline b{font:500 11px var(--mono);color:var(--internal)}
 .fb{display:flex;align-items:center;gap:8px;margin-top:9px;padding-top:8px;border-top:1px solid var(--rule)}
+.tabs{display:inline-flex;border:1px solid #C9C2B5;background:var(--surface)}.tabs b{padding:6px 15px;font:500 12.5px var(--sans);color:var(--muted);cursor:pointer;border-right:1px solid #C9C2B5;transition:background .12s,color .12s}
+.tabs b:last-child{border-right:0}.tabs b:hover{color:var(--ink);background:var(--paper)}.tabs b.on{background:var(--navy);color:#fff}
 .th{width:32px;height:30px;border:1px solid #C9C2B5;background:var(--surface);display:grid;place-items:center;color:#7C8799}
 .th svg{width:16px;height:16px;fill:currentColor}
 .th.up{background:#E4F2EC;border-color:#9BCBB0;color:var(--ok)}.th.down{background:#FDECEA;border-color:#E3A9A3;color:var(--bad)}
@@ -203,6 +216,15 @@ td.m{font-family:var(--mono);font-size:11.5px;color:var(--muted)}
 .pdesc{font-size:11.5px;color:var(--muted);margin-top:6px;padding-top:6px;border-top:1px solid var(--rule);line-height:1.4}
 .matrix td.c{text-align:center;font-size:15px}.ok-c{color:var(--ok)}.no-c{color:var(--bad)}
 .log td{font-size:12.5px}
+.pal{position:fixed;inset:0;background:rgba(16,27,51,.42);display:flex;justify-content:center;align-items:flex-start;padding-top:14vh;z-index:10}
+.pal[hidden]{display:none}
+.pal .box{width:min(560px,92vw);background:var(--surface);border:1px solid var(--rule);box-shadow:0 24px 70px rgba(16,27,51,.35)}
+.pal input{width:100%;border:0;border-bottom:1px solid var(--rule);padding:15px 18px;font:400 15px var(--sans);outline:0;color:var(--ink);background:var(--surface)}
+.pal ul{list-style:none;margin:0;padding:6px;max-height:64vh;overflow:auto}
+.pal li{display:flex;align-items:center;gap:12px;padding:9px 12px;font-size:14px;cursor:pointer;color:var(--ink)}
+.pal li small{margin-left:auto;font:400 11px var(--mono);color:var(--muted)}.pal li.cur,.pal li:hover{background:var(--sunken)}
+.pal li em{font:500 11px var(--mono);font-style:normal;color:var(--muted);width:18px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .compact td{padding:4px 12px}.compact th{padding:5px 12px}
 """
 
@@ -230,28 +252,55 @@ NAV = [
     ("Training", [("list", "convs", "Konversationen", "15")]),
     ("System", [("shield", "access", "Zugriff & Rollen", ""), ("layers", "arch", "Architektur", "")]),
 ]
+# recent conversations listed under "Chat": (label, view id, view ids that count as this conversation)
+CONVERSATIONS = [("Krankenstandstage", "chat", "chat trace"), ("Umsatz je Kategorie", "data", "data"),
+                 ("Firmenwagen-Regelung", "reflector", "reflector")]
+# every view: id, label shown in the quick switcher
+VIEWS = [("chat", "Chat · Krankenstandstage"), ("trace", "Chat · Entscheidungsweg"), ("data", "Chat · Umsatz je Kategorie"),
+         ("reflector", "Chat · Firmenwagen-Regelung"), ("knowledge", "Wissensbasis"), ("pipelines", "Pipeline-Vergleich"),
+         ("eval", "Evaluation"), ("quality", "Antwortqualität"), ("convs", "Konversationen"),
+         ("access", "Zugriff & Rollen"), ("arch", "Architektur")]
+LOGO = ('<svg class="mk" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="8" fill="#0B1probe"/>'
+        '<circle cx="17" cy="17" r="8.5" fill="none" stroke="#E85D04" stroke-width="2.6"/><circle cx="17" cy="17" r="3" fill="#FFB77A"/></svg>'
+        ).replace("#0B1probe", "#0D1730")
 
 
-def sidebar(active: str, role_name: str) -> str:
+def sidebar(role_name: str) -> str:
     groups = ""
     for title, items in NAV:
-        links = "".join(
-            f'<div class="nav{" on" if key == active else ""}">{icon(ic)}<span>{esc(label)}</span>'
-            f'{f"<em>{esc(n)}</em>" if n else ""}</div>' for ic, key, label, n in items)
+        links = ""
+        for ic, key, label, n in items:
+            links += (f'<div class="nav" data-go="{key}" data-nav="{key}" role="button" tabindex="0">{icon(ic)}<span>{esc(label)}</span>'
+                      f'{f"<em>{esc(n)}</em>" if n else ""}</div>')
+            if key == "chat":
+                links += '<div class="convs-t">Zuletzt</div>' + "".join(
+                    f'<div class="conv" data-go="{vid}" data-views="{views}" role="button" tabindex="0"><i></i>{esc(lab)}</div>'
+                    for lab, vid, views in CONVERSATIONS)
         groups += f'<div class="navgrp"><small>{esc(title)}</small>{links}</div>'
-    return (f'<aside class="side"><div class="brand"><b>KMU-Wissensassistent</b><span>Research Prototype</span></div>'
+    return (f'<aside class="side"><div class="brand">{LOGO}<div><b>KMU-Wissensassistent</b><span>Research Prototype</span></div></div>'
             f'{groups}<div class="sidefoot"><div class="u"><div class="av2">MK</div><div>Dr. M. Keller'
             f'<small>{esc(role_name)} · Electric Inc</small></div></div>'
             f'<div class="st"><i></i>Ollama · llama3.2:3b</div></div></aside>')
 
 
-def screen(active: str, crumb: tuple[str, str], body: str, role_name: str = "Manager:in") -> str:
-    top = (f'<div class="top"><div class="crumb">{esc(crumb[0])}<i>›</i><b>{esc(crumb[1])}</b></div>'
-           f'<div class="search">{icon("search")}Fragen, Quellen, Konversationen …<kbd>⌘K</kbd></div>'
-           f'<div class="tpill"><i></i>Index synchronisiert</div>'
-           f'<div class="role"><b>MK</b>{esc(role_name)}</div></div>')
-    return (f'<section class="stage"><div class="screen">{sidebar(active, role_name)}'
-            f'<div class="mainwrap">{top}<main class="main">{body}</main></div></div></section><div class="gap"></div>')
+def topbar(role_name: str) -> str:
+    bell = '<svg viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/></svg>'
+    help_ = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.7 9.6a2.4 2.4 0 1 1 3.4 2.2c-.7.4-1.1.9-1.1 1.7M12 16.6v.1"/></svg>'
+    return (f'<div class="top"><div class="crumb"><span id="crA">Chat</span><i>›</i><b id="crB">Konversation 24</b></div>'
+            f'<div class="search" id="open-pal" role="button" tabindex="0">{icon("search")}Fragen, Quellen, Konversationen …<kbd>⌘K</kbd></div>'
+            f'<div class="ib" title="Benachrichtigungen">{bell}<u></u></div><div class="ib" title="Hilfe">{help_}</div>'
+            f'<div class="tpill"><i></i>Index synchronisiert</div>'
+            f'<div class="role"><b>MK</b>{esc(role_name)}</div></div>')
+
+
+def screen(vid: str, nav: str, crumb: tuple[str, str], body: str) -> str:
+    return (f'<section class="view" data-view="{vid}" data-nav="{nav}" data-crumb="{esc(crumb[0])}|{esc(crumb[1])}">{body}</section>')
+
+
+def chat_tabs(active: str) -> str:
+    return ('<span class="tabs"><b data-go="chat" class="tab{a}" role="button" tabindex="0">Konversation</b>'
+            '<b data-go="trace" class="tab{b}" role="button" tabindex="0">Entscheidungsweg</b></span>'
+            ).format(a=" on" if active == "chat" else "", b=" on" if active == "trace" else "")
 
 
 def page_head(title: str, sub: str, actions: str = "") -> str:
@@ -308,7 +357,7 @@ def s_chat() -> str:
     wr = load_webrag()["feedback_weights"]
     cats = "".join(f'<span class="cat{" on" if k == "incomplete" else ""}">{esc(lab)}</span>' for k, lab in CATEGORIES)
     body = (page_head("Chat", "Fragen an die Wissensbasis: Agenten wählen Quelle, prüfen Belege und begründen jede Antwort.",
-                      '<span class="btn">Neue Konversation</span>')
+                      chat_tabs("chat") + '<span class="btn">Neue Konversation</span>')
             + controls("Chunk")
             + user_msg("How many sick days do employees get per year?")
             + f'''<div class="msg bot">{bot_head("chunk · llama3.2:3b · 6.481 ms", "Interne Wissensbasis", "r-internal")}
@@ -324,7 +373,7 @@ aufeinanderfolgenden Fehltag ist ein ärztliches Attest nötig. [1]</div>
 <div class="ta">Übertrag von bis zu 5 Tagen und die Antragsfrist von vier Wochen fehlen in der Antwort.</div>
 <div style="display:flex;align-items:center;gap:14px">{weight_widget(wr["incomplete"])}<span style="margin-left:auto" class="btn pri sm">Absenden</span><span class="btn sm">Verwerfen</span></div></div>
 </div></div>''')
-    return screen("chat", ("Chat", "Konversation 24"), body)
+    return screen("chat", "chat", ("Chat", "Krankenstandstage"), body)
 
 
 def flow_svg() -> str:
@@ -373,7 +422,7 @@ def s_trace() -> str:
     facts = [("Modell", "llama3.2:3b"), ("Preset", "S1"), ("Embedding", "multilingual-e5-base"),
              ("Routing", "Regeln"), ("Zugriff (RBAC)", "User · 1 Quelle · 0 nur Manager"), ("Retrieval-Score", "0,961 / 0,961")]
     fgrid = "".join(f'<div class="fact"><small>{esc(a)}</small><span>{esc(b)}</span></div>' for a, b in facts)
-    body = (page_head("Chat", "Konversation 24 · Entscheidungsweg der letzten Antwort", '<span class="btn">Als JSON exportieren</span>')
+    body = (page_head("Chat", "Krankenstandstage · Entscheidungsweg der letzten Antwort", chat_tabs("trace") + '<span class="btn">Als JSON exportieren</span>')
             + user_msg("How many sick days do employees get per year?")
             + f'''<div class="msg bot">{bot_head("chunk · llama3.2:3b · 6.481 ms", "Interne Wissensbasis", "r-internal")}
 <div class="body" style="padding-bottom:12px"><div class="ans" style="margin:0 0 8px">Mitarbeitende erhalten 10 bezahlte Krankenstandstage pro Jahr. [1]</div>
@@ -381,7 +430,7 @@ def s_trace() -> str:
 <div class="card l" style="border-left-color:var(--internal)"><div class="sec" style="margin-bottom:4px"><h3>Agenten-Ablauf</h3></div>{flow_svg()}
 <div style="font-size:12px;color:var(--muted);margin:4px 0 4px">Dauer je Schritt</div>{bars}
 <div class="facts">{fgrid}</div></div>''')
-    return screen("chat", ("Chat", "Konversation 24"), body)
+    return screen("trace", "chat", ("Chat", "Krankenstandstage · Entscheidungsweg"), body)
 
 
 def s_data() -> str:
@@ -403,7 +452,7 @@ result = (df.<span class="f">groupby</span>(<span class="s">"Product Category"</
 &nbsp;&nbsp;&nbsp;&nbsp;.<span class="f">sum</span>().<span class="f">sort_values</span>(ascending=<span class="k">False</span>))</div>
 <table style="max-width:400px"><thead><tr><th>Product Category</th><th style="text-align:right">Total Amount</th></tr></thead><tbody>{trs}</tbody></table>
 {fb_row()}</div></div>''')
-    return screen("chat", ("Chat", "Konversation 25"), body)
+    return screen("data", "chat", ("Chat", "Umsatz je Kategorie"), body)
 
 
 def s_reflector() -> str:
@@ -430,7 +479,7 @@ def s_reflector() -> str:
 <div class="warn">Der Reflektor-Agent konnte nach drei Durchläufen keine ausreichend belegte Antwort finden.</div>
 <span class="badge g">Quellen · 0</span><span class="badge g">Läufe · 3</span><span class="badge g">Schritte · 21</span>
 <div style="margin-top:8px">{runs_html}</div>{fb_row()}</div></div>''')
-    return screen("chat", ("Chat", "Konversation 26"), page)
+    return screen("reflector", "chat", ("Chat", "Firmenwagen-Regelung"), page)
 
 
 def s_knowledge() -> str:
@@ -456,7 +505,7 @@ def s_knowledge() -> str:
                     ("Quelltypen", "5", "PDF · CSV · SQL · Mail · Chat"), ("Letzte Synchronisation", "22:08", "14.12.2026 · alle 5 Min.")])
             + '<div class="sec"><h3>Indexierte Quellen</h3></div>'
             + f'<table><thead><tr><th>Typ</th><th>Titel</th><th>Zugriff</th><th style="text-align:right">Abschnitte</th><th>Quelle</th></tr></thead><tbody>{body_rows}</tbody></table>')
-    return screen("knowledge", ("Wissensbasis", "Quellen"), body)
+    return screen("knowledge", "knowledge", ("Wissensbasis", "Quellen"), body)
 
 
 def s_access() -> str:
@@ -487,7 +536,7 @@ def s_access() -> str:
             + f'<table class="matrix"><thead><tr><th>Quelle / Muster</th><th>Typ</th><th style="text-align:center">Manager</th><th style="text-align:center">User</th><th>Beschreibung</th></tr></thead><tbody>{rtr}</tbody></table>'
             + '<div class="sec" style="margin-top:18px"><h3>Letzte Zugriffsentscheidungen</h3></div>'
             + f'<table class="log"><thead><tr><th>Zeit</th><th>Rolle</th><th>Frage</th><th>Entscheidung</th></tr></thead><tbody>{ltr}</tbody></table>')
-    return screen("access", ("System", "Zugriff & Rollen"), body)
+    return screen("access", "access", ("System", "Zugriff & Rollen"), body)
 
 
 def qtable(w: dict) -> str:
@@ -549,7 +598,7 @@ def s_pipelines() -> str:
             + '<div class="sec" style="margin:10px 0 6px"><h3>Aufschlüsselung je Testfrage</h3></div>'
             + qtable(w)
             + '<p style="font-size:12px;color:var(--muted);margin:6px 0 0">★ = bester Wert. Sieben Testfragen je Pipeline: Unterschiede sind klein und nicht statistisch belastbar.</p>')
-    return screen("pipelines", ("Analyse", "Pipeline-Vergleich"), body)
+    return screen("pipelines", "pipelines", ("Analyse", "Pipeline-Vergleich"), body)
 
 
 def s_eval() -> str:
@@ -604,7 +653,7 @@ def s_eval() -> str:
 Modellen erreicht S2 die Korrektheit des Prototyps S0 nicht.</p></div></div>'''
             + '<table style="margin-top:14px"><thead><tr><th>Preset</th><th>Technik</th><th style="text-align:right">Recall@5</th><th style="text-align:right">MRR</th><th style="text-align:right">nDCG@5</th><th style="text-align:right">Korrektheit</th><th style="text-align:right">Δ Korrektheit</th></tr></thead>'
             + f'<tbody>{trs}</tbody></table>')
-    return screen("eval", ("Analyse", "Evaluation"), body)
+    return screen("eval", "eval", ("Analyse", "Evaluation"), body)
 
 
 def s_quality() -> str:
@@ -646,7 +695,7 @@ def s_quality() -> str:
             + '<div><div class="sec"><h3>Präferenz-Datensatz</h3></div>'
             + f'<div class="chips" style="margin-bottom:8px"><span class="chip"><b>LLM-Judge</b>{pref["llm_judge"]}</span><span class="chip"><b>Nutzerfeedback</b>{pref["user"]}</span><span class="chip"><b>Ø Qualität</b>{de_num(pref["avg_quality"])}</span></div>'
             + f'<table><thead><tr><th>Pipeline</th><th>Frage</th><th style="text-align:right">Qualität</th><th style="text-align:right">Gewicht</th><th>Label</th><th>Fehlerart</th></tr></thead><tbody>{srows}</tbody></table></div></div>')
-    return screen("quality", ("Analyse", "Antwortqualität"), body)
+    return screen("quality", "quality", ("Analyse", "Antwortqualität"), body)
 
 
 def s_convs() -> str:
@@ -683,7 +732,7 @@ def s_convs() -> str:
 {weight_widget(wr["hallucination"], "Gewicht")}
 <div style="font-size:12px;color:var(--muted);margin-top:10px">Basis Halluzination 1,8 · Häufigkeitsfaktor ×1,0–1,3 für seltene Kategorien · hart begrenzt auf [0,3; 2,0]</div>
 <div style="margin-top:10px;display:flex;gap:8px"><span class="btn pri sm">Speichern</span><span class="btn sm">Als geprüft markieren</span></div></div></div></div>''')
-    return screen("convs", ("Training", "Konversationen"), body)
+    return screen("convs", "convs", ("Training", "Konversationen"), body)
 
 
 def s_arch() -> str:
@@ -706,14 +755,70 @@ def s_arch() -> str:
             + kpis([("Agenten", "6", "Manager bis Reflektor"), ("Pipelines", "R0–R4 · S0–S2", "8 Konfigurationen"),
                     ("Betrieb", "lokal", "Ollama · Docker"), ("Tracing", "Phoenix", "Spans je Agentenschritt")])
             + f'<div class="card" style="padding:6px 20px 10px">{rows}</div>')
-    return screen("arch", ("System", "Architektur"), body)
+    return screen("arch", "arch", ("System", "Architektur"), body)
 
 
-SCREENS = [s_chat, s_trace, s_data, s_reflector, s_knowledge, s_access, s_pipelines, s_eval, s_quality, s_convs, s_arch]
+SCREENS = [s_chat, s_trace, s_data, s_reflector, s_knowledge, s_pipelines, s_eval, s_quality, s_convs, s_access, s_arch]
+
+
+JS = """
+(function(){
+var views=[].slice.call(document.querySelectorAll('.view')),ids=views.map(function(v){return v.getAttribute('data-view')}),cur=0;
+var cA=document.getElementById('crA'),cB=document.getElementById('crB'),pal=document.getElementById('pal'),inp=document.getElementById('pal-q'),
+items=[].slice.call(document.querySelectorAll('#pal li')),sel=0;
+function show(id){var i=ids.indexOf(id);if(i<0)return;cur=i;
+ views.forEach(function(v,k){v.classList.toggle('on',k===i)});
+ var v=views[i],nav=v.getAttribute('data-nav');
+ [].forEach.call(document.querySelectorAll('.nav'),function(el){el.classList.toggle('on',el.getAttribute('data-nav')===nav)});
+ [].forEach.call(document.querySelectorAll('.conv'),function(el){el.classList.toggle('on',(' '+el.getAttribute('data-views')+' ').indexOf(' '+id+' ')>-1)});
+ [].forEach.call(v.querySelectorAll('.tab'),function(el){el.classList.toggle('on',el.getAttribute('data-go')===id)});
+ var c=v.getAttribute('data-crumb').split('|');cA.textContent=c[0];cB.textContent=c[1];
+ try{sessionStorage.setItem('kmu-view',id)}catch(e){}}
+function closePal(){pal.hidden=true}
+function openPal(){pal.hidden=false;inp.value='';filter();inp.focus()}
+function filter(){var q=inp.value.toLowerCase(),first=-1;items.forEach(function(li,k){var ok=li.textContent.toLowerCase().indexOf(q)>-1;li.style.display=ok?'':'none';if(ok&&first<0)first=k});mark(first<0?0:first)}
+function mark(k){sel=k;items.forEach(function(li,j){li.classList.toggle('cur',j===k)})}
+function visible(){return items.filter(function(li){return li.style.display!=='none'})}
+document.addEventListener('click',function(e){
+ var g=e.target.closest('[data-go]');if(g&&!e.target.closest('#pal')){show(g.getAttribute('data-go'));return}
+ if(e.target.closest('#open-pal')){openPal();return}
+ var li=e.target.closest('#pal li');if(li){show(li.getAttribute('data-go'));closePal();return}
+ if(e.target===pal)closePal()});
+document.addEventListener('keydown',function(e){
+ if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();pal.hidden?openPal():closePal();return}
+ if(!pal.hidden){var vis=visible(),at=vis.indexOf(items[sel]);
+  if(e.key==='Escape'){closePal()}
+  else if(e.key==='ArrowDown'){e.preventDefault();if(vis.length)mark(items.indexOf(vis[Math.min(at+1,vis.length-1)]))}
+  else if(e.key==='ArrowUp'){e.preventDefault();if(vis.length)mark(items.indexOf(vis[Math.max(at-1,0)]))}
+  else if(e.key==='Enter'){if(vis.length){show(items[sel].getAttribute('data-go'));closePal()}}
+  return}
+ if(e.key==='Enter'||e.key===' '){var t=e.target.closest&&e.target.closest('[data-go]');if(t){e.preventDefault();show(t.getAttribute('data-go'));return}}
+ if(e.target.tagName==='INPUT')return;
+ var k=e.key;
+ if(k==='ArrowRight'||k==='PageDown'||k==='j')show(ids[(cur+1)%ids.length]);
+ else if(k==='ArrowLeft'||k==='PageUp'||k==='k')show(ids[(cur-1+ids.length)%ids.length]);
+ else if(k==='Home')show(ids[0]);else if(k==='End')show(ids[ids.length-1]);
+ else if(/^[1-9]$/.test(k))show(ids[+k-1]);
+ else if(k==='0')show(ids[9])});
+inp.addEventListener('input',filter);
+var start='chat';try{start=sessionStorage.getItem('kmu-view')||'chat'}catch(e){}
+show(ids.indexOf(start)>-1?start:'chat');
+})();
+"""
+
+
+def palette() -> str:
+    lis = "".join(f'<li data-go="{vid}"><em>{i + 1 if i < 9 else ("0" if i == 9 else "")}</em>{esc(lab)}</li>'
+                  for i, (vid, lab) in enumerate(VIEWS))
+    return (f'<div class="pal" id="pal" hidden><div class="box"><input id="pal-q" placeholder="Gehe zu …" autocomplete="off" '
+            f'spellcheck="false"><ul>{lis}</ul></div></div>')
 
 
 def build() -> str:
-    body = "".join(fn() for fn in SCREENS)
+    views = "".join(fn() for fn in SCREENS)
+    role = "Manager:in"
+    body = (f'<div class="app">{sidebar(role)}<div class="mainwrap">{topbar(role)}<main class="main">{views}</main></div></div>'
+            f'{palette()}<script>{JS}</script>')
     icon_uri = ("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' "
                 "rx='7' fill='%2314213D'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23E85D04'/%3E%3C/svg%3E")
     return (f'<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,'

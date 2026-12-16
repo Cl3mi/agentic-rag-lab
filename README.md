@@ -130,8 +130,11 @@ nur Docker (ein BusyBox-Container, 4 MB, unter 1 MB RAM):
 ./showcase.sh stop
 ```
 
-Jeder Bildschirm füllt das Fenster genau und rastet beim Scrollen ein; zwischen den Bildschirmen liegt leere Fläche, im
-Bild ist also immer genau einer. Das Browserfenster sollte mindestens etwa 780 px hoch sein. Die Zahlen stammen aus
+Die Seite verhält sich wie eine Ein-Seiten-Anwendung: Seitenleiste und Kopfzeile bleiben stehen, ein Klick auf einen Eintrag
+(oder auf eine Konversation unter „Chat“) tauscht den Inhalt. Per Tastatur: Pfeiltasten links/rechts oder `j`/`k` blättern,
+`1`–`9` und `0` springen direkt, `⌘K` (bzw. `Strg+K`) öffnet die Schnellsuche. Die Adresszeile bleibt bei
+`localhost:8088`, ein Neuladen springt zur zuletzt gezeigten Ansicht zurück. Das Browserfenster sollte mindestens etwa
+780 px hoch sein. Die Zahlen stammen aus
 `results/final`, `data/` und einem Schnappschuss der web-rag-Datenbank (`showcase/data/webrag_results.json`); neu erzeugen mit
 `python3 showcase/build.py`. `showcase/dist/index.html` ist eine einzelne, vollständig eigenständige Datei (Schriften
 eingebettet). Die Konversationszeilen und Zugriffsprotokolle sind beispielhaft, die Gewichte folgen den echten Regeln.

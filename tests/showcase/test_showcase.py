@@ -12,27 +12,41 @@ import build as sc  # noqa: E402
 PAGE = sc.build()
 
 
-def test_eleven_screens_each_with_sidebar_and_topbar():
-    assert PAGE.count('<section class="stage">') == 11
-    assert PAGE.count('<aside class="side">') == 11 and PAGE.count('<div class="top">') == 11
-    assert re.search(r"\.stage\{height:100vh;scroll-snap-align:start", PAGE)
-    assert "scroll-snap-type:y mandatory" in PAGE
+def test_one_application_shell_with_eleven_switchable_views():
+    assert PAGE.count('<section class="view"') == 11
+    assert PAGE.count('<aside class="side">') == 1 and PAGE.count('<div class="top">') == 1
+    ids = re.findall(r'<section class="view" data-view="([a-z]+)"', PAGE)
+    assert ids == [vid for vid, _ in sc.VIEWS] and len(set(ids)) == 11
+    assert ".view{display:none}" in PAGE and "scroll-snap" not in PAGE
     for label in ("Chat", "Wissensbasis", "Pipeline-Vergleich", "Evaluation", "Antwortqualität", "Konversationen",
                   "Zugriff &amp; Rollen", "Architektur"):
         assert f"<span>{label}</span>" in PAGE, label
 
 
-def test_each_nav_entry_is_active_on_its_own_screen():
-    assert PAGE.count('class="nav on"') == 11
-    for label, expected in (("Chat", 4), ("Pipeline-Vergleich", 1), ("Konversationen", 1), ("Zugriff &amp; Rollen", 1)):
-        assert len(re.findall(rf'class="nav on"><svg[^>]*>(?:(?!</svg>).)*</svg><span>{re.escape(label)}</span>', PAGE)) == expected, label
+def test_every_view_is_reachable_from_the_navigation_or_the_switcher():
+    nav_targets = set(re.findall(r'class="nav" data-go="([a-z]+)"', PAGE))
+    conv_targets = set(re.findall(r'class="conv" data-go="([a-z]+)"', PAGE))
+    palette = set(re.findall(r'<li data-go="([a-z]+)">', PAGE))
+    assert nav_targets == {"chat", "knowledge", "pipelines", "eval", "quality", "convs", "access", "arch"}
+    assert conv_targets == {"chat", "data", "reflector"}
+    assert palette == {vid for vid, _ in sc.VIEWS}
+    assert PAGE.count('data-go="trace" class="tab') == 2 and PAGE.count('data-go="chat" class="tab') == 2  # tabs in both views
+    for vid in palette:
+        assert f'data-view="{vid}"' in PAGE
+
+
+def test_switching_script_is_local_and_keeps_the_address_bar_clean():
+    js = sc.JS
+    assert "keydown" in js and "ArrowRight" in js and "metaKey" in js and "sessionStorage" in js
+    for forbidden in ("fetch(", "XMLHttpRequest", "location.", "history.", "pushState", "replaceState", "window.open", "import("):
+        assert forbidden not in js, forbidden
+    assert "<script>" in PAGE and not re.search(r"<script[^>]+src=", PAGE)
 
 
 def test_no_marker_that_reveals_the_purpose_of_the_page():
     text = re.sub(r"<style>.*?</style>", "", PAGE, flags=re.S).lower()
     for word in ("screenshot", "abbildung", "figure", "haltepunkt", "bildunterschrift", "capture", "mock", "demo", "platzhalter"):
         assert word not in text, word
-    assert "<script" not in PAGE.lower()
 
 
 def test_fully_self_contained():
